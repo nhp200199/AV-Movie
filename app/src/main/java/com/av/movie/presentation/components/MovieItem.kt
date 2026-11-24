@@ -38,12 +38,12 @@ fun MovieItem(
     modifier: Modifier = Modifier,
     isBackdrop: Boolean = false,
     titleColor: Color = Color.White,
-    onNavigateToMovieDetail: (id: Int) -> Unit = {}
+    onNavigateToMovieDetail: (Movie) -> Unit = {}
 ) {
     Column(
         modifier = modifier
             .testTag(TestTags.movieItem(movie.id))
-            .clickable { onNavigateToMovieDetail(movie.id) },
+            .clickable { onNavigateToMovieDetail(movie) },
     ) {
         Box {
             AsyncImage(

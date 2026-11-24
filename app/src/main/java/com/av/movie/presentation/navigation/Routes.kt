@@ -11,6 +11,8 @@ object Home
 @Serializable
 object Explore
 @Serializable
+object Search
+@Serializable
 object ExploreFilter
 @Serializable
 object GenreFilter
@@ -36,4 +38,4 @@ object ExploreNested
 object FavouritesNested
 
 @Serializable
-data class MovieDetail(val id: Int)
+data class MovieDetail(val movie: MovieNavPayload)
