@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
@@ -78,6 +79,7 @@ import com.av.movie.domain.usecase.FullDetailMovie
 import com.av.movie.presentation.components.MovieAction
 import com.av.movie.presentation.components.MovieInfo
 import com.av.movie.presentation.components.MovieItem
+import com.av.movie.presentation.testing.TestTags
 import com.av.movie.ui.theme.Blue90
 import com.av.movie.ui.theme.Cyan90
 import com.av.movie.ui.theme.Grey10
@@ -124,6 +126,7 @@ fun MovieDetailScreen(
 
         Column(
             modifier = modifier
+                .testTag(TestTags.MOVIE_DETAIL_SCREEN)
                 .fillMaxSize()
                 .background(color = Grey10),
         ) {
@@ -176,6 +179,7 @@ fun OtherInformation(
     ) {
         TabRow(
             selectedTabIndex = pagerState.currentPage,
+            modifier = Modifier.testTag(TestTags.MOVIE_DETAIL_TAB_ROW),
             containerColor = Grey10,
             divider = {
                 Divider(color = LightGrey50)
@@ -194,6 +198,7 @@ fun OtherInformation(
 
                 Tab(
                     selected = tabSelected,
+                    modifier = Modifier.testTag(TestTags.movieDetailTab(otherInformationScreen.name)),
                     onClick = {
                         coroutineScope.launch {
                             pagerState.animateScrollToPage(idx)
@@ -221,6 +226,7 @@ fun OtherInformation(
         HorizontalPager(
             state = pagerState,
             modifier = Modifier
+                .testTag(TestTags.MOVIE_DETAIL_PAGER)
                 .weight(1f)
                 .padding(top = 8.dp)
         ) {
@@ -268,7 +274,7 @@ fun VideoSection(
     modifier: Modifier = Modifier
 ) {
     LazyColumn(
-        modifier = modifier,
+        modifier = modifier.testTag(TestTags.MOVIE_DETAIL_VIDEOS_LIST),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         contentPadding = PaddingValues(
             start = 8.dp,
@@ -282,7 +288,8 @@ fun VideoSection(
         ) {
             TrailerItem(
                 data = data[it],
-                backdrop = GLADIATOR_II.backdropPath
+                backdrop = GLADIATOR_II.backdropPath,
+                modifier = Modifier.testTag(TestTags.movieDetailVideoItem(data[it].id))
             )
         }
     }
@@ -302,7 +309,7 @@ fun MoreLikeThisSection(
         ),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
-        modifier = modifier
+        modifier = modifier.testTag(TestTags.MOVIE_DETAIL_MORE_LIKE_THIS_GRID)
     ) {
         items(recommendations.size) { idx ->
             MovieItem(
@@ -327,7 +334,9 @@ fun AboutSection(
 
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier
+            .testTag(TestTags.MOVIE_DETAIL_ABOUT_GRID)
+            .fillMaxSize(),
         contentPadding = PaddingValues(
             start = 8.dp,
             end = 8.dp,
@@ -342,14 +351,20 @@ fun AboutSection(
         ) {
             AboutItem(
                 title = aboutData[it].first,
-                description = aboutData[it].second
+                description = aboutData[it].second,
+                modifier = Modifier.testTag(TestTags.movieDetailAboutItem(aboutData[it].first))
             )
         }
 
         item(
             span = { GridItemSpan(2) },
             content = {
-                Text("Casts", fontSize = 14.sp, color = Color.White)
+                Text(
+                    "Casts",
+                    fontSize = 14.sp,
+                    color = Color.White,
+                    modifier = Modifier.testTag(TestTags.MOVIE_DETAIL_CASTS_TITLE)
+                )
             }
         )
 
@@ -368,13 +383,20 @@ fun Casts(
     modifier: Modifier = Modifier
 ) {
     LazyRow(
-        modifier = modifier,
+        modifier = modifier.testTag(TestTags.MOVIE_DETAIL_CASTS_LIST),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         items(
             count = casts.size,
             key = { casts[it].id },
-            itemContent = { CastItem(cast = casts[it], modifier = Modifier.width(138.dp)) }
+            itemContent = {
+                CastItem(
+                    cast = casts[it],
+                    modifier = Modifier
+                        .testTag(TestTags.movieDetailCastItem(casts[it].id))
+                        .width(138.dp)
+                )
+            }
         )
     }
 }
@@ -467,6 +489,7 @@ fun Overview(
                     append(action)
                 }
             },
+            modifier = Modifier.testTag(TestTags.MOVIE_DETAIL_OVERVIEW),
             style = TextStyle(
                 color = LightGrey10,
                 fontSize = 14.sp
@@ -488,6 +511,7 @@ fun Headline(
             model = getFullPosterPath(movie.posterPath),
             contentDescription = movie.title,
             modifier = Modifier
+                .testTag(TestTags.MOVIE_DETAIL_POSTER)
                 .fillMaxWidth()
                 .drawWithCache {
                     val gradient = Brush.verticalGradient(
@@ -515,11 +539,15 @@ fun Headline(
             Spacer(Modifier.height(16.dp))
 
             FlowRow(
+                modifier = Modifier.testTag(TestTags.MOVIE_DETAIL_GENRES),
                 overflow = FlowRowOverflow.Clip,
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 movie.genres.forEach {
-                    GenreChip(name = it.name)
+                    GenreChip(
+                        name = it.name,
+                        modifier = Modifier.testTag(TestTags.movieDetailGenreChip(it.name))
+                    )
                     Spacer(modifier = Modifier.width(8.dp))
                 }
             }

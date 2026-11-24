@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -29,6 +30,7 @@ import com.av.movie.core.utils.getFullBackdropPath
 import com.av.movie.core.utils.getFullPosterPath
 import com.av.movie.dataTest.GLADIATOR_II
 import com.av.movie.domain.model.Movie
+import com.av.movie.presentation.testing.TestTags
 
 @Composable
 fun MovieItem(
@@ -40,6 +42,7 @@ fun MovieItem(
 ) {
     Column(
         modifier = modifier
+            .testTag(TestTags.movieItem(movie.id))
             .clickable { onNavigateToMovieDetail(movie.id) },
     ) {
         Box {

@@ -23,8 +23,10 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.av.movie.presentation.testing.TestTags
 import com.av.movie.ui.theme.Blue90
 import com.av.movie.ui.theme.Cyan90
 import com.av.movie.ui.theme.LightGrey30
@@ -45,6 +47,7 @@ fun MovieAction(
 
         Button(
             modifier = Modifier
+                .testTag(TestTags.MOVIE_ACTION_WATCH_NOW_BUTTON)
                 .background(
                     brush = Brush.linearGradient(colors),
                     shape = ButtonDefaults.shape
@@ -62,6 +65,7 @@ fun MovieAction(
         Button(
             onClick = {},
             modifier = Modifier
+                .testTag(TestTags.MOVIE_ACTION_FAVORITE_BUTTON)
                 .size(40.dp),
             shape = CircleShape,
             contentPadding = PaddingValues(0.dp),

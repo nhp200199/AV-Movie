@@ -1,0 +1,45 @@
+package com.av.movie.presentation.testing
+
+object TestTags {
+    // Main & Bottom Navigation
+    const val MAIN_BOTTOM_BAR = "main_bottom_bar"
+    fun navTab(name: String) = "nav_tab_${normalize(name)}"
+
+    // Home Screen
+    const val HOME_SCREEN = "home_screen"
+    const val HOME_CAROUSEL = "home_carousel"
+    const val HOME_HERO_PLAY_BUTTON = "home_hero_play_button"
+    const val HOME_HERO_MY_LIST_BUTTON = "home_hero_my_list_button"
+    const val HOME_CATEGORIES_GRID = "home_categories_grid"
+    fun homeSection(categoryKey: String) = "home_section_${normalize(categoryKey)}"
+    fun homeSeeAll(categoryKey: String) = "home_see_all_${normalize(categoryKey)}"
+
+    // Shared Movie Components
+    fun movieItem(movieId: Int) = "movie_item_$movieId"
+    const val MOVIE_RATING_BADGE = "movie_rating_badge"
+
+    // Movie Detail Screen
+    const val MOVIE_DETAIL_SCREEN = "movie_detail_screen"
+    const val MOVIE_DETAIL_POSTER = "movie_detail_poster"
+    const val MOVIE_DETAIL_RATING_CHIP = "movie_detail_rating_chip"
+    const val MOVIE_DETAIL_TITLE = "movie_detail_title"
+    const val MOVIE_DETAIL_GENRES = "movie_detail_genres"
+    fun movieDetailGenreChip(name: String) = "movie_detail_genre_chip_${normalize(name)}"
+    const val MOVIE_ACTION_WATCH_NOW_BUTTON = "movie_action_watch_now_button"
+    const val MOVIE_ACTION_FAVORITE_BUTTON = "movie_action_favorite_button"
+    const val MOVIE_DETAIL_OVERVIEW = "movie_detail_overview"
+    const val MOVIE_DETAIL_TAB_ROW = "movie_detail_tab_row"
+    fun movieDetailTab(tabKey: String) = "movie_detail_tab_${normalize(tabKey)}"
+    const val MOVIE_DETAIL_PAGER = "movie_detail_pager"
+    const val MOVIE_DETAIL_VIDEOS_LIST = "movie_detail_videos_list"
+    fun movieDetailVideoItem(videoId: String) = "movie_detail_video_item_$videoId"
+    const val MOVIE_DETAIL_MORE_LIKE_THIS_GRID = "movie_detail_more_like_this_grid"
+    const val MOVIE_DETAIL_ABOUT_GRID = "movie_detail_about_grid"
+    fun movieDetailAboutItem(title: String) = "movie_detail_about_item_${normalize(title)}"
+    const val MOVIE_DETAIL_CASTS_TITLE = "movie_detail_casts_title"
+    const val MOVIE_DETAIL_CASTS_LIST = "movie_detail_casts_list"
+    fun movieDetailCastItem(castId: Int) = "movie_detail_cast_item_$castId"
+
+    private fun normalize(value: String): String =
+        value.lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_')
+}

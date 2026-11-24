@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -61,6 +62,7 @@ import com.av.movie.presentation.screen.explore.Filter
 import com.av.movie.presentation.screen.explore.GenreFilterScreen
 import com.av.movie.presentation.screen.explore.YearFilterScreen
 import com.av.movie.presentation.screen.home.HomeScreenVM
+import com.av.movie.presentation.testing.TestTags
 import com.av.movie.ui.theme.Blue90
 import com.av.movie.ui.theme.Cyan90
 import com.av.movie.ui.theme.Grey10
@@ -130,6 +132,7 @@ fun MainScreen(
             BottomNavigation(
                 backgroundColor = bottomBarSurfaceColor,
                 modifier = Modifier
+                    .testTag(TestTags.MAIN_BOTTOM_BAR)
                     .background(bottomBarSurfaceColor)
                     .navigationBarsPadding()
             ) {
@@ -142,6 +145,7 @@ fun MainScreen(
                         = currentDestination?.hierarchy?.any { it.hasRoute(topLevelRoute.route::class) }
                             ?: false
                     BottomNavigationItem(
+                        modifier = Modifier.testTag(TestTags.navTab(topLevelRoute.name)),
                         selected = isSelected,
                         onClick = {
                             navHostController.navigate(topLevelRoute.route) {

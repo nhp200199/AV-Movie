@@ -60,6 +60,7 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -84,6 +85,7 @@ import com.av.movie.domain.model.Genre
 import com.av.movie.domain.model.Movie
 import com.av.movie.presentation.components.GenreItem
 import com.av.movie.presentation.components.MovieItem
+import com.av.movie.presentation.testing.TestTags
 import com.av.movie.ui.theme.AVMovieTheme
 import com.av.movie.ui.theme.Blue90
 import com.av.movie.ui.theme.BrandGradient
@@ -137,12 +139,15 @@ fun HomeScreen(
     LazyColumn(
         contentPadding = PaddingValues(bottom = 24.dp),
         modifier = modifier
+            .testTag(TestTags.HOME_SCREEN)
             .fillMaxSize()
             .background(backgroundColor)
     ) {
         item {
             MovieCarousel(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .testTag(TestTags.HOME_CAROUSEL)
+                    .fillMaxWidth(),
                 movies = (uiState as? HomeUiState.Success)?.data?.nowPlayingMovies ?: MODEL_POPULAR_MOVIES,
                 onNavigateToMovieDetail = onNavigateToMovieDetail
             )
@@ -163,7 +168,9 @@ fun HomeScreen(
             Spacer(modifier = Modifier.height(24.dp))
             Genres(
                 genres = (uiState as? HomeUiState.Success)?.data?.genres ?: ALL_GENRES,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .testTag(TestTags.HOME_CATEGORIES_GRID)
+                    .fillMaxWidth()
             )
         }
 
@@ -503,6 +510,7 @@ private fun HomeHeroActions(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
             modifier = Modifier
+                .testTag(TestTags.HOME_HERO_PLAY_BUTTON)
                 .height(40.dp)
                 .clip(CircleShape)
                 .background(brush = BrandGradient)
@@ -535,6 +543,7 @@ private fun HomeHeroActions(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
             modifier = Modifier
+                .testTag(TestTags.HOME_HERO_MY_LIST_BUTTON)
                 .height(40.dp)
                 .clip(CircleShape)
                 .background(color = Color.Black.copy(alpha = 0.25f))
@@ -572,7 +581,9 @@ fun MovieCategorySection(
 ) {
     val contentColor = MaterialTheme.colorScheme.onBackground
 
-    Column(modifier = modifier) {
+    Column(
+        modifier = modifier.testTag(TestTags.homeSection(category.name))
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -594,6 +605,7 @@ fun MovieCategorySection(
                     fontWeight = FontWeight.SemiBold
                 ),
                 modifier = Modifier
+                    .testTag(TestTags.homeSeeAll(category.name))
                     .clip(RoundedCornerShape(8.dp))
                     .clickable { onNavigateToCategoryDetail(category) }
                     .padding(horizontal = 4.dp, vertical = 6.dp)
