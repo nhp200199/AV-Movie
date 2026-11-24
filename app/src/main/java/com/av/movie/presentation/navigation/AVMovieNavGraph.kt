@@ -6,10 +6,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
-import com.av.movie.presentation.screen.login.AuthenticationScreen
 import com.av.movie.presentation.screen.main.MainScreen
 import com.av.movie.presentation.screen.movieDetail.MovieDetailScreenVM
-import com.av.movie.presentation.screen.onboarding.OnBoardingScreen
 import com.google.accompanist.systemuicontroller.rememberSystemUiController
 
 const val MOVIE_ID_ARGUMENT_KEY = "movieId"
@@ -36,26 +34,6 @@ fun AVMovieNavGraph() {
                     navController.navigate(MovieDetail(movieId))
                 }
             )
-        }
-
-        composable<Authentication> {
-            AuthenticationScreen {
-                navController.navigate(Onboarding) {
-                    popUpTo<Authentication> {
-                         inclusive = true
-                    }
-                }
-            }
-        }
-
-        composable<Onboarding> {
-            OnBoardingScreen {
-                navController.navigate(Main) {
-                    popUpTo<Onboarding> {
-                        inclusive = true
-                    }
-                }
-            }
         }
 
         composable<MovieDetail> {  backStackEntry ->

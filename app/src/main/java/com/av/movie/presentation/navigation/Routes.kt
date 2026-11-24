@@ -4,12 +4,6 @@ import com.av.movie.domain.model.Category
 import kotlinx.serialization.Serializable
 
 @Serializable
-object Authentication
-
-@Serializable
-object Onboarding
-
-@Serializable
 object Main
 
 @Serializable
