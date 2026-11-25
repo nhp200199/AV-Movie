@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 """Incremental impact analyzer for AV-Movie verification.
 
-Determines which test cases in .agents/verify/<feature>/testcases.md must be
-re-run based on file changes since the last verified run, while preserving
-unaffected previously-PASS test cases (strictly avoiding full test re-runs
-unless --full is explicitly requested).
+Reads QC-facing testcases.md (supporting Vietnamese and English field labels) and
+dev-only impact-map.json (mapping each TC to affected source files and Maestro flow)
+to select ONLY affected test cases for re-verification unless --full is requested.
 """
 
 import argparse
@@ -15,13 +14,29 @@ import re
 import subprocess
 import sys
 from pathlib import Path
-from typing import Dict, List, Optional, Set, Tuple
+from typing import Dict, List, Optional, Set
 
 
 TC_HEADING_RE = re.compile(r"^##\s+(TC-\d+)\s+(.*)$")
-FIELD_RE = re.compile(r"^-\s+([A-Za-z ]+?):\s*(.*)$")
+FIELD_RE = re.compile(r"^-\s+([^:]+?):\s*(.*)$")
 RUN_FLOW_INLINE_RE = re.compile(r"^\s*-\s*runFlow:\s*['\"]?([^'\"#\s]+\.ya?ml)['\"]?")
 RUN_FLOW_FILE_RE = re.compile(r"^\s*file:\s*['\"]?([^'\"#\s]+\.ya?ml)['\"]?")
+
+FIELD_ALIASES = {
+    "precondition": "precondition",
+    "điều kiện": "precondition",
+    "steps": "steps",
+    "các bước": "steps",
+    "expected": "expected",
+    "kết quả mong đợi": "expected",
+    "actual": "actual",
+    "kết quả thực tế": "actual",
+    "status": "status",
+    "trạng thái": "status",
+    "requirement": "requirement",
+    "affected files": "affected_files",
+    "maestro flow": "flow",
+}
 
 
 def sha256_file(path: Path) -> Optional[str]:
@@ -47,10 +62,33 @@ def normalize_rel(p: str, repo_root: Path) -> str:
     return Path(os.path.normpath(cleaned)).as_posix()
 
 
+def load_impact_map(verify_dir: Path, repo_root: Path) -> Dict[str, dict]:
+    imap_path = verify_dir / "impact-map.json"
+    if not imap_path.is_file():
+        return {}
+    try:
+        raw = json.loads(imap_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        return {}
+    tcs = raw.get("testcases") or {}
+    out: Dict[str, dict] = {}
+    for tc_id, entry in tcs.items():
+        if not isinstance(entry, dict):
+            continue
+        aff = [normalize_rel(x, repo_root) for x in (entry.get("affected_files") or [])]
+        out[tc_id] = {
+            "requirement": str(entry.get("requirement") or ""),
+            "flow": normalize_rel(str(entry.get("flow") or ""), repo_root),
+            "affected_files": [x for x in aff if x],
+        }
+    return out
+
+
 def parse_testcases(md_path: Path, repo_root: Path) -> List[dict]:
     if not md_path.is_file():
         raise FileNotFoundError(f"Missing testcase file: {md_path}")
 
+    impact_by_id = load_impact_map(md_path.parent, repo_root)
     cases: List[dict] = []
     current: Optional[dict] = None
     active_field: Optional[str] = None
@@ -60,16 +98,18 @@ def parse_testcases(md_path: Path, repo_root: Path) -> List[dict]:
         if m_head:
             if current:
                 cases.append(current)
+            tc_id = m_head.group(1).strip()
+            im = impact_by_id.get(tc_id) or {}
             current = {
-                "id": m_head.group(1).strip(),
+                "id": tc_id,
                 "title": m_head.group(2).strip(),
-                "requirement": "",
-                "affected_files": [],
-                "flow": "",
+                "requirement": im.get("requirement", ""),
+                "affected_files": list(im.get("affected_files", [])),
+                "flow": im.get("flow", ""),
                 "precondition": "",
                 "steps": [],
                 "expected": "",
-                "actual": "NOT RUN",
+                "actual": "Chưa chạy",
                 "status": "NOT RUN",
             }
             active_field = None
@@ -80,34 +120,35 @@ def parse_testcases(md_path: Path, repo_root: Path) -> List[dict]:
 
         m_field = FIELD_RE.match(raw_line)
         if m_field:
-            key = m_field.group(1).strip().lower()
+            raw_key = m_field.group(1).strip().lower()
+            canon = FIELD_ALIASES.get(raw_key)
             val = m_field.group(2).strip()
-            active_field = key
-            if key == "requirement":
+            active_field = canon
+            if canon == "requirement" and not current["requirement"]:
                 current["requirement"] = val
-            elif key == "affected files":
+            elif canon == "affected_files" and not current["affected_files"]:
                 items = [normalize_rel(x, repo_root) for x in val.split(",")]
                 current["affected_files"] = [x for x in items if x]
-            elif key == "maestro flow":
+            elif canon == "flow" and not current["flow"]:
                 current["flow"] = normalize_rel(val, repo_root)
-            elif key == "precondition":
+            elif canon == "precondition":
                 current["precondition"] = val
-            elif key == "steps":
+            elif canon == "steps":
                 if val:
                     current["steps"].append(val)
-            elif key == "expected":
+            elif canon == "expected":
                 current["expected"] = val
-            elif key == "actual":
+            elif canon == "actual":
                 current["actual"] = val
-            elif key == "status":
+            elif canon == "status":
                 current["status"] = val.upper()
             continue
 
         if active_field == "steps" and raw_line.strip():
             current["steps"].append(raw_line.strip())
-        elif active_field == "affected files" and raw_line.strip().startswith("-"):
+        elif active_field == "affected_files" and raw_line.strip().startswith("-"):
             item = normalize_rel(raw_line.strip().lstrip("-").strip(), repo_root)
-            if item:
+            if item and item not in current["affected_files"]:
                 current["affected_files"].append(item)
 
     if current:
@@ -166,7 +207,6 @@ def git_changed_files(last_commit: Optional[str], repo_root: Path) -> Set[str]:
                 if line.strip():
                     changed.add(normalize_rel(line, repo_root))
 
-    # Also capture untracked / modified files in working tree
     res_status = subprocess.run(
         ["git", "status", "--porcelain"],
         cwd=repo_root,
@@ -192,7 +232,6 @@ def collect_changed_files(
     changed: Set[str] = set()
 
     if prev_hashes:
-        # Hash comparison works accurately even for uncommitted edits between runs
         all_candidates = set(prev_hashes.keys()) | tracked_files
         for rel in all_candidates:
             cur_hash = sha256_file(repo_root / rel)
@@ -202,8 +241,6 @@ def collect_changed_files(
     else:
         changed |= git_changed_files(state.get("last_verified_commit"), repo_root)
 
-    # Include any newly modified files reported by git diff since last_verified_commit
-    # that were not yet in prev_hashes (e.g., newly added files in app/src)
     last_commit = state.get("last_verified_commit")
     if last_commit:
         for rel in git_changed_files(last_commit, repo_root):
@@ -240,9 +277,11 @@ def analyze(feature: str, full: bool, repo_root: Path) -> dict:
         tracked_files.update(subflows)
 
     changed_files = set() if is_first_run else collect_changed_files(state, tracked_files, repo_root)
-    # Filter changed_files to relevant project files (ignore .agents/verify/ itself)
+    # Keep Maestro flow changes inside .agents/verify/<feature>/flows/, ignore metadata/report files
     changed_files = {
-        f for f in changed_files if not f.startswith(".agents/verify/")
+        f
+        for f in changed_files
+        if not f.startswith(".agents/verify/") or "/flows/" in f
     }
 
     decisions: List[dict] = []

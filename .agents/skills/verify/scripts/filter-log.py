@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Extracts high-signal bug-inspection logs and structured summary from Maestro test outputs.
+"""Extracts high-signal bug-inspection logs and QC-friendly summary from Maestro test outputs.
 
 Reads Maestro's commands.json, logs/maestro.log, and logs/device-logcat.txt inside a TC run
 directory, filters out Android framework noise and verbose HTTP headers/200 payloads, and
@@ -11,7 +11,7 @@ import json
 import re
 import sys
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional, Set
 
 
 LOGCAT_LINE_RE = re.compile(
@@ -119,7 +119,6 @@ def find_all_screenshots(tc_dir: Path) -> List[str]:
     if actual.is_file():
         found.append(actual)
 
-    # Deduplicate by resolved path while preserving order
     unique: List[str] = []
     seen: Set[Path] = set()
     for p in found:
@@ -186,7 +185,6 @@ def parse_commands_json(cmd_path: Optional[Path]) -> Dict[str, Any]:
             failed_entries.append(entry)
 
     if failed_entries:
-        # Prefer the deepest failed command (root cause inside subflow rather than outer runFlow)
         root_fail = max(
             failed_entries,
             key=lambda e: (
@@ -240,7 +238,6 @@ def filter_device_logcat(
 
     raw_lines = logcat_path.read_text(encoding="utf-8", errors="replace").splitlines()
 
-    # Pass 1: auto-detect all PIDs belonging to package_name
     app_pids: Set[str] = set()
     for line in raw_lines:
         m = START_PROC_RE.search(line)
@@ -250,7 +247,6 @@ def filter_device_logcat(
         if m2 and m2.group(2) == package_name:
             app_pids.add(m2.group(1))
 
-    # Pass 2: classify and filter lines
     in_crash_block = False
     crash_pid: Optional[str] = None
     in_http_error_body = False
@@ -270,7 +266,6 @@ def filter_device_logcat(
         pid = m.group("pid")
         msg = m.group("msg")
 
-        # Lifecycle events mentioning the target package
         if package_name in msg and any(
             kw in msg
             for kw in (
@@ -284,9 +279,9 @@ def filter_device_logcat(
         ):
             sections["lifecycle"].append(line)
 
-        # Crashes, ANRs, AndroidRuntime, System.err
+        # Only treat real errors/crashes as crashes (skip harmless D/I AndroidRuntime monkey launcher lines)
         is_crash_trigger = (
-            tag == "AndroidRuntime"
+            (tag == "AndroidRuntime" and level in ("E", "F"))
             or "FATAL EXCEPTION" in msg
             or f"ANR in {package_name}" in msg
             or (tag == "System.err" and (pid in app_pids or package_name in msg))
@@ -310,11 +305,9 @@ def filter_device_logcat(
                 in_crash_block = False
                 crash_pid = None
 
-        # Only keep remaining logs if they belong to the target app process
         if app_pids and pid not in app_pids:
             continue
 
-        # OkHttp network filtering
         if "okhttp" in tag.lower():
             if msg.startswith("--> ") and not msg.startswith("--> END"):
                 sections["network"].append(line)
@@ -328,7 +321,6 @@ def filter_device_logcat(
                 http_error_body_lines = 0
             elif msg.startswith("<-- "):
                 sections["network"].append(line)
-                # Inspect HTTP status code; keep body lines only for 4xx / 5xx errors
                 m_code = re.match(r"^<--\s+(\d{3})\b", msg)
                 if m_code and int(m_code.group(1)) >= 400:
                     in_http_error_body = True
@@ -343,11 +335,9 @@ def filter_device_logcat(
                         http_error_body_lines += 1
             continue
 
-        # Skip noisy Android graphics/input/system tags inside app process
         if tag in NOISY_TAGS or any(tag.startswith(p) for p in ("VRI[", "BLAST", "Oplus")):
             continue
 
-        # Keep all E/ and W/ logs from app process, plus known app tags
         is_app_tag = any(h.lower() in tag.lower() for h in APP_TAG_HINTS)
         if level in ("E", "W", "F") or is_app_tag:
             if len(sections["app"]) < max_app_lines:
@@ -408,14 +398,38 @@ def build_filtered_log_text(
     return "\n".join(out)
 
 
+def build_qc_actual_text(
+    status: str, duration_ms: int, crash_count: int, http_errors: int, lang: str
+) -> str:
+    dur_s = f"{duration_ms / 1000:.1f}"
+    if status == "PASS":
+        if lang == "en":
+            return f"Passed — all verification steps displayed as expected ({dur_s}s)."
+        return f"Đạt — toàn bộ các bước kiểm tra đều hiển thị đúng như mong đợi ({dur_s} giây)."
+
+    if lang == "en":
+        if crash_count > 0:
+            return f"Failed — application crashed or stopped unexpectedly ({dur_s}s). See screenshots, video, and error log."
+        if http_errors > 0:
+            return f"Failed — data loading failed during test ({dur_s}s). See screenshots, video, and error log."
+        return f"Failed — expected screen or UI element did not appear after interaction ({dur_s}s). See screenshots, video, and error log."
+
+    if crash_count > 0:
+        return f"Không đạt — ứng dụng bị đóng đột ngột trong lúc kiểm tra ({dur_s} giây). Xem ảnh thực tế, video và log kiểm tra lỗi."
+    if http_errors > 0:
+        return f"Không đạt — tải dữ liệu gặp sự cố trong lúc kiểm tra ({dur_s} giây). Xem ảnh thực tế, video và log kiểm tra lỗi."
+    return f"Không đạt — màn hình hoặc thành phần mong đợi không hiển thị đúng sau khi thao tác ({dur_s} giây). Xem ảnh thực tế, video và log kiểm tra lỗi."
+
+
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Filter Maestro logs and write TC summary.json.")
+    parser = argparse.ArgumentParser(description="Filter Maestro logs and write QC-friendly TC summary.json.")
     parser.add_argument("--tc-dir", required=True, help="Path to runs/<run-id>/<TC-NNN>")
     parser.add_argument("--tc-id", required=True, help="Test case ID, e.g. TC-001")
     parser.add_argument("--flow", required=True, help="Maestro flow file path")
     parser.add_argument("--status", required=True, choices=["PASS", "FAIL", "BLOCKED", "SKIPPED"])
     parser.add_argument("--duration-ms", type=int, default=0)
     parser.add_argument("--package", default="com.av.movie")
+    parser.add_argument("--lang", default="vi", choices=["vi", "en"])
     args = parser.parse_args()
 
     tc_dir = Path(args.tc_dir)
@@ -441,30 +455,19 @@ def main() -> int:
     filtered_log_path = tc_dir / "filtered.log"
     filtered_log_path.write_text(filtered_text, encoding="utf-8")
 
-    # Build concise Actual text
-    dur_s = f"{args.duration_ms / 1000:.1f}s"
-    if args.status == "PASS":
-        steps_count = cmd_info.get("completed_steps") or cmd_info.get("total_steps")
-        actual = f"Maestro flow passed ({steps_count} steps in {dur_s})."
-    else:
-        err_msg = cmd_info.get("error_message")
-        fs = cmd_info.get("failed_step") or {}
-        if err_msg:
-            actual = f"FAILED at step #{fs.get('sequence', '?')} ({fs.get('command', 'command')}): {err_msg}"
-        else:
-            cli_log = tc_dir / "maestro-cli.log"
-            tail = ""
-            if cli_log.is_file():
-                non_empty = [
-                    l.strip() for l in cli_log.read_text(encoding="utf-8", errors="replace").splitlines() if l.strip()
-                ]
-                tail = non_empty[-1] if non_empty else ""
-            actual = f"Maestro flow failed in {dur_s}." + (f" {tail}" if tail else "")
-
     http_errors = sum(
         1
         for l in log_sections["network"]
         if "<-- HTTP FAILED" in l or re.search(r"<--\s+[45]\d\d\b", l)
+    )
+    crash_count = len(log_sections["crashes"])
+
+    actual = build_qc_actual_text(
+        status=args.status,
+        duration_ms=args.duration_ms,
+        crash_count=crash_count,
+        http_errors=http_errors,
+        lang=args.lang,
     )
 
     screenshots = find_all_screenshots(tc_dir)
@@ -479,7 +482,7 @@ def main() -> int:
         "failed_step": cmd_info.get("failed_step"),
         "error_message": cmd_info.get("error_message"),
         "debug_message": cmd_info.get("debug_message"),
-        "crash_count": len(log_sections["crashes"]),
+        "crash_count": crash_count,
         "http_error_count": http_errors,
         "filtered_log": "filtered.log",
         "raw_logcat": logcat_path.relative_to(tc_dir).as_posix() if logcat_path else None,

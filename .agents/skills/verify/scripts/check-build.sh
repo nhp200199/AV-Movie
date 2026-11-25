@@ -2,7 +2,8 @@
 # Read-only build integrity check for AV-Movie feature verification.
 # Verifies:
 #   1. Exactly one Android device is connected via adb (or ANDROID_SERIAL).
-#   2. Local debug APK exists and is not stale vs app/src/main or app/build.gradle*.
+#   2. Local debug APK exists (auto-detects newest between Gradle outputs/ and Android Studio intermediates/)
+#      and is not stale vs app/src/main or app/build.gradle*.
 #   3. Installed APK on device has the exact same SHA-256 bytes as the local APK.
 #   4. Installed APK SHA-256 differs from last_verified_apk_sha256 in state.json (unless --force).
 #
@@ -19,7 +20,7 @@ usage='usage: check-build.sh <feature-name> [--apk <path>] [--package <pkg>] [--
 feature=$1
 shift
 
-apk_path="app/build/outputs/apk/debug/app-debug.apk"
+apk_path=""
 pkg="com.av.movie"
 force=0
 
@@ -34,6 +35,23 @@ while [ $# -gt 0 ]; do
 done
 
 case "$pkg" in ''|*[!A-Za-z0-9._]*) echo "invalid package: $pkg" >&2; exit 2 ;; esac
+
+# Auto-detect newest debug APK between Gradle assembleDebug and Android Studio Run output
+if [ -z "$apk_path" ]; then
+  cand_outputs="app/build/outputs/apk/debug/app-debug.apk"
+  cand_interm="app/build/intermediates/apk/debug/app-debug.apk"
+  if [ -f "$cand_outputs" ] && [ -f "$cand_interm" ]; then
+    if [ "$cand_interm" -nt "$cand_outputs" ]; then
+      apk_path="$cand_interm"
+    else
+      apk_path="$cand_outputs"
+    fi
+  elif [ -f "$cand_interm" ]; then
+    apk_path="$cand_interm"
+  else
+    apk_path="$cand_outputs"
+  fi
+fi
 
 echo "feature=$feature"
 echo "package=$pkg"
