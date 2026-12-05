@@ -24,6 +24,7 @@ strikt = "0.35.1"
 coroutines = "1.10.1"
 hamcrest = "3.0"
 paging3 = "3.3.6"
+android-youtube-player = "12.1.2"
 
 [libraries]
 paging3 = { group = "androidx.paging", name = "paging-runtime", version.ref = "paging3" }
@@ -68,6 +69,9 @@ hilt-navigation-compose = { group ="androidx.hilt", name = "hilt-navigation-comp
 
 # System UI Controller - Accompanist
 accompanist-systemuicontroller = { group = "com.google.accompanist", name = "accompanist-systemuicontroller", version.ref = "accompanist-systemuicontroller"}
+
+# YouTube Player
+android-youtube-player = { group = "com.pierfrancescosoffritti.androidyoutubeplayer", name = "core", version.ref = "android-youtube-player" }
 
 
 [plugins]

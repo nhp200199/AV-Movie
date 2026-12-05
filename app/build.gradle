@@ -7,6 +7,12 @@ plugins {
     alias(libs.plugins.compose.compiler)
 }
 
+def localProperties = new java.util.Properties()
+def localPropertiesFile = rootProject.file("local.properties")
+if (localPropertiesFile.exists()) {
+    localPropertiesFile.withInputStream { localProperties.load(it) }
+}
+
 android {
     namespace 'com.av.avmovie'
     compileSdk 34
@@ -25,6 +31,15 @@ android {
 
         //Todo: define host url
         buildConfigField("String", "BASE_URL", "\"https://avmovie.com\"")
+
+        def readLocalProp = { String key, String fallback ->
+            (localProperties.getProperty(key) ?: fallback).trim().replace("\"", "\\\"")
+        }
+
+        buildConfigField("String", "TMDB_BASE_URL", "\"${readLocalProp("TMDB_BASE_URL", "https://api.themoviedb.org/3/")}\"")
+        buildConfigField("String", "TMDB_API_TOKEN", "\"${readLocalProp("TMDB_API_TOKEN", "")}\"")
+        buildConfigField("String", "SUPABASE_URL", "\"${readLocalProp("SUPABASE_URL", "")}\"")
+        buildConfigField("String", "SUPABASE_ANON_KEY", "\"${readLocalProp("SUPABASE_ANON_KEY", "")}\"")
     }
 
     buildTypes {
@@ -95,6 +110,9 @@ dependencies {
 
     //System UI Controller - Accompanist
     implementation libs.accompanist.systemuicontroller
+
+    //YouTube Player
+    implementation libs.android.youtube.player
 }
 
 kapt {
