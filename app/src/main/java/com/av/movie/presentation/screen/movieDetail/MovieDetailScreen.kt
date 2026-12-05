@@ -88,6 +88,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.toLowerCase
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
@@ -303,18 +304,22 @@ fun MovieDetailScreen(
                         if (fullHeaderHeightPx != placeable.height) {
                             fullHeaderHeightPx = placeable.height
                         }
-                        val maxCollapse = (placeable.height - collapsedToolbarHeightPx).coerceAtLeast(0)
-                        val clampedOffset = headerOffsetPx.coerceIn(-maxCollapse.toFloat(), 0f).roundToInt()
-                        val minVisibleHeight = collapsedToolbarHeightPx.coerceAtMost(placeable.height)
-                        val visibleHeight = (placeable.height + clampedOffset)
-                            .coerceIn(minVisibleHeight, placeable.height)
+                        val maxCollapse =
+                            (placeable.height - collapsedToolbarHeightPx).coerceAtLeast(0)
+                        val clampedOffset =
+                            headerOffsetPx.coerceIn(-maxCollapse.toFloat(), 0f).roundToInt()
+                        val minVisibleHeight =
+                            collapsedToolbarHeightPx.coerceAtMost(placeable.height)
+                        val visibleHeight = (placeable.height + clampedOffset).coerceIn(
+                                minVisibleHeight,
+                                placeable.height
+                            )
                         layout(placeable.width, visibleHeight) {
                             placeable.placeRelative(0, clampedOffset)
                         }
                     }
                     .scrollable(
-                        orientation = Orientation.Vertical,
-                        state = headerScrollableState
+                        orientation = Orientation.Vertical, state = headerScrollableState
                     )
             ) {
                 MovieDetailHeaderContent(
@@ -368,7 +373,9 @@ fun MovieDetailScreen(
                     MovieDetailUiState.Initial -> {
                         when (pages[pageIndex]) {
                             OtherInformationScreen.TRAILERS -> VideoSection(
-                                data = detail.videos,
+                                data = detail.videos.filter {
+                                    it.official && it.type.lowercase() == "trailer" && it.site.lowercase() == "youtube"
+                                },
                                 movieBackdrop = movie.backdropPath.ifBlank { movie.posterPath },
                                 modifier = Modifier.fillMaxSize()
                             )
@@ -501,20 +508,15 @@ private fun MovieDetailHeaderContent(
                     .drawWithCache {
                         val topScrim = Brush.verticalGradient(
                             colors = listOf(
-                                Grey10.copy(alpha = 0.55f),
-                                Color.Transparent
-                            ),
-                            startY = 0f,
-                            endY = size.height * 0.28f
+                                Grey10.copy(alpha = 0.55f), Color.Transparent
+                            ), startY = 0f, endY = size.height * 0.28f
                         )
                         val bottomScrim = Brush.verticalGradient(
                             colors = listOf(
                                 Color.Transparent,
                                 backgroundColor.copy(alpha = 0.65f),
                                 backgroundColor
-                            ),
-                            startY = size.height * 0.58f,
-                            endY = size.height
+                            ), startY = size.height * 0.58f, endY = size.height
                         )
                         onDrawWithContent {
                             drawContent()
@@ -634,9 +636,7 @@ fun GenreChip(
         text = name,
         modifier = modifier
             .border(
-                width = 1.dp,
-                brush = BrandGradient,
-                shape = RoundedCornerShape(50)
+                width = 1.dp, brush = BrandGradient, shape = RoundedCornerShape(50)
             )
             .clip(RoundedCornerShape(50))
             .background(color = chipBackground)
