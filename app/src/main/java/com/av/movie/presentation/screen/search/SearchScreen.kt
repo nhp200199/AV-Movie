@@ -78,11 +78,13 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.av.avmovie.R
+import com.av.movie.core.utils.getFullPosterPath
 import com.av.movie.dataTest.MODEL_POPULAR_MOVIES
 import com.av.movie.domain.model.Movie
 import com.av.movie.domain.model.SearchMovieFilter
 import com.av.movie.domain.model.SearchSortOption
 import com.av.movie.presentation.components.MovieItem
+import com.av.movie.presentation.components.PrefetchLazyGridImages
 import com.av.movie.ui.theme.AVMovieTheme
 import com.av.movie.ui.theme.BrandGradient
 import com.av.movie.ui.theme.BrandPrimary
@@ -574,6 +576,12 @@ private fun SearchMovieGrid(
     onMovieClick: (Movie) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    PrefetchLazyGridImages(
+        gridState = gridState,
+        itemCount = movies.size,
+        imageUrlAt = { getFullPosterPath(movies[it].posterPath) }
+    )
+
     LazyVerticalGrid(
         state = gridState,
         modifier = modifier,
@@ -584,7 +592,8 @@ private fun SearchMovieGrid(
     ) {
         items(
             items = movies,
-            key = { it.id }
+            key = { it.id },
+            contentType = { "movie_poster" }
         ) { movie ->
             MovieItem(
                 movie = movie,

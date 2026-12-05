@@ -50,12 +50,19 @@ fun MovieItem(
         } else {
             R.drawable.placeholder_movie_poster
         }
+        val imageUrl = if (isBackdrop) {
+            getFullBackdropPath(movie.backdropPath)
+        } else {
+            getFullPosterPath(movie.posterPath)
+        }
+        val imageRequest = rememberThumbnailImageRequest(imageUrl)
+        val placeholderPainter = painterResource(id = placeholderRes)
         Box {
             AsyncImage(
-                model = if (isBackdrop) getFullBackdropPath(movie.backdropPath)
-                else getFullPosterPath(movie.posterPath),
-                placeholder = painterResource(id = placeholderRes),
-                error = painterResource(id = placeholderRes),
+                model = imageRequest,
+                placeholder = placeholderPainter,
+                error = placeholderPainter,
+                fallback = placeholderPainter,
                 contentDescription = movie.title,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier

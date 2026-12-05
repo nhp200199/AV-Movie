@@ -33,6 +33,8 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -112,6 +114,9 @@ import com.av.movie.domain.usecase.FullDetailMovie
 import com.av.movie.presentation.components.MovieAction
 import com.av.movie.presentation.components.MovieInfo
 import com.av.movie.presentation.components.MovieItem
+import com.av.movie.presentation.components.PrefetchLazyGridImages
+import com.av.movie.presentation.components.PrefetchLazyListImages
+import com.av.movie.presentation.components.rememberThumbnailImageRequest
 import com.av.movie.presentation.testing.TestTags
 import com.av.movie.ui.theme.AVMovieTheme
 import com.av.movie.ui.theme.BrandGradient
@@ -478,13 +483,18 @@ private fun MovieDetailHeaderContent(
                 .fillMaxWidth()
                 .height(340.dp)
         ) {
+            val heroRequest = rememberThumbnailImageRequest(
+                getFullPosterPath(movie.posterPath.ifBlank { movie.backdropPath })
+            )
+            val posterPlaceholder = painterResource(id = R.drawable.placeholder_movie_poster)
             AsyncImage(
-                model = getFullPosterPath(movie.posterPath.ifBlank { movie.backdropPath }),
+                model = heroRequest,
                 contentDescription = movie.title,
                 alignment = Alignment.TopCenter,
                 contentScale = ContentScale.Crop,
-                error = painterResource(id = R.drawable.placeholder_movie_poster),
-                placeholder = painterResource(id = R.drawable.placeholder_movie_poster),
+                error = posterPlaceholder,
+                placeholder = posterPlaceholder,
+                fallback = posterPlaceholder,
                 modifier = Modifier
                     .testTag(TestTags.MOVIE_DETAIL_POSTER)
                     .fillMaxSize()
@@ -686,7 +696,15 @@ fun MoreLikeThisSection(
         return
     }
 
+    val gridState = rememberLazyGridState()
+    PrefetchLazyGridImages(
+        gridState = gridState,
+        itemCount = recommendations.size,
+        imageUrlAt = { getFullPosterPath(recommendations[it].posterPath) }
+    )
+
     LazyVerticalGrid(
+        state = gridState,
         columns = GridCells.Fixed(2),
         contentPadding = PaddingValues(
             start = 16.dp,
@@ -700,7 +718,8 @@ fun MoreLikeThisSection(
     ) {
         items(
             count = recommendations.size,
-            key = { recommendations[it].id }
+            key = { recommendations[it].id },
+            contentType = { "movie_poster" }
         ) { idx ->
             MovieItem(
                 movie = recommendations[idx],
@@ -785,13 +804,22 @@ fun Casts(
     casts: List<Cast>,
     modifier: Modifier = Modifier
 ) {
+    val listState = rememberLazyListState()
+    PrefetchLazyListImages(
+        listState = listState,
+        itemCount = casts.size,
+        imageUrlAt = { getCastProfilePath(casts[it].profilePath) }
+    )
+
     LazyRow(
+        state = listState,
         modifier = modifier.testTag(TestTags.MOVIE_DETAIL_CASTS_LIST),
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         items(
             count = casts.size,
             key = { "${casts[it].id}_${casts[it].creditId}" },
+            contentType = { "cast" },
             itemContent = {
                 CastItem(
                     cast = casts[it],
@@ -812,10 +840,13 @@ fun CastItem(
     Column(
         modifier = modifier
     ) {
+        val castRequest = rememberThumbnailImageRequest(getCastProfilePath(cast.profilePath))
+        val castPlaceholder = painterResource(id = R.drawable.placeholder_cast)
         AsyncImage(
-            model = getCastProfilePath(cast.profilePath),
-            placeholder = painterResource(id = R.drawable.placeholder_cast),
-            error = painterResource(id = R.drawable.placeholder_cast),
+            model = castRequest,
+            placeholder = castPlaceholder,
+            error = castPlaceholder,
+            fallback = castPlaceholder,
             contentDescription = cast.name,
             contentScale = ContentScale.Crop,
             modifier = Modifier
@@ -939,11 +970,14 @@ fun TrailerItem(
                 .aspectRatio(16f / 10f)
                 .clip(RoundedCornerShape(12.dp))
         ) {
+            val trailerRequest = rememberThumbnailImageRequest(getFullBackdropPath(backdrop))
+            val backdropPlaceholder = painterResource(id = R.drawable.placeholder_movie_backdrop)
             AsyncImage(
-                model = getFullBackdropPath(backdrop),
+                model = trailerRequest,
                 contentDescription = data.name,
-                placeholder = painterResource(id = R.drawable.placeholder_movie_backdrop),
-                error = painterResource(id = R.drawable.placeholder_movie_backdrop),
+                placeholder = backdropPlaceholder,
+                error = backdropPlaceholder,
+                fallback = backdropPlaceholder,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )

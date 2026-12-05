@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
+import coil3.request.allowRgb565
 import com.av.avmovie.R
 import com.av.movie.core.utils.conditional
 import com.av.movie.dataTest.MODEL_GENRE_ACTION
@@ -150,6 +151,8 @@ fun GenreItem(
                 val imageRequest = remember(backgroundRes, context) {
                     ImageRequest.Builder(context)
                         .data(backgroundRes)
+                        .memoryCacheKey("genre_bg_$backgroundRes")
+                        .allowRgb565(true)
                         .build()
                 }
                 AsyncImage(

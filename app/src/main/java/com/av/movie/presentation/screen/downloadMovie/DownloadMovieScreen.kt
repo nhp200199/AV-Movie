@@ -62,6 +62,7 @@ import com.av.movie.presentation.components.CommonCenterAppBar
 import com.av.movie.presentation.components.GradientButton
 import com.av.movie.presentation.components.GradientIcon
 import com.av.movie.presentation.components.GradientText
+import com.av.movie.presentation.components.rememberThumbnailImageRequest
 import com.av.movie.ui.theme.Blue90
 import com.av.movie.ui.theme.Grey10
 import com.av.movie.ui.theme.LightGrey10
@@ -172,12 +173,15 @@ fun DownloadItem(
     ) {
         Row(modifier = Modifier.fillMaxWidth()) {
             Box {
+                val posterRequest = rememberThumbnailImageRequest(getFullPosterPath(posterPath))
+                val posterPlaceholder = painterResource(id = R.drawable.placeholder_movie_poster)
                 AsyncImage(
-                    model = getFullPosterPath(posterPath),
+                    model = posterRequest,
                     contentDescription = title,
                     contentScale = ContentScale.FillHeight,
-                    error = painterResource(id = R.drawable.placeholder_movie_poster),
-                    placeholder = painterResource(id = R.drawable.placeholder_movie_poster),
+                    error = posterPlaceholder,
+                    placeholder = posterPlaceholder,
+                    fallback = posterPlaceholder,
                     modifier = Modifier
                         .alpha(if (completed) 1f else 0.5f)
                 )
@@ -461,12 +465,15 @@ fun PendingDeleteMovie(
     downloadSize: Float,
 ) {
     Row(modifier = modifier) {
+        val backdropRequest = rememberThumbnailImageRequest(getFullPosterPath(posterPath))
+        val backdropPlaceholder = painterResource(id = R.drawable.placeholder_movie_backdrop)
         AsyncImage(
-            model = getFullPosterPath(posterPath),
+            model = backdropRequest,
             contentDescription = title,
             contentScale = ContentScale.FillHeight,
-            error = painterResource(id = R.drawable.placeholder_movie_backdrop),
-            placeholder = painterResource(id = R.drawable.placeholder_movie_backdrop),
+            error = backdropPlaceholder,
+            placeholder = backdropPlaceholder,
+            fallback = backdropPlaceholder,
             modifier = Modifier
                 .clip(RoundedCornerShape(12.dp))
         )

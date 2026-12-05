@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -33,10 +34,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.av.avmovie.R
+import com.av.movie.core.utils.getFullPosterPath
 import com.av.movie.domain.model.Movie
 import com.av.movie.dataTest.MODEL_POPULAR_MOVIES
 import com.av.movie.presentation.components.GradientIcon
 import com.av.movie.presentation.components.MovieItem
+import com.av.movie.presentation.components.PrefetchLazyGridImages
 import com.av.movie.ui.theme.LightGrey10
 import com.av.movie.ui.theme.LightGrey30
 
@@ -186,14 +189,26 @@ fun History(
     movies: List<Movie>,
     onNavigateToMovieDetail: (Movie) -> Unit
 ) {
+    val gridState = rememberLazyGridState()
+    PrefetchLazyGridImages(
+        gridState = gridState,
+        itemCount = movies.size,
+        imageUrlAt = { getFullPosterPath(movies[it].posterPath) }
+    )
+
     LazyVerticalGrid(
+        state = gridState,
         modifier = modifier,
         columns = GridCells.Fixed(2),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
 
-        items(movies.size) {idx ->
+        items(
+            count = movies.size,
+            key = { movies[it].id },
+            contentType = { "movie_poster" }
+        ) { idx ->
             MovieItem(
                 movie = movies[idx],
                 onNavigateToMovieDetail = onNavigateToMovieDetail

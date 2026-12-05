@@ -76,6 +76,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import coil3.compose.AsyncImage
 import com.av.avmovie.R
+import com.av.movie.core.utils.getFullBackdropPath
 import com.av.movie.core.utils.getFullPosterPath
 import com.av.movie.dataTest.ALL_GENRES
 import com.av.movie.dataTest.GLADIATOR_II
@@ -85,6 +86,9 @@ import com.av.movie.domain.model.Genre
 import com.av.movie.domain.model.Movie
 import com.av.movie.presentation.components.GenreItem
 import com.av.movie.presentation.components.MovieItem
+import com.av.movie.presentation.components.PrefetchCircularImages
+import com.av.movie.presentation.components.PrefetchLazyListImages
+import com.av.movie.presentation.components.rememberThumbnailImageRequest
 import com.av.movie.presentation.testing.TestTags
 import com.av.movie.ui.theme.AVMovieTheme
 import com.av.movie.ui.theme.Blue90
@@ -143,7 +147,7 @@ fun HomeScreen(
             .fillMaxSize()
             .background(backgroundColor)
     ) {
-        item {
+        item(key = "carousel", contentType = "carousel") {
             MovieCarousel(
                 modifier = Modifier
                     .testTag(TestTags.HOME_CAROUSEL)
@@ -153,7 +157,7 @@ fun HomeScreen(
             )
         }
 
-        item {
+        item(key = "popular", contentType = "movie_row") {
             Spacer(modifier = Modifier.height(8.dp))
             MovieCategorySection(
                 title = "Popular",
@@ -164,7 +168,7 @@ fun HomeScreen(
             )
         }
 
-        item {
+        item(key = "genres", contentType = "genres") {
             Spacer(modifier = Modifier.height(24.dp))
             Genres(
                 genres = (uiState as? HomeUiState.Success)?.data?.genres ?: ALL_GENRES,
@@ -174,7 +178,7 @@ fun HomeScreen(
             )
         }
 
-        item {
+        item(key = "top_rated", contentType = "movie_row") {
             Spacer(modifier = Modifier.height(24.dp))
             MovieCategorySection(
                 title = Category.TOP_RATED.categoryName,
@@ -307,6 +311,17 @@ fun MovieCarousel(
     val coroutineScope = rememberCoroutineScope()
     val actualCurrentPage = pagerState.currentPage % movies.size
 
+    PrefetchCircularImages(
+        currentIndex = actualCurrentPage,
+        itemCount = movies.size,
+        imageUrlAt = { getFullPosterPath(movies[it].posterPath) }
+    )
+    PrefetchLazyListImages(
+        listState = listState,
+        itemCount = movies.size,
+        imageUrlAt = { getFullPosterPath(movies[it].posterPath) }
+    )
+
     Column(
         modifier = modifier
     ) {
@@ -338,8 +353,10 @@ fun MovieCarousel(
                     animationSpec = tween(durationMillis = 300),
                     label = "thumbnailAlpha"
                 )
+                val thumbnailRequest = rememberThumbnailImageRequest(getFullPosterPath(movies[idx].posterPath))
+                val backdropPlaceholder = painterResource(id = R.drawable.placeholder_movie_backdrop)
                 AsyncImage(
-                    model = getFullPosterPath(movies[idx].posterPath),
+                    model = thumbnailRequest,
                     contentDescription = null,
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
@@ -361,8 +378,9 @@ fun MovieCarousel(
                             }
                         },
                     contentScale = ContentScale.Crop,
-                    placeholder = painterResource(id = R.drawable.placeholder_movie_backdrop),
-                    error = painterResource(id = R.drawable.placeholder_movie_backdrop)
+                    placeholder = backdropPlaceholder,
+                    error = backdropPlaceholder,
+                    fallback = backdropPlaceholder
                 )
             }
         }
@@ -430,8 +448,10 @@ fun PopularMovie(
                 indication = LocalIndication.current
             ) { onNavigateToMovieDetail(movie) }
     ) {
+        val heroRequest = rememberThumbnailImageRequest(getFullPosterPath(movie.posterPath))
+        val posterPlaceholder = painterResource(id = R.drawable.placeholder_movie_poster)
         AsyncImage(
-            model = getFullPosterPath(movie.posterPath),
+            model = heroRequest,
             contentDescription = movie.title,
             alignment = Alignment.TopCenter,
             modifier = Modifier
@@ -461,8 +481,9 @@ fun PopularMovie(
                     }
                 },
             contentScale = ContentScale.Crop,
-            error = painterResource(id = R.drawable.placeholder_movie_poster),
-            placeholder = painterResource(id = R.drawable.placeholder_movie_poster)
+            error = posterPlaceholder,
+            placeholder = posterPlaceholder,
+            fallback = posterPlaceholder
         )
 
         Column(
@@ -615,13 +636,26 @@ fun MovieCategorySection(
 
         Spacer(modifier = Modifier.height(12.dp))
 
+        val rowListState = rememberLazyListState()
+        PrefetchLazyListImages(
+            listState = rowListState,
+            itemCount = movies.size,
+            imageUrlAt = { index ->
+                val movie = movies[index]
+                if (isBackdrop) getFullBackdropPath(movie.backdropPath)
+                else getFullPosterPath(movie.posterPath)
+            }
+        )
+
         LazyRow(
+            state = rowListState,
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             items(
                 count = movies.size,
-                key = { movies[it].id }
+                key = { movies[it].id },
+                contentType = { if (isBackdrop) "movie_backdrop" else "movie_poster" }
             ) { index ->
                 MovieItem(
                     movie = movies[index],

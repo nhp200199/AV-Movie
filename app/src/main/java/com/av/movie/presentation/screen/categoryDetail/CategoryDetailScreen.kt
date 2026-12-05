@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.Icon
 import androidx.compose.material.TopAppBar
 import androidx.compose.material.icons.Icons
@@ -33,9 +34,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
+import com.av.movie.core.utils.getFullPosterPath
 import com.av.movie.domain.model.Category
 import com.av.movie.domain.model.Movie
 import com.av.movie.presentation.components.MovieItem
+import com.av.movie.presentation.components.PrefetchLazyGridImages
 import com.av.movie.ui.theme.Grey10
 
 @Composable
@@ -150,7 +153,17 @@ fun PaginatedCategory(
     onNavigateToMovieDetail: (Movie) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val gridState = rememberLazyGridState()
+    PrefetchLazyGridImages(
+        gridState = gridState,
+        itemCount = pagingState.itemCount,
+        imageUrlAt = { idx ->
+            pagingState.peek(idx)?.posterPath?.let(::getFullPosterPath).orEmpty()
+        }
+    )
+
     LazyVerticalGrid(
+        state = gridState,
         modifier = modifier,
         columns = GridCells.Fixed(2),
         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 16.dp),
@@ -158,7 +171,11 @@ fun PaginatedCategory(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
 
-        items(pagingState.itemCount) {idx ->
+        items(
+            count = pagingState.itemCount,
+            key = { idx -> pagingState.peek(idx)?.let { "${it.id}_$idx" } ?: "placeholder_$idx" },
+            contentType = { "movie_poster" }
+        ) { idx ->
             pagingState[idx]?.let {
                 MovieItem(
                     movie = it,

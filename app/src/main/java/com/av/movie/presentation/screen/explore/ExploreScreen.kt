@@ -18,6 +18,8 @@ import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
@@ -58,9 +60,13 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.av.movie.core.utils.getFullBackdropPath
+import com.av.movie.core.utils.getFullPosterPath
 import com.av.movie.dataTest.MODEL_POPULAR_MOVIES
 import com.av.movie.domain.model.Movie
 import com.av.movie.presentation.components.MovieItem
+import com.av.movie.presentation.components.PrefetchLazyGridImages
+import com.av.movie.presentation.components.PrefetchLazyListImages
 
 @Composable
 fun ExploreScreenVM(
@@ -154,8 +160,13 @@ fun SearchResult(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(32.dp)
     ) {
-        item {
-            SectionWithItems(sectionName = "Movies", count = movies.size, key = { movies[it].id }) {
+        item(key = "movies", contentType = "movie_row") {
+            SectionWithItems(
+                sectionName = "Movies",
+                count = movies.size,
+                key = { movies[it].id },
+                imageUrlAt = { getFullPosterPath(movies[it].posterPath) }
+            ) {
                 MovieItem(
                     movie = movies[it],
                     modifier = Modifier.width(110.dp),
@@ -164,8 +175,13 @@ fun SearchResult(
             }
         }
 
-        item {
-            SectionWithItems(sectionName = "TV Shows", count = TVs.size, key = { TVs[it].id }) {
+        item(key = "tv_shows", contentType = "movie_row") {
+            SectionWithItems(
+                sectionName = "TV Shows",
+                count = TVs.size,
+                key = { TVs[it].id },
+                imageUrlAt = { getFullBackdropPath(TVs[it].backdropPath) }
+            ) {
                 MovieItem(
                     movie = TVs[it],
                     modifier = Modifier.width(250.dp),
@@ -183,6 +199,7 @@ fun SectionWithItems(
     count: Int,
     key: (Int) -> Any,
     modifier: Modifier = Modifier,
+    imageUrlAt: ((Int) -> String)? = null,
     content:  @Composable (LazyItemScope.(index: Int) -> Unit)
 ) {
     Column(modifier = modifier) {
@@ -196,10 +213,23 @@ fun SectionWithItems(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        val listState = rememberLazyListState()
+        if (imageUrlAt != null) {
+            PrefetchLazyListImages(
+                listState = listState,
+                itemCount = count,
+                imageUrlAt = imageUrlAt
+            )
+        }
+
+        LazyRow(
+            state = listState,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
             items(
                 count = count,
-                key = key
+                key = key,
+                contentType = { "movie" }
             ) {
                 content(this, it)
             }
@@ -225,7 +255,15 @@ fun SearchHistory(
 
         Spacer(modifier = Modifier.height(12.dp))
 
+        val gridState = rememberLazyGridState()
+        PrefetchLazyGridImages(
+            gridState = gridState,
+            itemCount = histories.size,
+            imageUrlAt = { getFullPosterPath(histories[it].posterPath) }
+        )
+
         LazyVerticalGrid(
+            state = gridState,
             columns = GridCells.Fixed(3),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -233,7 +271,8 @@ fun SearchHistory(
         ) {
             items(
                 count = histories.size,
-                key = { histories[it].id }
+                key = { histories[it].id },
+                contentType = { "movie_poster" }
             ) {
                 MovieItem(movie = histories[it])
             }
