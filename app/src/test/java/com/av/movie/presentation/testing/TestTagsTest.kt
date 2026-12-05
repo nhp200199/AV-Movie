@@ -16,5 +16,17 @@ class TestTagsTest {
         assertEquals("movie_detail_about_item_country", TestTags.movieDetailAboutItem("Country"))
         assertEquals("movie_detail_video_item_abc123", TestTags.movieDetailVideoItem("abc123"))
         assertEquals("movie_detail_cast_item_42", TestTags.movieDetailCastItem(42))
+        assertEquals(
+            "movie_detail_review_source_item_review_558449_1",
+            TestTags.movieDetailReviewSourceItem("review_558449_1")
+        )
+        assertEquals("movie_detail_review_section", TestTags.MOVIE_DETAIL_REVIEW_SECTION)
+        assertEquals(
+            "movie_detail_change_review_source_button",
+            TestTags.MOVIE_DETAIL_CHANGE_REVIEW_SOURCE_BUTTON
+        )
+        assertEquals("movie_detail_review_picker_sheet", TestTags.MOVIE_DETAIL_REVIEW_PICKER_SHEET)
+        assertEquals("video_player_screen", TestTags.VIDEO_PLAYER_SCREEN)
+        assertEquals("video_player_back_button", TestTags.VIDEO_PLAYER_BACK_BUTTON)
     }
 }

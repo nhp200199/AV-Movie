@@ -9,6 +9,7 @@ import androidx.navigation.toRoute
 import com.av.movie.presentation.screen.main.MainScreen
 import com.av.movie.presentation.screen.movieDetail.MovieDetailScreenVM
 import com.av.movie.presentation.screen.search.SearchScreenVM
+import com.av.movie.presentation.screen.videoPlayer.VideoPlayerScreen
 import com.google.accompanist.systemuicontroller.rememberSystemUiController
 import kotlin.reflect.typeOf
 
@@ -59,7 +60,26 @@ fun AVMovieNavGraph() {
                 onBackClick = { navController.navigateUp() },
                 onNavigateToMovieDetail = { selectedMovie ->
                     navController.navigate(MovieDetail(selectedMovie.toNavPayload()))
+                },
+                onNavigateToVideoPlayer = { videoId, title, subtitle ->
+                    navController.navigate(
+                        VideoPlayer(
+                            videoId = videoId,
+                            title = title,
+                            subtitle = subtitle
+                        )
+                    )
                 }
+            )
+        }
+
+        composable<VideoPlayer> { backStackEntry ->
+            val route = backStackEntry.toRoute<VideoPlayer>()
+            VideoPlayerScreen(
+                videoId = route.videoId,
+                title = route.title,
+                subtitle = route.subtitle,
+                onBackClick = { navController.navigateUp() }
             )
         }
     }

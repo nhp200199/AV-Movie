@@ -39,3 +39,10 @@ object FavouritesNested
 
 @Serializable
 data class MovieDetail(val movie: MovieNavPayload)
+
+@Serializable
+data class VideoPlayer(
+    val videoId: String,
+    val title: String = "",
+    val subtitle: String = ""
+)

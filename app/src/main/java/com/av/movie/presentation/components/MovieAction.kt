@@ -21,11 +21,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -41,6 +43,8 @@ import com.av.movie.ui.theme.White
 fun MovieAction(
     isSaved: Boolean,
     modifier: Modifier = Modifier,
+    isPlayEnabled: Boolean = true,
+    playLabel: String = "Play",
     onPlayClick: () -> Unit = {},
     onSaveClick: () -> Unit = {}
 ) {
@@ -60,9 +64,10 @@ fun MovieAction(
                 .testTag(TestTags.MOVIE_ACTION_WATCH_NOW_BUTTON)
                 .weight(1f)
                 .height(44.dp)
+                .alpha(if (isPlayEnabled) 1f else 0.45f)
                 .clip(CircleShape)
                 .background(brush = BrandGradient)
-                .clickable(onClick = onPlayClick)
+                .clickable(enabled = isPlayEnabled, onClick = onPlayClick)
                 .padding(horizontal = 20.dp)
         ) {
             Box(
@@ -80,10 +85,12 @@ fun MovieAction(
             }
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "Play",
+                text = playLabel,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
-                color = White
+                color = White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
 
@@ -142,6 +149,18 @@ fun MovieActionSavedLightPreview() {
     AVMovieTheme(darkTheme = false) {
         MovieAction(
             isSaved = true,
+            modifier = Modifier.padding(16.dp)
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun MovieActionOpenYoutubePreview() {
+    AVMovieTheme(darkTheme = true) {
+        MovieAction(
+            isSaved = false,
+            playLabel = "Open Youtube",
             modifier = Modifier.padding(16.dp)
         )
     }

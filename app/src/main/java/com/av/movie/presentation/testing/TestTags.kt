@@ -39,6 +39,17 @@ object TestTags {
     const val MOVIE_DETAIL_CASTS_TITLE = "movie_detail_casts_title"
     const val MOVIE_DETAIL_CASTS_LIST = "movie_detail_casts_list"
     fun movieDetailCastItem(castId: Int) = "movie_detail_cast_item_$castId"
+    const val MOVIE_DETAIL_REVIEW_SECTION = "movie_detail_review_section"
+    const val MOVIE_DETAIL_CHANGE_REVIEW_SOURCE_BUTTON = "movie_detail_change_review_source_button"
+    const val MOVIE_DETAIL_REVIEW_PICKER_SHEET = "movie_detail_review_picker_sheet"
+    fun movieDetailReviewSourceItem(sourceId: String) =
+        "movie_detail_review_source_item_${normalize(sourceId)}"
+
+    // Video Player Screen
+    const val VIDEO_PLAYER_SCREEN = "video_player_screen"
+    const val VIDEO_PLAYER_BACK_BUTTON = "video_player_back_button"
+    const val VIDEO_PLAYER_RETRY_BUTTON = "video_player_retry_button"
+    const val VIDEO_PLAYER_OPEN_YOUTUBE_BUTTON = "video_player_open_youtube_button"
 
     private fun normalize(value: String): String =
         value.lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_')

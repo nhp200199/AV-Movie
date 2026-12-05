@@ -1,0 +1,202 @@
+package com.av.movie.presentation.screen.movieDetail
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.av.movie.domain.model.ReviewSource
+import com.av.movie.presentation.testing.TestTags
+import com.av.movie.ui.theme.AVMovieTheme
+import com.av.movie.ui.theme.BrandGradient
+import com.av.movie.ui.theme.BrandPrimary
+
+@Composable
+fun ReviewSourceSection(
+    state: ReviewSourcesUiState,
+    onChangeSourceClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val selectedSource = state.selectedSource
+    val shape = RoundedCornerShape(12.dp)
+
+    Column(
+        modifier = modifier
+            .testTag(TestTags.MOVIE_DETAIL_REVIEW_SECTION)
+            .fillMaxWidth()
+    ) {
+        Text(
+            text = "Nguồn review",
+            fontSize = 15.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onBackground
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(shape)
+                .background(MaterialTheme.colorScheme.surface)
+                .border(
+                    width = 1.dp,
+                    brush = BrandGradient,
+                    shape = shape
+                )
+                .padding(horizontal = 14.dp, vertical = 12.dp)
+        ) {
+            when {
+                state.isLoading && selectedSource == null -> {
+                    CircularProgressIndicator(
+                        color = BrandPrimary,
+                        strokeWidth = 2.dp,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = "Đang tải nguồn review...",
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                selectedSource != null -> {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(
+                            text = selectedSource.title,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = selectedSource.channelName,
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+
+                    IconButton(
+                        onClick = onChangeSourceClick,
+                        modifier = Modifier
+                            .testTag(TestTags.MOVIE_DETAIL_CHANGE_REVIEW_SOURCE_BUTTON)
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(BrandPrimary.copy(alpha = 0.12f))
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.List,
+                            contentDescription = "Đổi nguồn review",
+                            tint = BrandPrimary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+
+                else -> {
+                    Text(
+                        text = "Chưa có nguồn review",
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ReviewSourceSectionLightPreview() {
+    AVMovieTheme(darkTheme = false) {
+        ReviewSourceSection(
+            state = ReviewSourcesUiState(
+                sources = listOf(
+                    ReviewSource(
+                        id = "review_1",
+                        title = "Review Gladiator II: Phân tích cốt truyện & Điểm sáng",
+                        channelName = "Phê Phim",
+                        youtubeUrl = "https://www.youtube.com/watch?v=_ZBYN01c7OM",
+                        videoId = "_ZBYN01c7OM"
+                    )
+                ),
+                selectedSourceId = "review_1"
+            ),
+            onChangeSourceClick = {},
+            modifier = Modifier.padding(16.dp)
+        )
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF181A20)
+@Composable
+private fun ReviewSourceSectionDarkPreview() {
+    AVMovieTheme(darkTheme = true) {
+        ReviewSourceSection(
+            state = ReviewSourcesUiState(
+                sources = listOf(
+                    ReviewSource(
+                        id = "review_1",
+                        title = "Review Gladiator II: Phân tích cốt truyện & Điểm sáng điện ảnh",
+                        channelName = "Phê Phim",
+                        youtubeUrl = "https://www.youtube.com/watch?v=_ZBYN01c7OM",
+                        videoId = "_ZBYN01c7OM"
+                    )
+                ),
+                selectedSourceId = "review_1"
+            ),
+            onChangeSourceClick = {},
+            modifier = Modifier.padding(16.dp)
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ReviewSourceSectionEmptyPreview() {
+    AVMovieTheme(darkTheme = false) {
+        ReviewSourceSection(
+            state = ReviewSourcesUiState(),
+            onChangeSourceClick = {},
+            modifier = Modifier.padding(16.dp)
+        )
+    }
+}

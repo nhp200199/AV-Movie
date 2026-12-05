@@ -78,6 +78,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -98,11 +99,15 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.av.avmovie.R
+import com.av.movie.core.utils.extractYouTubeVideoId
 import com.av.movie.core.utils.formatDate
 import com.av.movie.core.utils.formatTime
 import com.av.movie.core.utils.getCastProfilePath
 import com.av.movie.core.utils.getFullBackdropPath
 import com.av.movie.core.utils.getFullPosterPath
+import com.av.movie.core.utils.isPlayableYouTubeVideo
+import com.av.movie.core.utils.openVideoOnYouTube
+import com.av.movie.core.utils.resolveMovieHeroImageUrl
 import com.av.movie.dataTest.MODEL_CASTS
 import com.av.movie.dataTest.MODEL_GLADIATOR_VIDEO
 import com.av.movie.dataTest.MODEL_MOVIE_DETAIL
@@ -110,6 +115,7 @@ import com.av.movie.dataTest.MODEL_POPULAR_MOVIES
 import com.av.movie.domain.model.Cast
 import com.av.movie.domain.model.Movie
 import com.av.movie.domain.model.MovieDetail
+import com.av.movie.domain.model.ReviewSource
 import com.av.movie.domain.model.Video
 import com.av.movie.domain.usecase.FullDetailMovie
 import com.av.movie.presentation.components.MovieAction
@@ -143,6 +149,7 @@ fun MovieDetailScreenVM(
     movie: Movie,
     onBackClick: () -> Unit = {},
     onNavigateToMovieDetail: (Movie) -> Unit = {},
+    onNavigateToVideoPlayer: (videoId: String, title: String, subtitle: String) -> Unit = { _, _, _ -> },
     viewModel: MovieDetailViewModel = hiltViewModel()
 ) {
     LaunchedEffect(movie.id) {
@@ -150,6 +157,8 @@ fun MovieDetailScreenVM(
     }
 
     val uiState by viewModel.detailMovieState.collectAsStateWithLifecycle()
+    val reviewSourcesState by viewModel.reviewSourcesState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     val systemUiController = rememberSystemUiController()
     val isDarkTheme = isSystemInDarkTheme()
     val backgroundColor = MaterialTheme.colorScheme.background
@@ -168,7 +177,34 @@ fun MovieDetailScreenVM(
 
     MovieDetailScreen(
         uiState = uiState,
+        reviewSourcesState = reviewSourcesState,
         onBackClick = onBackClick,
+        onPlayClick = { reviewSource ->
+            val videoId = reviewSource.videoId.ifBlank {
+                extractYouTubeVideoId(reviewSource.youtubeUrl).orEmpty()
+            }
+            if (reviewSource.isEmbeddable) {
+                if (videoId.isNotBlank()) {
+                    onNavigateToVideoPlayer(videoId, reviewSource.title, reviewSource.channelName)
+                }
+            } else {
+                openVideoOnYouTube(
+                    context = context,
+                    videoId = videoId,
+                    youtubeUrl = reviewSource.youtubeUrl
+                )
+            }
+        },
+        onSelectReviewSource = viewModel::selectReviewSource,
+        onTrailerClick = { video ->
+            if (isPlayableYouTubeVideo(video.site, video.key)) {
+                onNavigateToVideoPlayer(
+                    video.key,
+                    video.name,
+                    video.type.ifBlank { "Trailer" }
+                )
+            }
+        },
         onSaveClick = viewModel::toggleSave,
         onRetry = viewModel::retry,
         onNavigateToMovieDetail = onNavigateToMovieDetail,
@@ -180,8 +216,11 @@ fun MovieDetailScreenVM(
 fun MovieDetailScreen(
     uiState: MovieDetailUiState,
     modifier: Modifier = Modifier,
+    reviewSourcesState: ReviewSourcesUiState = ReviewSourcesUiState(),
     onBackClick: () -> Unit = {},
-    onPlayClick: () -> Unit = {},
+    onPlayClick: (ReviewSource) -> Unit = {},
+    onSelectReviewSource: (String) -> Unit = {},
+    onTrailerClick: (Video) -> Unit = {},
     onSaveClick: () -> Unit = {},
     onRetry: () -> Unit = {},
     onNavigateToMovieDetail: (Movie) -> Unit = {},
@@ -283,6 +322,7 @@ fun MovieDetailScreen(
         initialPage = 0
     )
     val coroutineScope = rememberCoroutineScope()
+    var showReviewSourceSheet by remember { mutableStateOf(false) }
 
     Box(
         modifier = modifier
@@ -292,7 +332,7 @@ fun MovieDetailScreen(
             .nestedScroll(nestedScrollConnection)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // Collapsing header: Hero + Title/Rating + Play/Save + Genres + Overview
+            // Collapsing header: Hero + Title/Rating + Play/Save + Genres + Overview + ReviewSource
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -324,8 +364,16 @@ fun MovieDetailScreen(
             ) {
                 MovieDetailHeaderContent(
                     movie = movie,
-                    onPlayClick = onPlayClick,
-                    onSaveClick = onSaveClick
+                    reviewSourcesState = reviewSourcesState,
+                    onPlayClick = {
+                        reviewSourcesState.selectedSource?.let(onPlayClick)
+                    },
+                    onSaveClick = onSaveClick,
+                    onChangeReviewSourceClick = {
+                        if (reviewSourcesState.sources.isNotEmpty()) {
+                            showReviewSourceSheet = true
+                        }
+                    }
                 )
             }
 
@@ -377,6 +425,7 @@ fun MovieDetailScreen(
                                     it.official && it.type.lowercase() == "trailer" && it.site.lowercase() == "youtube"
                                 },
                                 movieBackdrop = movie.backdropPath.ifBlank { movie.posterPath },
+                                onTrailerClick = onTrailerClick,
                                 modifier = Modifier.fillMaxSize()
                             )
 
@@ -406,6 +455,17 @@ fun MovieDetailScreen(
                 .align(Alignment.TopCenter)
                 .onSizeChanged { collapsedToolbarHeightPx = it.height }
         )
+
+        if (showReviewSourceSheet && reviewSourcesState.sources.isNotEmpty()) {
+            ReviewSourcePickerBottomSheet(
+                sources = reviewSourcesState.sources,
+                selectedSourceId = reviewSourcesState.selectedSource?.id,
+                onSelectSource = { selected ->
+                    onSelectReviewSource(selected.id)
+                },
+                onDismiss = { showReviewSourceSheet = false }
+            )
+        }
     }
 }
 
@@ -477,28 +537,50 @@ private fun MovieDetailPinnedTopBar(
 @Composable
 private fun MovieDetailHeaderContent(
     movie: MovieDetail,
+    reviewSourcesState: ReviewSourcesUiState,
     onPlayClick: () -> Unit,
     onSaveClick: () -> Unit,
+    onChangeReviewSourceClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val backgroundColor = MaterialTheme.colorScheme.background
+    val selectedReview = reviewSourcesState.selectedSource
+    val fallbackPosterUrl = remember(movie.posterPath, movie.backdropPath) {
+        resolveMovieHeroImageUrl(
+            selectedReview = null,
+            posterPath = movie.posterPath,
+            backdropPath = movie.backdropPath
+        )
+    }
+    val primaryHeroUrl = remember(selectedReview, movie.posterPath, movie.backdropPath) {
+        resolveMovieHeroImageUrl(
+            selectedReview = selectedReview,
+            posterPath = movie.posterPath,
+            backdropPath = movie.backdropPath
+        )
+    }
+    var usePosterFallback by remember(primaryHeroUrl) { mutableStateOf(false) }
+    val heroImageUrl = if (usePosterFallback) fallbackPosterUrl else primaryHeroUrl
 
     Column(modifier = modifier.fillMaxWidth()) {
-        // Hero image bleeding under status bar (no streaming icon)
+        // Hero image bleeding under status bar (YouTube thumbnail of selected review, fallback to poster)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(340.dp)
         ) {
-            val heroRequest = rememberThumbnailImageRequest(
-                getFullPosterPath(movie.posterPath.ifBlank { movie.backdropPath })
-            )
+            val heroRequest = rememberThumbnailImageRequest(heroImageUrl)
             val posterPlaceholder = painterResource(id = R.drawable.placeholder_movie_poster)
             AsyncImage(
                 model = heroRequest,
                 contentDescription = movie.title,
                 alignment = Alignment.TopCenter,
                 contentScale = ContentScale.Crop,
+                onError = {
+                    if (!usePosterFallback && primaryHeroUrl != fallbackPosterUrl && fallbackPosterUrl.isNotBlank()) {
+                        usePosterFallback = true
+                    }
+                },
                 error = posterPlaceholder,
                 placeholder = posterPlaceholder,
                 fallback = posterPlaceholder,
@@ -542,6 +624,8 @@ private fun MovieDetailHeaderContent(
 
             MovieAction(
                 isSaved = movie.isFavorite,
+                isPlayEnabled = selectedReview != null,
+                playLabel = if (selectedReview?.isEmbeddable == false) "Open Youtube" else "Play",
                 onPlayClick = onPlayClick,
                 onSaveClick = onSaveClick
             )
@@ -567,6 +651,13 @@ private fun MovieDetailHeaderContent(
                 Spacer(modifier = Modifier.height(14.dp))
                 Overview(movie = movie)
             }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            ReviewSourceSection(
+                state = reviewSourcesState,
+                onChangeSourceClick = onChangeReviewSourceClick
+            )
 
             Spacer(modifier = Modifier.height(16.dp))
         }
@@ -653,7 +744,8 @@ fun GenreChip(
 fun VideoSection(
     data: List<Video>,
     movieBackdrop: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onTrailerClick: (Video) -> Unit = {}
 ) {
     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     if (data.isEmpty()) {
@@ -678,6 +770,7 @@ fun VideoSection(
             TrailerItem(
                 data = data[idx],
                 backdrop = movieBackdrop,
+                onTrailerClick = onTrailerClick,
                 modifier = Modifier.testTag(TestTags.movieDetailVideoItem(data[idx].id))
             )
         }
@@ -956,12 +1049,24 @@ fun Overview(
 fun TrailerItem(
     data: Video,
     backdrop: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onTrailerClick: (Video) -> Unit = {}
 ) {
     val createdTime = formatTrailerPublishedAt(data.publishedAt)
+    val isPlayable = isPlayableYouTubeVideo(data.site, data.key)
 
     Row(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .then(
+                if (isPlayable) {
+                    Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable { onTrailerClick(data) }
+                } else {
+                    Modifier
+                }
+            ),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
@@ -1079,6 +1184,19 @@ private fun DetailErrorSection(
 
 private const val TOOLBAR_COLLAPSE_THRESHOLD = 0.72f
 
+private val previewDetailReviewSources = ReviewSourcesUiState(
+    sources = listOf(
+        ReviewSource(
+            id = "review_1",
+            title = "Review Gladiator II: Phân tích cốt truyện & Điểm sáng",
+            channelName = "Phê Phim",
+            youtubeUrl = "https://www.youtube.com/watch?v=_ZBYN01c7OM",
+            videoId = "_ZBYN01c7OM"
+        )
+    ),
+    selectedSourceId = "review_1"
+)
+
 @Preview(showBackground = true)
 @Composable
 fun MovieDetailScreenDarkPreview() {
@@ -1091,7 +1209,8 @@ fun MovieDetailScreenDarkPreview() {
                     videos = MODEL_GLADIATOR_VIDEO,
                     recommendations = MODEL_POPULAR_MOVIES
                 )
-            )
+            ),
+            reviewSourcesState = previewDetailReviewSources
         )
     }
 }
@@ -1108,7 +1227,8 @@ fun MovieDetailScreenLightPreview() {
                     videos = MODEL_GLADIATOR_VIDEO,
                     recommendations = MODEL_POPULAR_MOVIES
                 )
-            )
+            ),
+            reviewSourcesState = previewDetailReviewSources
         )
     }
 }

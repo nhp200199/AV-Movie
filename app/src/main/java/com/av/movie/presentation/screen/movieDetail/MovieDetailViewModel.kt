@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.av.movie.data.model.ResultData
 import com.av.movie.domain.model.Movie
+import com.av.movie.domain.model.ReviewSource
+import com.av.movie.domain.repository.ReviewRepository
 import com.av.movie.domain.usecase.FullDetailMovie
 import com.av.movie.domain.usecase.GetFullDetailMovieUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -20,25 +22,64 @@ sealed class MovieDetailUiState(val data: FullDetailMovie?) {
     class Error(d: FullDetailMovie? = null) : MovieDetailUiState(d)
 }
 
+data class ReviewSourcesUiState(
+    val isLoading: Boolean = false,
+    val sources: List<ReviewSource> = emptyList(),
+    val selectedSourceId: String? = null,
+    val errorMessage: String? = null
+) {
+    val selectedSource: ReviewSource?
+        get() = sources.firstOrNull { it.id == selectedSourceId } ?: sources.firstOrNull()
+
+    fun withSelectedSource(sourceId: String): ReviewSourcesUiState {
+        if (sources.none { it.id == sourceId }) return this
+        return copy(selectedSourceId = sourceId)
+    }
+}
+
+fun resolveReviewSourcesOnSuccess(
+    sources: List<ReviewSource>,
+    previousSelectedId: String?,
+    preserveExistingSelection: Boolean
+): ReviewSourcesUiState {
+    val nextSelectedId = if (preserveExistingSelection && sources.any { it.id == previousSelectedId }) {
+        previousSelectedId
+    } else {
+        sources.firstOrNull()?.id
+    }
+    return ReviewSourcesUiState(
+        isLoading = false,
+        sources = sources,
+        selectedSourceId = nextSelectedId,
+        errorMessage = null
+    )
+}
+
 @HiltViewModel
 class MovieDetailViewModel @Inject constructor(
-    private val getFullDetailMovieUseCase: GetFullDetailMovieUseCase
+    private val getFullDetailMovieUseCase: GetFullDetailMovieUseCase,
+    private val reviewRepository: ReviewRepository
 ) : ViewModel() {
 
     private val _detailMovieState = MutableStateFlow<MovieDetailUiState>(MovieDetailUiState.Initial)
     val detailMovieState = _detailMovieState.asStateFlow()
 
+    private val _reviewSourcesState = MutableStateFlow(ReviewSourcesUiState())
+    val reviewSourcesState = _reviewSourcesState.asStateFlow()
+
     private var loadedMovieId: Int? = null
     private var currentMovie: Movie? = null
     private var savedOverride: Boolean? = null
     private var loadJob: Job? = null
+    private var reviewLoadJob: Job? = null
 
     fun loadMovieDetail(movie: Movie, forceRefresh: Boolean = false) {
-        if (!forceRefresh && loadedMovieId == movie.id && _detailMovieState.value is MovieDetailUiState.Success) {
+        val isSameMovie = loadedMovieId == movie.id
+        if (!forceRefresh && isSameMovie && _detailMovieState.value is MovieDetailUiState.Success) {
             return
         }
 
-        if (loadedMovieId != movie.id) {
+        if (!isSameMovie) {
             savedOverride = null
         }
         loadedMovieId = movie.id
@@ -71,10 +112,20 @@ class MovieDetailViewModel @Inject constructor(
                 }
             }
         }
+
+        val shouldLoadReviews = forceRefresh || !isSameMovie ||
+            (_reviewSourcesState.value.sources.isEmpty() && !_reviewSourcesState.value.isLoading)
+        if (shouldLoadReviews) {
+            loadReviewSources(movie = movie, preserveSelection = isSameMovie)
+        }
     }
 
     fun retry() {
         currentMovie?.let { loadMovieDetail(it, forceRefresh = true) }
+    }
+
+    fun selectReviewSource(sourceId: String) {
+        _reviewSourcesState.value = _reviewSourcesState.value.withSelectedSource(sourceId)
     }
 
     fun toggleSave() {
@@ -90,6 +141,47 @@ class MovieDetailViewModel @Inject constructor(
             is MovieDetailUiState.Loading -> MovieDetailUiState.Loading(updatedData)
             is MovieDetailUiState.Error -> MovieDetailUiState.Error(updatedData)
             MovieDetailUiState.Initial -> MovieDetailUiState.Initial
+        }
+    }
+
+    private fun loadReviewSources(
+        movie: Movie,
+        preserveSelection: Boolean
+    ) {
+        _reviewSourcesState.value = if (preserveSelection) {
+            _reviewSourcesState.value.copy(isLoading = true, errorMessage = null)
+        } else {
+            ReviewSourcesUiState(isLoading = true)
+        }
+
+        reviewLoadJob?.cancel()
+        reviewLoadJob = viewModelScope.launch {
+            when (val result = reviewRepository.getReviewSources(movie.id, movie.title)) {
+                is ResultData.Success -> {
+                    _reviewSourcesState.value = resolveReviewSourcesOnSuccess(
+                        sources = result.data,
+                        previousSelectedId = _reviewSourcesState.value.selectedSourceId,
+                        preserveExistingSelection = preserveSelection
+                    )
+                }
+
+                is ResultData.ApiError -> {
+                    _reviewSourcesState.value = if (preserveSelection) {
+                        _reviewSourcesState.value.copy(isLoading = false, errorMessage = result.body)
+                    } else {
+                        ReviewSourcesUiState(isLoading = false, errorMessage = result.body)
+                    }
+                }
+
+                is ResultData.OperationError -> {
+                    val errorMsg = result.exception.message ?: "Failed to load review sources"
+                    _reviewSourcesState.value = if (preserveSelection) {
+                        _reviewSourcesState.value.copy(isLoading = false, errorMessage = errorMsg)
+                    } else {
+                        ReviewSourcesUiState(isLoading = false, errorMessage = errorMsg)
+                    }
+                }
+            }
         }
     }
 

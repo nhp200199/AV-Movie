@@ -1,0 +1,389 @@
+package com.av.movie.presentation.screen.videoPlayer
+
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.pm.ActivityInfo
+import android.view.ViewGroup
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.displayCutoutPadding
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.av.movie.core.utils.openVideoOnYouTube
+import com.av.movie.presentation.testing.TestTags
+import com.av.movie.ui.theme.AVMovieTheme
+import com.av.movie.ui.theme.BrandGradient
+import com.av.movie.ui.theme.BrandPrimary
+import com.av.movie.ui.theme.DarkSurface
+import com.av.movie.ui.theme.White
+import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.PlayerConstants
+import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.YouTubePlayer
+import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.listeners.AbstractYouTubePlayerListener
+import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.options.IFramePlayerOptions
+import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.views.YouTubePlayerView
+
+@Composable
+fun VideoPlayerScreen(
+    videoId: String,
+    title: String = "",
+    subtitle: String = "",
+    onBackClick: () -> Unit = {},
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val view = LocalView.current
+    val isInspection = LocalInspectionMode.current
+
+    if (!isInspection) {
+        DisposableEffect(context, view) {
+            val activity = context.findActivity()
+            activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            val insetsController = activity?.window?.let { window ->
+                WindowCompat.getInsetsController(window, view)
+            }
+            insetsController?.systemBarsBehavior =
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            insetsController?.hide(WindowInsetsCompat.Type.systemBars())
+
+            onDispose {
+                insetsController?.show(WindowInsetsCompat.Type.systemBars())
+                activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            }
+        }
+    }
+
+    var playerError by remember(videoId) { mutableStateOf<PlayerConstants.PlayerError?>(null) }
+    var isPlayerReady by remember(videoId) { mutableStateOf(false) }
+    var reloadKey by remember(videoId) { mutableIntStateOf(0) }
+    var activePlayer by remember(videoId) { mutableStateOf<YouTubePlayer?>(null) }
+
+    Box(
+        modifier = modifier
+            .testTag(TestTags.VIDEO_PLAYER_SCREEN)
+            .fillMaxSize()
+            .background(Color.Black)
+    ) {
+        if (isInspection) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color(0xFF101218))
+            ) {
+                Text(
+                    text = "YouTube Player ($videoId)",
+                    color = White.copy(alpha = 0.7f),
+                    style = MaterialTheme.typography.titleMedium
+                )
+            }
+        } else {
+            key(videoId, reloadKey) {
+                YouTubePlayerContainer(
+                    videoId = videoId,
+                    onPlayerReady = { player ->
+                        activePlayer = player
+                        isPlayerReady = true
+                        playerError = null
+                    },
+                    onPlayerError = { error ->
+                        playerError = error
+                    }
+                )
+            }
+
+            if (!isPlayerReady && playerError == null) {
+                CircularProgressIndicator(
+                    color = BrandPrimary,
+                    modifier = Modifier.align(Alignment.Center)
+                )
+            }
+        }
+
+        IconButton(
+            onClick = onBackClick,
+            modifier = Modifier
+                .testTag(TestTags.VIDEO_PLAYER_BACK_BUTTON)
+                .align(Alignment.TopStart)
+                .displayCutoutPadding()
+                .padding(horizontal = 16.dp, vertical = 14.dp)
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(Color.Black.copy(alpha = 0.55f))
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = "Back",
+                tint = White
+            )
+        }
+
+        val currentError = playerError
+        if (currentError != null) {
+            VideoPlayerErrorOverlay(
+                error = currentError,
+                canOpenInYouTube = videoId.isNotBlank(),
+                onRetry = {
+                    val player = activePlayer
+                    if (player != null && videoId.isNotBlank()) {
+                        playerError = null
+                        player.loadVideo(videoId, 0f)
+                    } else {
+                        playerError = null
+                        isPlayerReady = false
+                        reloadKey++
+                    }
+                },
+                onOpenYouTube = {
+                    openVideoOnYouTube(context, videoId)
+                },
+                modifier = Modifier.align(Alignment.Center)
+            )
+        }
+    }
+}
+
+@Composable
+private fun YouTubePlayerContainer(
+    videoId: String,
+    onPlayerReady: (YouTubePlayer) -> Unit,
+    onPlayerError: (PlayerConstants.PlayerError) -> Unit
+) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val currentVideoId by rememberUpdatedState(videoId)
+    val currentOnReady by rememberUpdatedState(onPlayerReady)
+    val currentOnError by rememberUpdatedState(onPlayerError)
+
+    val playerView = remember(context) {
+        YouTubePlayerView(context).apply {
+            enableAutomaticInitialization = false
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+            matchParent()
+        }
+    }
+
+    DisposableEffect(lifecycleOwner, playerView) {
+        val listener = object : AbstractYouTubePlayerListener() {
+            override fun onReady(youTubePlayer: YouTubePlayer) {
+                currentOnReady(youTubePlayer)
+                if (currentVideoId.isNotBlank()) {
+                    youTubePlayer.loadVideo(currentVideoId, 0f)
+                } else {
+                    currentOnError(PlayerConstants.PlayerError.INVALID_PARAMETER_IN_REQUEST)
+                }
+            }
+
+            override fun onError(
+                youTubePlayer: YouTubePlayer,
+                error: PlayerConstants.PlayerError
+            ) {
+                currentOnError(error)
+            }
+        }
+
+        val options = IFramePlayerOptions.Builder()
+            .controls(1)
+            .fullscreen(0)
+            .rel(0)
+            .origin("https://${context.packageName}")
+            .build()
+
+        lifecycleOwner.lifecycle.addObserver(playerView)
+        playerView.initialize(listener, true, options)
+
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(playerView)
+            playerView.release()
+        }
+    }
+
+    AndroidView(
+        factory = { playerView },
+        modifier = Modifier.fillMaxSize()
+    )
+}
+
+@Composable
+private fun VideoPlayerErrorOverlay(
+    error: PlayerConstants.PlayerError,
+    canOpenInYouTube: Boolean,
+    onRetry: () -> Unit,
+    onOpenYouTube: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val errorDescription = when (error) {
+        PlayerConstants.PlayerError.VIDEO_NOT_PLAYABLE_IN_EMBEDDED_PLAYER ->
+            "Chủ sở hữu video không cho phép phát nhúng. Bạn có thể mở trực tiếp trên YouTube."
+
+        PlayerConstants.PlayerError.VIDEO_NOT_FOUND ->
+            "Không tìm thấy video hoặc video đã bị xóa."
+
+        PlayerConstants.PlayerError.INVALID_PARAMETER_IN_REQUEST ->
+            "Liên kết video YouTube không hợp lệ."
+
+        else ->
+            "Không thể phát video lúc này. Vui lòng kiểm tra kết nối mạng và thử lại."
+    }
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = modifier
+            .padding(24.dp)
+            .widthIn(max = 420.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(DarkSurface.copy(alpha = 0.94f))
+            .border(1.dp, White.copy(alpha = 0.14f), RoundedCornerShape(16.dp))
+            .padding(20.dp)
+    ) {
+        Text(
+            text = "Không thể phát video",
+            color = White,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center
+        )
+        Text(
+            text = errorDescription,
+            color = White.copy(alpha = 0.8f),
+            fontSize = 13.sp,
+            textAlign = TextAlign.Center
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .testTag(TestTags.VIDEO_PLAYER_RETRY_BUTTON)
+                    .clip(CircleShape)
+                    .background(BrandGradient)
+                    .clickable(onClick = onRetry)
+                    .padding(horizontal = 18.dp, vertical = 10.dp)
+            ) {
+                Text(
+                    text = "Thử lại",
+                    color = White,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
+            if (canOpenInYouTube) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .testTag(TestTags.VIDEO_PLAYER_OPEN_YOUTUBE_BUTTON)
+                        .clip(CircleShape)
+                        .border(1.dp, White.copy(alpha = 0.35f), CircleShape)
+                        .clickable(onClick = onOpenYouTube)
+                        .padding(horizontal = 18.dp, vertical = 10.dp)
+                ) {
+                    Text(
+                        text = "Mở trên YouTube",
+                        color = White,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+        }
+    }
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
+
+@Preview(
+    showBackground = true,
+    widthDp = 720,
+    heightDp = 360
+)
+@Composable
+private fun VideoPlayerScreenPreview() {
+    AVMovieTheme(darkTheme = true) {
+        VideoPlayerScreen(
+            videoId = "_ZBYN01c7OM",
+            title = "Review Gladiator II: Phân tích cốt truyện & Điểm sáng",
+            subtitle = "Phê Phim"
+        )
+    }
+}
+
+@Preview(
+    showBackground = true,
+    widthDp = 720,
+    heightDp = 360
+)
+@Composable
+private fun VideoPlayerErrorOverlayPreview() {
+    AVMovieTheme(darkTheme = true) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black)
+        ) {
+            VideoPlayerErrorOverlay(
+                error = PlayerConstants.PlayerError.VIDEO_NOT_PLAYABLE_IN_EMBEDDED_PLAYER,
+                canOpenInYouTube = true,
+                onRetry = {},
+                onOpenYouTube = {},
+                modifier = Modifier.align(Alignment.Center)
+            )
+        }
+    }
+}
