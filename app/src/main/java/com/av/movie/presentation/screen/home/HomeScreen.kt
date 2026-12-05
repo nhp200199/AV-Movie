@@ -361,7 +361,8 @@ fun MovieCarousel(
                             }
                         },
                     contentScale = ContentScale.Crop,
-                    placeholder = painterResource(id = R.drawable.ic_launcher_background)
+                    placeholder = painterResource(id = R.drawable.placeholder_movie_backdrop),
+                    error = painterResource(id = R.drawable.placeholder_movie_backdrop)
                 )
             }
         }
@@ -460,8 +461,8 @@ fun PopularMovie(
                     }
                 },
             contentScale = ContentScale.Crop,
-            error = painterResource(id = R.drawable.ic_launcher_background),
-            placeholder = painterResource(id = R.drawable.ic_launcher_background)
+            error = painterResource(id = R.drawable.placeholder_movie_poster),
+            placeholder = painterResource(id = R.drawable.placeholder_movie_poster)
         )
 
         Column(

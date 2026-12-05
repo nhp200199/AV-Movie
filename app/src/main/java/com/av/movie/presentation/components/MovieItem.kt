@@ -45,12 +45,17 @@ fun MovieItem(
             .testTag(TestTags.movieItem(movie.id))
             .clickable { onNavigateToMovieDetail(movie) },
     ) {
+        val placeholderRes = if (isBackdrop) {
+            R.drawable.placeholder_movie_backdrop
+        } else {
+            R.drawable.placeholder_movie_poster
+        }
         Box {
             AsyncImage(
                 model = if (isBackdrop) getFullBackdropPath(movie.backdropPath)
                 else getFullPosterPath(movie.posterPath),
-                placeholder = painterResource(id = R.drawable.ic_launcher_background),
-                error = painterResource(id = R.drawable.ic_launcher_background),
+                placeholder = painterResource(id = placeholderRes),
+                error = painterResource(id = placeholderRes),
                 contentDescription = movie.title,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier

@@ -176,8 +176,8 @@ fun DownloadItem(
                     model = getFullPosterPath(posterPath),
                     contentDescription = title,
                     contentScale = ContentScale.FillHeight,
-                    error = painterResource(id = R.drawable.ic_launcher_background),
-                    placeholder = painterResource(id = R.drawable.ic_launcher_background),
+                    error = painterResource(id = R.drawable.placeholder_movie_poster),
+                    placeholder = painterResource(id = R.drawable.placeholder_movie_poster),
                     modifier = Modifier
                         .alpha(if (completed) 1f else 0.5f)
                 )
@@ -465,8 +465,8 @@ fun PendingDeleteMovie(
             model = getFullPosterPath(posterPath),
             contentDescription = title,
             contentScale = ContentScale.FillHeight,
-            error = painterResource(id = R.drawable.ic_launcher_background),
-            placeholder = painterResource(id = R.drawable.ic_launcher_background),
+            error = painterResource(id = R.drawable.placeholder_movie_backdrop),
+            placeholder = painterResource(id = R.drawable.placeholder_movie_backdrop),
             modifier = Modifier
                 .clip(RoundedCornerShape(12.dp))
         )

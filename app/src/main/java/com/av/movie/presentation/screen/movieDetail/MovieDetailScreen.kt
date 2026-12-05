@@ -483,8 +483,8 @@ private fun MovieDetailHeaderContent(
                 contentDescription = movie.title,
                 alignment = Alignment.TopCenter,
                 contentScale = ContentScale.Crop,
-                error = painterResource(id = R.drawable.ic_launcher_background),
-                placeholder = painterResource(id = R.drawable.ic_launcher_background),
+                error = painterResource(id = R.drawable.placeholder_movie_poster),
+                placeholder = painterResource(id = R.drawable.placeholder_movie_poster),
                 modifier = Modifier
                     .testTag(TestTags.MOVIE_DETAIL_POSTER)
                     .fillMaxSize()
@@ -814,8 +814,8 @@ fun CastItem(
     ) {
         AsyncImage(
             model = getCastProfilePath(cast.profilePath),
-            placeholder = painterResource(id = R.drawable.ic_launcher_background),
-            error = painterResource(id = R.drawable.ic_launcher_background),
+            placeholder = painterResource(id = R.drawable.placeholder_cast),
+            error = painterResource(id = R.drawable.placeholder_cast),
             contentDescription = cast.name,
             contentScale = ContentScale.Crop,
             modifier = Modifier
@@ -942,8 +942,8 @@ fun TrailerItem(
             AsyncImage(
                 model = getFullBackdropPath(backdrop),
                 contentDescription = data.name,
-                placeholder = painterResource(id = R.drawable.ic_launcher_background),
-                error = painterResource(id = R.drawable.ic_launcher_background),
+                placeholder = painterResource(id = R.drawable.placeholder_movie_backdrop),
+                error = painterResource(id = R.drawable.placeholder_movie_backdrop),
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
