@@ -5,6 +5,7 @@ import com.av.movie.domain.model.Cast
 import com.av.movie.domain.model.Genre
 import com.av.movie.domain.model.Movie
 import com.av.movie.domain.model.MovieDetail
+import com.av.movie.domain.model.MoviePage
 import com.av.movie.domain.model.Video
 import com.av.movie.domain.repository.MovieRepository
 import kotlinx.coroutines.runBlocking
@@ -86,6 +87,8 @@ class GetFullDetailMovieUseCaseTest {
         override suspend fun getPopularMovies(page: Int) = ResultData.Success(emptyList<Movie>())
         override suspend fun getTopRatedMovies(page: Int) = ResultData.Success(emptyList<Movie>())
         override suspend fun getUpcomingMovies(page: Int) = ResultData.Success(emptyList<Movie>())
+        override suspend fun getMoviesByGenre(genreId: Int, page: Int) =
+            ResultData.Success(MoviePage(emptyList(), page, 1))
         override suspend fun searchMovie(query: String) = ResultData.Success(emptyList<Movie>())
         override suspend fun getRecommendationsForMovie(id: Int) = recommendationsResult
         override suspend fun getMovieDetail(id: Int) = detailResult

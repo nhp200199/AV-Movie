@@ -67,14 +67,55 @@ class MovieRepositoryImpTest {
         assertEquals("KR", detail2.country)
     }
 
+    @Test
+    fun getMoviesByGenre_forwardsGenreIdAndPageAndMapsMoviePage() = runBlocking {
+        var capturedGenreId: Int? = null
+        var capturedPage: Int? = null
+        val repository = createRepository(
+            moviesByGenreResponse = { genreId, page ->
+                capturedGenreId = genreId
+                capturedPage = page
+                ResultData.Success(samplePagingDto(page = page, totalPages = 5))
+            }
+        )
+
+        val result = repository.getMoviesByGenre(genreId = 28, page = 2)
+
+        assertEquals(28, capturedGenreId)
+        assertEquals(2, capturedPage)
+        assertTrue(result is ResultData.Success)
+        val moviePage = (result as ResultData.Success).data
+        assertEquals(2, moviePage.page)
+        assertEquals(5, moviePage.totalPages)
+        assertEquals(listOf(42), moviePage.movies.map { it.id })
+    }
+
+    @Test
+    fun getMoviesByGenre_propagatesApiError() = runBlocking {
+        val repository = createRepository(
+            moviesByGenreResponse = { _, _ ->
+                ResultData.ApiError(body = "Server error")
+            }
+        )
+
+        val result = repository.getMoviesByGenre(genreId = 28, page = 1)
+
+        assertTrue(result is ResultData.ApiError)
+        assertEquals("Server error", (result as ResultData.ApiError).body)
+    }
+
     private fun createRepository(
-        detailDto: MovieDetailDTO = sampleDetailDto()
+        detailDto: MovieDetailDTO = sampleDetailDto(),
+        moviesByGenreResponse: suspend (Int, Int) -> ResultData<PagingDTO<MoviePreviewDTO>, String> = { _, page ->
+            ResultData.Success(samplePagingDto(page = page, totalPages = 1))
+        }
     ): MovieRepositoryImp {
         val fakeApi = object : MovieApi {
             override suspend fun getNowPlayingMovies(page: Int) = ResultData.Success(samplePagingDto())
             override suspend fun getPopularMovies(page: Int) = ResultData.Success(samplePagingDto())
             override suspend fun getTopRatedMovies(page: Int) = ResultData.Success(samplePagingDto())
             override suspend fun getUpcomingMovies(page: Int) = ResultData.Success(samplePagingDto())
+            override suspend fun getMoviesByGenre(genreId: Int, page: Int) = moviesByGenreResponse(genreId, page)
             override suspend fun searchMovie(query: String) = ResultData.Success(samplePagingDto())
             override suspend fun getRecommendations(id: Int) = ResultData.Success(samplePagingDto())
             override suspend fun getDetail(id: Int) = ResultData.Success(detailDto)
@@ -92,8 +133,11 @@ class MovieRepositoryImpTest {
         )
     }
 
-    private fun samplePagingDto() = PagingDTO(
-        page = 1,
+    private fun samplePagingDto(
+        page: Int = 1,
+        totalPages: Int = 1
+    ) = PagingDTO(
+        page = page,
         results = listOf(
             MoviePreviewDTO(
                 id = 42,
@@ -112,7 +156,7 @@ class MovieRepositoryImpTest {
                 voteCount = 200
             )
         ),
-        totalPages = 1,
+        totalPages = totalPages,
         totalResults = 1
     )
 

@@ -24,6 +24,12 @@ interface MovieApi {
     @GET("movie/upcoming")
     suspend fun getUpcomingMovies(@Query("page") page: Int): ResultData<PagingDTO<MoviePreviewDTO>, String>
 
+    @GET("discover/movie")
+    suspend fun getMoviesByGenre(
+        @Query("with_genres") genreId: Int,
+        @Query("page") page: Int
+    ): ResultData<PagingDTO<MoviePreviewDTO>, String>
+
     @GET("search/movie")
     suspend fun searchMovie(@Query("query") query: String): ResultData<PagingDTO<MoviePreviewDTO>, String>
 

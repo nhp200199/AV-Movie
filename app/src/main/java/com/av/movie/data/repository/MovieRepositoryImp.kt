@@ -14,6 +14,7 @@ import com.av.movie.domain.model.Cast
 import com.av.movie.domain.model.Genre
 import com.av.movie.domain.model.Movie
 import com.av.movie.domain.model.MovieDetail
+import com.av.movie.domain.model.MoviePage
 import com.av.movie.domain.model.Video
 import com.av.movie.domain.repository.MovieRepository
 import javax.inject.Inject
@@ -38,6 +39,15 @@ class MovieRepositoryImp @Inject constructor(
 
     override suspend fun getUpcomingMovies(page: Int): ResultData<List<Movie>, String> =
         fetchMovies { movieApi.getUpcomingMovies(page) }
+
+    override suspend fun getMoviesByGenre(genreId: Int, page: Int): ResultData<MoviePage, String> =
+        movieApi.getMoviesByGenre(genreId = genreId, page = page).map { paging ->
+            MoviePage(
+                movies = paging.results.map(moviePreviewMapper::map),
+                page = paging.page,
+                totalPages = paging.totalPages
+            )
+        }
 
     override suspend fun searchMovie(query: String): ResultData<List<Movie>, String> =
         fetchMovies { movieApi.searchMovie(query) }
