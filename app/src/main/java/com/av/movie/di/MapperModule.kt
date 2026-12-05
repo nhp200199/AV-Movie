@@ -7,6 +7,7 @@ import com.av.movie.data.mapper.GenreDTO2Genre
 import com.av.movie.data.mapper.Mapper
 import com.av.movie.data.mapper.MovieDetailDTO2Movie
 import com.av.movie.data.mapper.MoviePreviewDTO2Movie
+import com.av.movie.data.mapper.MovieRecapDTO2ReviewSources
 import com.av.movie.data.mapper.VideoDTO2Video
 import com.av.movie.data.model.ActorDTO
 import com.av.movie.data.model.CastListDTO
@@ -14,6 +15,7 @@ import com.av.movie.data.model.CreditsDTO
 import com.av.movie.data.model.GenreDTO
 import com.av.movie.data.model.MovieDetailDTO
 import com.av.movie.data.model.MoviePreviewDTO
+import com.av.movie.data.model.MovieRecapResponseDTO
 import com.av.movie.data.model.VideoListDTO
 import com.av.movie.domain.model.Actor
 import com.av.movie.domain.model.Cast
@@ -21,6 +23,7 @@ import com.av.movie.domain.model.Credit
 import com.av.movie.domain.model.Genre
 import com.av.movie.domain.model.Movie
 import com.av.movie.domain.model.MovieDetail
+import com.av.movie.domain.model.ReviewSource
 import com.av.movie.domain.model.Video
 import dagger.Binds
 import dagger.Module
@@ -65,4 +68,9 @@ abstract class MapperModule {
     abstract fun bindMovieDetailDTO2MovieDetail(
         mapper: MovieDetailDTO2Movie
     ): Mapper<MovieDetailDTO, MovieDetail>
+
+    @Binds
+    abstract fun bindMovieRecapDTO2ReviewSources(
+        mapper: MovieRecapDTO2ReviewSources
+    ): Mapper<MovieRecapResponseDTO, @JvmSuppressWildcards List<ReviewSource>>
 }
