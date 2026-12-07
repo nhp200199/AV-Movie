@@ -15,11 +15,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.av.avmovie.R
 import com.av.movie.core.utils.formatDate
 import com.av.movie.dataTest.GLADIATOR_II
 import com.av.movie.presentation.testing.TestTags
@@ -56,7 +58,7 @@ fun MovieInfo(
         ) {
             Icon(
                 imageVector = Icons.Filled.Star,
-                contentDescription = "Rating",
+                contentDescription = stringResource(R.string.movie_info_rating_cd),
                 tint = BrandPrimary,
                 modifier = Modifier.size(18.dp)
             )

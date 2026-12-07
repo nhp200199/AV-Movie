@@ -51,6 +51,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
@@ -60,6 +61,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.av.avmovie.R
 import com.av.movie.core.utils.getFullBackdropPath
 import com.av.movie.core.utils.getFullPosterPath
 import com.av.movie.dataTest.MODEL_POPULAR_MOVIES
@@ -143,8 +145,11 @@ fun ExploreScreen(
                 contentColor = Color.Black
             )
         ) {
-            Icon(imageVector = Icons.AutoMirrored.Filled.List, contentDescription = "Filter")
-            Text(text = "Filter")
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.List,
+                contentDescription = stringResource(R.string.explore_filter_button)
+            )
+            Text(text = stringResource(R.string.explore_filter_button))
         }
     }
 }
@@ -156,13 +161,16 @@ fun SearchResult(
     onNavigateToMovieDetail: (Movie) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val moviesTitle = stringResource(R.string.explore_section_movies)
+    val tvShowsTitle = stringResource(R.string.explore_section_tv_shows)
+
     LazyColumn(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(32.dp)
     ) {
         item(key = "movies", contentType = "movie_row") {
             SectionWithItems(
-                sectionName = "Movies",
+                sectionName = moviesTitle,
                 count = movies.size,
                 key = { movies[it].id },
                 imageUrlAt = { getFullPosterPath(movies[it].posterPath) }
@@ -177,7 +185,7 @@ fun SearchResult(
 
         item(key = "tv_shows", contentType = "movie_row") {
             SectionWithItems(
-                sectionName = "TV Shows",
+                sectionName = tvShowsTitle,
                 count = TVs.size,
                 key = { TVs[it].id },
                 imageUrlAt = { getFullBackdropPath(TVs[it].backdropPath) }
@@ -246,7 +254,7 @@ fun SearchHistory(
         modifier = modifier
     ) {
         Text(
-            text = "What search last",
+            text = stringResource(R.string.explore_recent_history),
             style = TextStyle(
                 color = Color.White,
                 fontSize = 16.sp,
@@ -312,12 +320,12 @@ fun ExploreToolBar(
             ) {
                 Icon(
                     imageVector = Icons.Default.Search,
-                    contentDescription = "Search",
+                    contentDescription = stringResource(R.string.explore_search_cd),
                     tint = inputFieldColors.focusedLeadingIconColor
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Text(
-                    text = "Search movies, TV shows, ...",
+                    text = stringResource(R.string.explore_search_placeholder),
                     color = inputFieldColors.focusedPlaceholderColor
                 )
             }

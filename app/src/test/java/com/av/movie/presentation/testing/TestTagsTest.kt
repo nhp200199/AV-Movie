@@ -29,5 +29,10 @@ class TestTagsTest {
         assertEquals("movie_detail_review_picker_sheet", TestTags.MOVIE_DETAIL_REVIEW_PICKER_SHEET)
         assertEquals("video_player_screen", TestTags.VIDEO_PLAYER_SCREEN)
         assertEquals("video_player_back_button", TestTags.VIDEO_PLAYER_BACK_BUTTON)
+        assertEquals("setting_screen", TestTags.SETTING_SCREEN)
+        assertEquals("setting_language_spinner", TestTags.SETTING_LANGUAGE_SPINNER)
+        assertEquals("setting_language_option_vi", TestTags.settingLanguageOption("vi"))
+        assertEquals("setting_language_option_en", TestTags.settingLanguageOption("en"))
+        assertEquals("nav_tab_setting", TestTags.navTab("Setting"))
     }
 }

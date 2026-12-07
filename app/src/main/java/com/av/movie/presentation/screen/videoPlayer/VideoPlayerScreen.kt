@@ -45,6 +45,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -55,6 +56,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.av.avmovie.R
 import com.av.movie.core.utils.openVideoOnYouTube
 import com.av.movie.presentation.testing.TestTags
 import com.av.movie.ui.theme.AVMovieTheme
@@ -158,7 +160,7 @@ fun VideoPlayerScreen(
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Back",
+                contentDescription = stringResource(R.string.common_back),
                 tint = White
             )
         }
@@ -262,16 +264,16 @@ private fun VideoPlayerErrorOverlay(
 ) {
     val errorDescription = when (error) {
         PlayerConstants.PlayerError.VIDEO_NOT_PLAYABLE_IN_EMBEDDED_PLAYER ->
-            "Chủ sở hữu video không cho phép phát nhúng. Bạn có thể mở trực tiếp trên YouTube."
+            stringResource(R.string.video_player_error_not_embeddable)
 
         PlayerConstants.PlayerError.VIDEO_NOT_FOUND ->
-            "Không tìm thấy video hoặc video đã bị xóa."
+            stringResource(R.string.video_player_error_not_found)
 
         PlayerConstants.PlayerError.INVALID_PARAMETER_IN_REQUEST ->
-            "Liên kết video YouTube không hợp lệ."
+            stringResource(R.string.video_player_error_invalid_link)
 
         else ->
-            "Không thể phát video lúc này. Vui lòng kiểm tra kết nối mạng và thử lại."
+            stringResource(R.string.video_player_error_generic)
     }
 
     Column(
@@ -286,7 +288,7 @@ private fun VideoPlayerErrorOverlay(
             .padding(20.dp)
     ) {
         Text(
-            text = "Không thể phát video",
+            text = stringResource(R.string.video_player_error_title),
             color = White,
             fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
@@ -313,7 +315,7 @@ private fun VideoPlayerErrorOverlay(
                     .padding(horizontal = 18.dp, vertical = 10.dp)
             ) {
                 Text(
-                    text = "Thử lại",
+                    text = stringResource(R.string.common_retry),
                     color = White,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold
@@ -331,7 +333,7 @@ private fun VideoPlayerErrorOverlay(
                         .padding(horizontal = 18.dp, vertical = 10.dp)
                 ) {
                     Text(
-                        text = "Mở trên YouTube",
+                        text = stringResource(R.string.video_player_open_youtube),
                         color = White,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold

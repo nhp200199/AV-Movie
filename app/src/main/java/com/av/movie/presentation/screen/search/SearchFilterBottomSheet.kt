@@ -33,10 +33,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.av.avmovie.R
 import com.av.movie.domain.model.AvailableSearchFilters
 import com.av.movie.domain.model.Genre
 import com.av.movie.domain.model.LanguageOption
@@ -89,7 +91,7 @@ internal fun SearchFilterSheetContent(
             .navigationBarsPadding()
     ) {
         Text(
-            text = "Sort & Filter",
+            text = stringResource(R.string.search_filter_title),
             fontSize = 20.sp,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.primary,
@@ -112,11 +114,13 @@ internal fun SearchFilterSheetContent(
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             if (availableFilters.genres.isNotEmpty()) {
-                FilterChipSection(title = "Genre") {
+                FilterChipSection(title = stringResource(R.string.search_filter_genre)) {
                     items(availableFilters.genres, key = { it.id }) { genre ->
                         val isSelected = genre.id in draftFilter.genreIds
                         FilterOptionChip(
-                            label = genre.name,
+                            label = genre.name.ifBlank {
+                                stringResource(R.string.search_filter_genre_fallback, genre.id)
+                            },
                             selected = isSelected,
                             onClick = {
                                 val updated = if (isSelected) {
@@ -132,10 +136,10 @@ internal fun SearchFilterSheetContent(
             }
 
             if (availableFilters.languages.isNotEmpty()) {
-                FilterChipSection(title = "Language") {
+                FilterChipSection(title = stringResource(R.string.search_filter_language)) {
                     item(key = "all_languages") {
                         FilterOptionChip(
-                            label = "All Languages",
+                            label = stringResource(R.string.search_filter_all_languages),
                             selected = draftFilter.originalLanguage == null,
                             onClick = { draftFilter = draftFilter.copy(originalLanguage = null) }
                         )
@@ -156,10 +160,10 @@ internal fun SearchFilterSheetContent(
             }
 
             if (availableFilters.releaseYears.isNotEmpty()) {
-                FilterChipSection(title = "Release Year") {
+                FilterChipSection(title = stringResource(R.string.search_filter_release_year)) {
                     item(key = "all_years") {
                         FilterOptionChip(
-                            label = "All Years",
+                            label = stringResource(R.string.search_filter_all_years),
                             selected = draftFilter.releaseYear == null,
                             onClick = { draftFilter = draftFilter.copy(releaseYear = null) }
                         )
@@ -180,10 +184,10 @@ internal fun SearchFilterSheetContent(
             }
 
             if (availableFilters.ratingThresholds.isNotEmpty()) {
-                FilterChipSection(title = "Minimum Rating") {
+                FilterChipSection(title = stringResource(R.string.search_filter_min_rating)) {
                     item(key = "all_ratings") {
                         FilterOptionChip(
-                            label = "All Ratings",
+                            label = stringResource(R.string.search_filter_all_ratings),
                             selected = draftFilter.minVoteAverage == null,
                             onClick = { draftFilter = draftFilter.copy(minVoteAverage = null) }
                         )
@@ -203,10 +207,10 @@ internal fun SearchFilterSheetContent(
                 }
             }
 
-            FilterChipSection(title = "Sort By") {
+            FilterChipSection(title = stringResource(R.string.search_filter_sort_by)) {
                 item(key = "default_sort") {
                     FilterOptionChip(
-                        label = "Default",
+                        label = stringResource(R.string.search_filter_sort_default),
                         selected = draftFilter.sortBy == null,
                         onClick = { draftFilter = draftFilter.copy(sortBy = null) }
                     )
@@ -214,7 +218,7 @@ internal fun SearchFilterSheetContent(
                 items(availableFilters.sortOptions, key = { it.name }) { option ->
                     val isSelected = draftFilter.sortBy == option
                     FilterOptionChip(
-                        label = option.label,
+                        label = stringResource(option.labelRes()),
                         selected = isSelected,
                         onClick = {
                             draftFilter = draftFilter.copy(
@@ -247,7 +251,7 @@ internal fun SearchFilterSheetContent(
                     .clickable { draftFilter = SearchMovieFilter.EMPTY }
             ) {
                 Text(
-                    text = "Reset",
+                    text = stringResource(R.string.common_reset),
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -264,7 +268,7 @@ internal fun SearchFilterSheetContent(
                     .clickable { onApply(draftFilter) }
             ) {
                 Text(
-                    text = "Apply",
+                    text = stringResource(R.string.common_apply),
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
                     color = White

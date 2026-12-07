@@ -30,10 +30,12 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.av.avmovie.R
 import com.av.movie.ui.theme.Blue90
 import com.av.movie.ui.theme.Cyan90
 import com.av.movie.ui.theme.Grey10
@@ -54,14 +56,14 @@ fun CountryFilterScreen(
             .background(color = Grey10)
     ) {
         CenterAlignedTopAppBar(
-            title = { Text(text = "Country") },
+            title = { Text(text = stringResource(R.string.explore_filter_country)) },
             navigationIcon = {
                 IconButton(
                     onClick = onNavigateUp
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Close"
+                        contentDescription = stringResource(R.string.common_close)
                     )
                 }
             },
@@ -74,7 +76,7 @@ fun CountryFilterScreen(
                         disabledContentColor = LightGrey50
                     )
                 ) {
-                    Text(text = "Reset")
+                    Text(text = stringResource(R.string.common_reset))
                 }
             },
             colors = TopAppBarDefaults.topAppBarColors(
@@ -126,7 +128,7 @@ fun CountrySelection(
                     if (year == selectedCountry)
                         Icon(
                             imageVector = Icons.Filled.CheckCircle,
-                            contentDescription = "Item checked",
+                            contentDescription = stringResource(R.string.common_checked),
                             modifier = Modifier
                                 .graphicsLayer(alpha = 0.99f)
                                 .drawWithCache {

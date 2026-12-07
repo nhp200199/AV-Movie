@@ -15,7 +15,12 @@ import com.av.movie.data.model.PagingDTO
 import com.av.movie.data.model.ProductionCountry
 import com.av.movie.data.model.ResultData
 import com.av.movie.data.model.VideoListDTO
+import com.av.movie.domain.model.AppLanguage
+import com.av.movie.domain.repository.LanguageRepository
 import com.av.movie.domain.repository.MovieRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -71,10 +76,12 @@ class MovieRepositoryImpTest {
     fun getMoviesByGenre_forwardsGenreIdAndPageAndMapsMoviePage() = runBlocking {
         var capturedGenreId: Int? = null
         var capturedPage: Int? = null
+        var capturedLanguage: String? = null
         val repository = createRepository(
-            moviesByGenreResponse = { genreId, page ->
+            moviesByGenreResponse = { genreId, page, language ->
                 capturedGenreId = genreId
                 capturedPage = page
+                capturedLanguage = language
                 ResultData.Success(samplePagingDto(page = page, totalPages = 5))
             }
         )
@@ -83,6 +90,7 @@ class MovieRepositoryImpTest {
 
         assertEquals(28, capturedGenreId)
         assertEquals(2, capturedPage)
+        assertEquals("vi", capturedLanguage)
         assertTrue(result is ResultData.Success)
         val moviePage = (result as ResultData.Success).data
         assertEquals(2, moviePage.page)
@@ -93,7 +101,7 @@ class MovieRepositoryImpTest {
     @Test
     fun getMoviesByGenre_propagatesApiError() = runBlocking {
         val repository = createRepository(
-            moviesByGenreResponse = { _, _ ->
+            moviesByGenreResponse = { _, _, _ ->
                 ResultData.ApiError(body = "Server error")
             }
         )
@@ -104,24 +112,158 @@ class MovieRepositoryImpTest {
         assertEquals("Server error", (result as ResultData.ApiError).body)
     }
 
+    @Test
+    fun localizedMovieEndpoints_forwardCurrentLanguageAndReactToLanguageChanges() = runBlocking {
+        val languageRepository = FakeLanguageRepository(AppLanguage.VIETNAMESE)
+        val capturedCalls = mutableListOf<Pair<String, String>>()
+        val repository = createRepository(
+            languageRepository = languageRepository,
+            onCall = { endpoint, language -> capturedCalls += endpoint to language }
+        )
+
+        repository.getNowPlayingMovies(page = 1)
+        repository.getPopularMovies(page = 1)
+        repository.getTopRatedMovies(page = 1)
+        repository.getUpcomingMovies(page = 1)
+        repository.getMoviesByGenre(genreId = 28, page = 1)
+        repository.searchMovie(query = "Dune")
+        repository.getRecommendationsForMovie(id = 10)
+        repository.getMovieDetail(id = 10)
+        repository.getVideoForMovie(id = 10)
+        repository.getMovieGenres()
+
+        assertEquals(
+            listOf(
+                "nowPlaying" to "vi",
+                "popular" to "vi",
+                "topRated" to "vi",
+                "upcoming" to "vi",
+                "byGenre" to "vi",
+                "search" to "vi",
+                "recommendations" to "vi",
+                "detail" to "vi",
+                "videos" to "vi",
+                "genres" to "vi"
+            ),
+            capturedCalls
+        )
+
+        capturedCalls.clear()
+        languageRepository.setLanguage(AppLanguage.ENGLISH)
+
+        repository.getNowPlayingMovies(page = 1)
+        repository.getPopularMovies(page = 1)
+        repository.getTopRatedMovies(page = 1)
+        repository.getUpcomingMovies(page = 1)
+        repository.getMoviesByGenre(genreId = 28, page = 1)
+        repository.searchMovie(query = "Dune")
+        repository.getRecommendationsForMovie(id = 10)
+        repository.getMovieDetail(id = 10)
+        repository.getVideoForMovie(id = 10)
+        repository.getMovieGenres()
+
+        assertEquals(
+            listOf(
+                "nowPlaying" to "en",
+                "popular" to "en",
+                "topRated" to "en",
+                "upcoming" to "en",
+                "byGenre" to "en",
+                "search" to "en",
+                "recommendations" to "en",
+                "detail" to "en",
+                "videos" to "en",
+                "genres" to "en"
+            ),
+            capturedCalls
+        )
+    }
+
+    @Test
+    fun getCastForMovie_doesNotPassLanguageParameter() = runBlocking {
+        val getCastsMethod = MovieApi::class.java.declaredMethods.first { it.name == "getCasts" }
+        // suspend fun getCasts(id: Int) compiles to (int, Continuation) -> 2 parameters
+        assertEquals(2, getCastsMethod.parameterCount)
+
+        var castCalledId: Int? = null
+        val repository = createRepository(
+            onCastCall = { id -> castCalledId = id }
+        )
+
+        val result = repository.getCastForMovie(id = 99)
+
+        assertTrue(result is ResultData.Success)
+        assertEquals(99, castCalledId)
+    }
+
     private fun createRepository(
         detailDto: MovieDetailDTO = sampleDetailDto(),
-        moviesByGenreResponse: suspend (Int, Int) -> ResultData<PagingDTO<MoviePreviewDTO>, String> = { _, page ->
+        languageRepository: LanguageRepository = FakeLanguageRepository(AppLanguage.VIETNAMESE),
+        onCall: (String, String) -> Unit = { _, _ -> },
+        onCastCall: (Int) -> Unit = {},
+        moviesByGenreResponse: suspend (Int, Int, String) -> ResultData<PagingDTO<MoviePreviewDTO>, String> = { _, page, _ ->
             ResultData.Success(samplePagingDto(page = page, totalPages = 1))
         }
     ): MovieRepositoryImp {
         val fakeApi = object : MovieApi {
-            override suspend fun getNowPlayingMovies(page: Int) = ResultData.Success(samplePagingDto())
-            override suspend fun getPopularMovies(page: Int) = ResultData.Success(samplePagingDto())
-            override suspend fun getTopRatedMovies(page: Int) = ResultData.Success(samplePagingDto())
-            override suspend fun getUpcomingMovies(page: Int) = ResultData.Success(samplePagingDto())
-            override suspend fun getMoviesByGenre(genreId: Int, page: Int) = moviesByGenreResponse(genreId, page)
-            override suspend fun searchMovie(query: String) = ResultData.Success(samplePagingDto())
-            override suspend fun getRecommendations(id: Int) = ResultData.Success(samplePagingDto())
-            override suspend fun getDetail(id: Int) = ResultData.Success(detailDto)
-            override suspend fun getCasts(id: Int) = ResultData.Success(CastListDTO.DEFAULT)
-            override suspend fun getVideosForMovie(id: Int) = ResultData.Success(VideoListDTO.DEFAULT)
-            override suspend fun getAllGenres() = ResultData.Success(GenreDTO(emptyList()))
+            override suspend fun getNowPlayingMovies(page: Int, language: String): ResultData<PagingDTO<MoviePreviewDTO>, String> {
+                onCall("nowPlaying", language)
+                return ResultData.Success(samplePagingDto())
+            }
+
+            override suspend fun getPopularMovies(page: Int, language: String): ResultData<PagingDTO<MoviePreviewDTO>, String> {
+                onCall("popular", language)
+                return ResultData.Success(samplePagingDto())
+            }
+
+            override suspend fun getTopRatedMovies(page: Int, language: String): ResultData<PagingDTO<MoviePreviewDTO>, String> {
+                onCall("topRated", language)
+                return ResultData.Success(samplePagingDto())
+            }
+
+            override suspend fun getUpcomingMovies(page: Int, language: String): ResultData<PagingDTO<MoviePreviewDTO>, String> {
+                onCall("upcoming", language)
+                return ResultData.Success(samplePagingDto())
+            }
+
+            override suspend fun getMoviesByGenre(
+                genreId: Int,
+                page: Int,
+                language: String
+            ): ResultData<PagingDTO<MoviePreviewDTO>, String> {
+                onCall("byGenre", language)
+                return moviesByGenreResponse(genreId, page, language)
+            }
+
+            override suspend fun searchMovie(query: String, language: String): ResultData<PagingDTO<MoviePreviewDTO>, String> {
+                onCall("search", language)
+                return ResultData.Success(samplePagingDto())
+            }
+
+            override suspend fun getRecommendations(id: Int, language: String): ResultData<PagingDTO<MoviePreviewDTO>, String> {
+                onCall("recommendations", language)
+                return ResultData.Success(samplePagingDto())
+            }
+
+            override suspend fun getDetail(id: Int, language: String): ResultData<MovieDetailDTO, String> {
+                onCall("detail", language)
+                return ResultData.Success(detailDto)
+            }
+
+            override suspend fun getCasts(id: Int): ResultData<CastListDTO, String> {
+                onCastCall(id)
+                return ResultData.Success(CastListDTO.DEFAULT)
+            }
+
+            override suspend fun getVideosForMovie(id: Int, language: String): ResultData<VideoListDTO, String> {
+                onCall("videos", language)
+                return ResultData.Success(VideoListDTO.DEFAULT)
+            }
+
+            override suspend fun getAllGenres(language: String): ResultData<GenreDTO, String> {
+                onCall("genres", language)
+                return ResultData.Success(GenreDTO(emptyList()))
+            }
         }
         return MovieRepositoryImp(
             movieApi = fakeApi,
@@ -129,8 +271,17 @@ class MovieRepositoryImpTest {
             movieDetailMapper = MovieDetailDTO2Movie(),
             castMapper = CastDTO2Cast(),
             videoMapper = VideoDTO2Video(),
-            genreMapper = GenreDTO2Genre()
+            genreMapper = GenreDTO2Genre(),
+            languageRepository = languageRepository
         )
+    }
+
+    private class FakeLanguageRepository(initial: AppLanguage) : LanguageRepository {
+        private val _currentLanguage = MutableStateFlow(initial)
+        override val currentLanguage: StateFlow<AppLanguage> = _currentLanguage.asStateFlow()
+        override fun setLanguage(language: AppLanguage) {
+            _currentLanguage.value = language
+        }
     }
 
     private fun samplePagingDto(

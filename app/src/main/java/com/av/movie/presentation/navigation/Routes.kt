@@ -21,7 +21,7 @@ object YearFilter
 @Serializable
 object CountryFilter
 @Serializable
-object Profile
+object Setting
 @Serializable
 object Favourites
 @Serializable

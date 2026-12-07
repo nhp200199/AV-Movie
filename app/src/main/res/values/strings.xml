@@ -1,4 +1,138 @@
 <resources>
     <string name="app_name">AV Movie</string>
     <string name="movie_detail">Movie detail</string>
+
+    <!-- Common -->
+    <string name="common_back">Back</string>
+    <string name="common_close">Close</string>
+    <string name="common_retry">Retry</string>
+    <string name="common_reset">Reset</string>
+    <string name="common_apply">Apply</string>
+    <string name="common_cancel">Cancel</string>
+    <string name="common_delete">Delete</string>
+    <string name="common_checked">Selected</string>
+    <string name="common_all">All</string>
+
+    <!-- Bottom Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_explore">Explore</string>
+    <string name="nav_favourites">Favourites</string>
+    <string name="nav_setting">Settings</string>
+
+    <!-- Setting Screen -->
+    <string name="setting_title">Settings</string>
+    <string name="setting_language_label">Language</string>
+    <string name="setting_language_description">Display language</string>
+    <string name="language_vietnamese">Tiếng Việt</string>
+    <string name="language_english">English</string>
+
+    <!-- Home Screen -->
+    <string name="home_section_popular">Popular</string>
+    <string name="home_category_popular_title">Popular Movies</string>
+    <string name="home_category_top_rated_title">Top Rated</string>
+    <string name="home_section_categories">Categories</string>
+    <string name="home_see_all">See all</string>
+    <string name="home_hero_play">Play</string>
+    <string name="home_hero_my_list">My List</string>
+    <string name="home_hero_add_to_my_list">Add to My List</string>
+    <string name="home_hero_added_to_my_list">Added to My List</string>
+
+    <!-- Category Detail Screen -->
+    <string name="category_detail_error_title">Something went wrong</string>
+    <string name="category_detail_error_message">Unable to load movies right now. Please try again.</string>
+    <string name="category_detail_empty_title">No movies found</string>
+    <string name="category_detail_empty_message">There are no movies available in this category yet.</string>
+    <string name="category_detail_load_more_error">Failed to load more</string>
+
+    <!-- Movie Detail Screen -->
+    <string name="movie_action_play">Play</string>
+    <string name="movie_action_open_youtube">Open YouTube</string>
+    <string name="movie_action_save">Save</string>
+    <string name="movie_action_saved">Saved</string>
+    <string name="movie_info_rating_cd">Rating</string>
+    <string name="movie_detail_view_more">View More</string>
+    <string name="movie_detail_show_less">Show less</string>
+    <string name="movie_detail_tab_trailers">Trailers</string>
+    <string name="movie_detail_tab_more_like_this">More like this</string>
+    <string name="movie_detail_tab_about">About</string>
+    <string name="movie_detail_about_country">Country</string>
+    <string name="movie_detail_about_year">Year</string>
+    <string name="movie_detail_about_duration">Duration</string>
+    <string name="movie_detail_about_language">Language</string>
+    <string name="movie_detail_duration_format">%1$dh %2$dm</string>
+    <string name="movie_detail_casts">Casts</string>
+    <string name="movie_detail_empty_trailers">No trailers available</string>
+    <string name="movie_detail_empty_similar">No similar movies found</string>
+    <string name="movie_detail_error_message">Could not load movie details</string>
+    <string name="movie_detail_play_trailer">Play trailer</string>
+    <string name="movie_detail_trailer_default_subtitle">Trailer</string>
+
+    <!-- Review Source -->
+    <string name="review_source_title">Review Source</string>
+    <string name="review_source_loading">Loading review sources…</string>
+    <string name="review_source_switch_cd">Switch review source</string>
+    <string name="review_source_empty">No review sources yet</string>
+    <string name="review_source_picker_title">Choose Review Source</string>
+    <string name="review_source_selected_cd">Selected</string>
+
+    <!-- Video Player -->
+    <string name="video_player_error_title">Unable to play video</string>
+    <string name="video_player_error_not_embeddable">This video cannot be played in-app by its owner. You can watch it directly on YouTube.</string>
+    <string name="video_player_error_not_found">Video not found or has been removed.</string>
+    <string name="video_player_error_invalid_link">Invalid YouTube video link.</string>
+    <string name="video_player_error_generic">Unable to play video right now. Please check your connection and try again.</string>
+    <string name="video_player_open_youtube">Open on YouTube</string>
+
+    <!-- Search & Filter -->
+    <string name="search_placeholder">Search movies…</string>
+    <string name="search_clear_query_cd">Clear query</string>
+    <string name="search_sort_and_filter_cd">Sort and filter</string>
+    <string name="search_recent_searches">Recent Searches</string>
+    <string name="search_remove_item_cd">Remove %1$s</string>
+    <string name="search_error_title">Search Failed</string>
+    <string name="search_error_subtitle">Could not load search results. Please check your connection and try again.</string>
+    <string name="search_not_found_title">Not Found</string>
+    <string name="search_not_found_subtitle">Sorry, the keyword you entered could not be found. Try checking again or searching with different keywords.</string>
+    <string name="search_filter_title">Sort &amp; Filter</string>
+    <string name="search_filter_genre">Genre</string>
+    <string name="search_filter_genre_fallback">Genre %1$d</string>
+    <string name="search_filter_language">Language</string>
+    <string name="search_filter_all_languages">All Languages</string>
+    <string name="search_filter_release_year">Release Year</string>
+    <string name="search_filter_all_years">All Years</string>
+    <string name="search_filter_min_rating">Minimum Rating</string>
+    <string name="search_filter_all_ratings">All Ratings</string>
+    <string name="search_filter_sort_by">Sort By</string>
+    <string name="search_filter_sort_default">Default</string>
+    <string name="search_sort_popularity">Popularity</string>
+    <string name="search_sort_latest_release">Latest Release</string>
+    <string name="search_sort_top_rated">Top Rated</string>
+    <string name="search_sort_most_voted">Most Voted</string>
+    <string name="search_chip_sort_format">Sort: %1$s</string>
+
+    <!-- Explore & Legacy Filters -->
+    <string name="explore_search_placeholder">Search movies, TV shows…</string>
+    <string name="explore_search_cd">Search</string>
+    <string name="explore_filter_button">Filter</string>
+    <string name="explore_filters_title">Filters</string>
+    <string name="explore_sort_label">Sort</string>
+    <string name="explore_section_movies">Movies</string>
+    <string name="explore_section_tv_shows">TV Shows</string>
+    <string name="explore_recent_history">Recent searches</string>
+    <string name="explore_sort_popular">Popular</string>
+    <string name="explore_sort_new">New</string>
+    <string name="explore_sort_imdb_rating">IMDb Rating</string>
+    <string name="explore_filter_genre">Genre</string>
+    <string name="explore_filter_genres">Genres</string>
+    <string name="explore_filter_country">Country</string>
+    <string name="explore_filter_year">Year</string>
+
+    <!-- Archive & Download -->
+    <string name="archive_downloads">Downloads</string>
+    <string name="archive_favorite_movies">Favorite Movies</string>
+    <string name="archive_history">History</string>
+    <string name="archive_history_subtitle">Your last 10 watched movies will appear here</string>
+    <string name="download_title">Downloads</string>
+    <string name="download_cancel_cd">Cancel download</string>
+    <string name="download_delete_confirm">Are you sure you want to delete this download?</string>
 </resources>

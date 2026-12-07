@@ -1,5 +1,9 @@
 package com.av.movie.presentation.screen.search
 
+import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.av.avmovie.R
 import com.av.movie.domain.model.AvailableSearchFilters
 import com.av.movie.domain.model.Movie
 import com.av.movie.domain.model.SearchMovieFilter
@@ -14,13 +18,58 @@ sealed class SearchResultState {
 }
 
 sealed class ActiveFilterChip {
-    abstract val label: String
+    abstract val stableKey: String
 
-    data class GenreChip(val genreId: Int, override val label: String) : ActiveFilterChip()
-    data class LanguageChip(val languageCode: String, override val label: String) : ActiveFilterChip()
-    data class YearChip(val year: Int, override val label: String) : ActiveFilterChip()
-    data class MinRatingChip(val minRating: Double, override val label: String) : ActiveFilterChip()
-    data class SortChip(val sortOption: SearchSortOption, override val label: String) : ActiveFilterChip()
+    data class GenreChip(
+        val genreId: Int,
+        val genreName: String?
+    ) : ActiveFilterChip() {
+        override val stableKey: String = "genre_$genreId"
+    }
+
+    data class LanguageChip(
+        val languageCode: String,
+        val displayName: String
+    ) : ActiveFilterChip() {
+        override val stableKey: String = "lang_${languageCode.lowercase(Locale.ENGLISH)}"
+    }
+
+    data class YearChip(val year: Int) : ActiveFilterChip() {
+        override val stableKey: String = "year_$year"
+    }
+
+    data class MinRatingChip(
+        val minRating: Double,
+        val formattedRating: String
+    ) : ActiveFilterChip() {
+        override val stableKey: String = "rating_$minRating"
+    }
+
+    data class SortChip(val sortOption: SearchSortOption) : ActiveFilterChip() {
+        override val stableKey: String = "sort_${sortOption.name}"
+    }
+}
+
+@StringRes
+internal fun SearchSortOption.labelRes(): Int = when (this) {
+    SearchSortOption.POPULARITY -> R.string.search_sort_popularity
+    SearchSortOption.LATEST_RELEASE -> R.string.search_sort_latest_release
+    SearchSortOption.TOP_RATED -> R.string.search_sort_top_rated
+    SearchSortOption.MOST_VOTED -> R.string.search_sort_most_voted
+}
+
+@Composable
+internal fun ActiveFilterChip.resolveLabel(): String = when (this) {
+    is ActiveFilterChip.GenreChip -> genreName?.takeIf { it.isNotBlank() }
+        ?: stringResource(R.string.search_filter_genre_fallback, genreId)
+
+    is ActiveFilterChip.LanguageChip -> displayName
+    is ActiveFilterChip.YearChip -> year.toString()
+    is ActiveFilterChip.MinRatingChip -> formattedRating
+    is ActiveFilterChip.SortChip -> stringResource(
+        R.string.search_chip_sort_format,
+        stringResource(sortOption.labelRes())
+    )
 }
 
 internal fun shouldShowFilterIcon(
@@ -44,7 +93,7 @@ internal fun buildActiveFilterChips(
         chips.add(
             ActiveFilterChip.GenreChip(
                 genreId = genreId,
-                label = genreNameById[genreId] ?: "Genre $genreId"
+                genreName = genreNameById[genreId]?.takeIf { it.isNotBlank() }
             )
         )
     }
@@ -54,29 +103,24 @@ internal fun buildActiveFilterChips(
             .firstOrNull { it.code.equals(code, ignoreCase = true) }
             ?.displayName
             ?: code.uppercase(Locale.ENGLISH)
-        chips.add(ActiveFilterChip.LanguageChip(languageCode = code, label = display))
+        chips.add(ActiveFilterChip.LanguageChip(languageCode = code, displayName = display))
     }
 
     filter.releaseYear?.let { year ->
-        chips.add(ActiveFilterChip.YearChip(year = year, label = year.toString()))
+        chips.add(ActiveFilterChip.YearChip(year = year))
     }
 
     filter.minVoteAverage?.let { threshold ->
         chips.add(
             ActiveFilterChip.MinRatingChip(
                 minRating = threshold,
-                label = formatRatingThresholdLabel(threshold)
+                formattedRating = formatRatingThresholdLabel(threshold)
             )
         )
     }
 
     filter.sortBy?.let { sortOption ->
-        chips.add(
-            ActiveFilterChip.SortChip(
-                sortOption = sortOption,
-                label = "Sort: ${sortOption.label}"
-            )
-        )
+        chips.add(ActiveFilterChip.SortChip(sortOption = sortOption))
     }
 
     return chips

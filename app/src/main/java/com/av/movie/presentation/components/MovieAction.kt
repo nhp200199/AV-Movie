@@ -26,6 +26,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -44,7 +45,7 @@ fun MovieAction(
     isSaved: Boolean,
     modifier: Modifier = Modifier,
     isPlayEnabled: Boolean = true,
-    playLabel: String = "Play",
+    playLabel: String = stringResource(R.string.movie_action_play),
     onPlayClick: () -> Unit = {},
     onSaveClick: () -> Unit = {}
 ) {
@@ -113,17 +114,20 @@ fun MovieAction(
                 .clickable(onClick = onSaveClick)
                 .padding(horizontal = 18.dp)
         ) {
+            val saveLabel = stringResource(
+                if (isSaved) R.string.movie_action_saved else R.string.movie_action_save
+            )
             Icon(
                 painter = painterResource(
                     id = if (isSaved) R.drawable.ic_bookmark_filled else R.drawable.ic_bookmark_outline
                 ),
-                contentDescription = if (isSaved) "Saved" else "Save",
+                contentDescription = saveLabel,
                 tint = if (isSaved) BrandPrimary else contentColor,
                 modifier = Modifier.size(18.dp)
             )
             Spacer(modifier = Modifier.width(6.dp))
             Text(
-                text = if (isSaved) "Saved" else "Save",
+                text = saveLabel,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = if (isSaved) BrandPrimary else contentColor

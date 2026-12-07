@@ -26,21 +26,27 @@ class FilterAndSortSearchMoviesUseCase @Inject constructor() {
 
     fun extractAvailableFilters(
         movies: List<Movie>,
-        genreNameById: Map<Int, String>
+        genreNameById: Map<Int, String>,
+        displayLocale: Locale = Locale.ENGLISH
     ): AvailableSearchFilters {
         if (movies.isEmpty()) return AvailableSearchFilters.EMPTY
 
         val genres = movies
             .flatMap { it.genreIds }
             .distinct()
-            .map { id -> Genre(id = id, name = genreNameById[id] ?: "Genre $id") }
-            .sortedBy { it.name }
+            .map { id -> Genre(id = id, name = genreNameById[id].orEmpty()) }
+            .sortedWith(compareBy<Genre> { it.name.isBlank() }.thenBy { it.name }.thenBy { it.id })
 
         val languages = movies
             .map { it.originalLanguage.trim().lowercase(Locale.ENGLISH) }
             .filter { it.isNotEmpty() }
             .distinct()
-            .map { code -> LanguageOption(code = code, displayName = resolveLanguageDisplayName(code)) }
+            .map { code ->
+                LanguageOption(
+                    code = code,
+                    displayName = resolveLanguageDisplayName(code, displayLocale)
+                )
+            }
             .sortedBy { it.displayName }
 
         val releaseYears = movies
@@ -86,12 +92,14 @@ class FilterAndSortSearchMoviesUseCase @Inject constructor() {
         }
     }
 
-    private fun resolveLanguageDisplayName(code: String): String {
-        val display = Locale.forLanguageTag(code).getDisplayLanguage(Locale.ENGLISH)
+    private fun resolveLanguageDisplayName(code: String, displayLocale: Locale): String {
+        val display = Locale.forLanguageTag(code).getDisplayLanguage(displayLocale)
         return if (display.isBlank() || display.equals(code, ignoreCase = true)) {
             code.uppercase(Locale.ENGLISH)
         } else {
-            display
+            display.replaceFirstChar { ch ->
+                if (ch.isLowerCase()) ch.titlecase(displayLocale) else ch.toString()
+            }
         }
     }
 

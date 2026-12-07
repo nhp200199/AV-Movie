@@ -1,5 +1,6 @@
 package com.av.movie.presentation.screen.movieDetail
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -82,6 +83,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -137,11 +139,11 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 enum class OtherInformationScreen(
-    val title: String
+    @StringRes val titleRes: Int
 ) {
-    TRAILERS("Trailers"),
-    MORE_LIKE_THIS("More like this"),
-    ABOUT("About")
+    TRAILERS(R.string.movie_detail_tab_trailers),
+    MORE_LIKE_THIS(R.string.movie_detail_tab_more_like_this),
+    ABOUT(R.string.movie_detail_tab_about)
 }
 
 @Composable
@@ -175,6 +177,8 @@ fun MovieDetailScreenVM(
         )
     }
 
+    val defaultTrailerSubtitle = stringResource(R.string.movie_detail_trailer_default_subtitle)
+
     MovieDetailScreen(
         uiState = uiState,
         reviewSourcesState = reviewSourcesState,
@@ -201,7 +205,7 @@ fun MovieDetailScreenVM(
                 onNavigateToVideoPlayer(
                     video.key,
                     video.name,
-                    video.type.ifBlank { "Trailer" }
+                    video.type.ifBlank { defaultTrailerSubtitle }
                 )
             }
         },
@@ -504,7 +508,7 @@ private fun MovieDetailPinnedTopBar(
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Back",
+                    contentDescription = stringResource(R.string.common_back),
                     tint = iconTint
                 )
             }
@@ -625,7 +629,13 @@ private fun MovieDetailHeaderContent(
             MovieAction(
                 isSaved = movie.isFavorite,
                 isPlayEnabled = selectedReview != null,
-                playLabel = if (selectedReview?.isEmbeddable == false) "Open Youtube" else "Play",
+                playLabel = stringResource(
+                    if (selectedReview?.isEmbeddable == false) {
+                        R.string.movie_action_open_youtube
+                    } else {
+                        R.string.movie_action_play
+                    }
+                ),
                 onPlayClick = onPlayClick,
                 onSaveClick = onSaveClick
             )
@@ -699,7 +709,7 @@ private fun MovieDetailTabBar(
                 onClick = { onTabSelected(idx) }
             ) {
                 Text(
-                    text = tab.title,
+                    text = stringResource(tab.titleRes),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(vertical = 14.dp),
@@ -749,7 +759,7 @@ fun VideoSection(
 ) {
     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     if (data.isEmpty()) {
-        EmptyTabMessage(text = "No trailers available", modifier = modifier)
+        EmptyTabMessage(text = stringResource(R.string.movie_detail_empty_trailers), modifier = modifier)
         return
     }
 
@@ -785,7 +795,7 @@ fun MoreLikeThisSection(
 ) {
     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     if (recommendations.isEmpty()) {
-        EmptyTabMessage(text = "No similar movies found", modifier = modifier)
+        EmptyTabMessage(text = stringResource(R.string.movie_detail_empty_similar), modifier = modifier)
         return
     }
 
@@ -832,14 +842,18 @@ fun AboutSection(
     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val countryDisplay = movie.country.ifBlank { movie.originalLanguage.uppercase() }
     val yearDisplay = formatDate("yyyy", movie.releaseDate).ifBlank { "--" }
-    val durationDisplay = if (movie.duration > 0) formatTime(movie.duration) else "--"
+    val durationDisplay = if (movie.duration > 0) {
+        stringResource(R.string.movie_detail_duration_format, movie.duration / 60, movie.duration % 60)
+    } else {
+        "--"
+    }
     val languageDisplay = movie.originalLanguage.uppercase().ifBlank { "--" }
 
     val aboutData = listOf(
-        Pair("Country", countryDisplay),
-        Pair("Year", yearDisplay),
-        Pair("Duration", durationDisplay),
-        Pair("Language", languageDisplay)
+        Triple("Country", R.string.movie_detail_about_country, countryDisplay),
+        Triple("Year", R.string.movie_detail_about_year, yearDisplay),
+        Triple("Duration", R.string.movie_detail_about_duration, durationDisplay),
+        Triple("Language", R.string.movie_detail_about_language, languageDisplay)
     )
 
     LazyVerticalGrid(
@@ -860,10 +874,11 @@ fun AboutSection(
             count = aboutData.size,
             key = { aboutData[it].first }
         ) {
+            val (tagKey, labelRes, value) = aboutData[it]
             AboutItem(
-                title = aboutData[it].first,
-                description = aboutData[it].second,
-                modifier = Modifier.testTag(TestTags.movieDetailAboutItem(aboutData[it].first))
+                title = stringResource(labelRes),
+                description = value,
+                modifier = Modifier.testTag(TestTags.movieDetailAboutItem(tagKey))
             )
         }
 
@@ -872,7 +887,7 @@ fun AboutSection(
                 span = { GridItemSpan(2) },
                 content = {
                     Text(
-                        text = "Casts",
+                        text = stringResource(R.string.movie_detail_casts),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onBackground,
                         modifier = Modifier
@@ -1012,7 +1027,9 @@ fun Overview(
         "${movie.overview.take(lengthThreshold).trimEnd()}..."
     }
 
-    val action = if (showFullText) " Show less" else " View More"
+    val action = " " + stringResource(
+        if (showFullText) R.string.movie_detail_show_less else R.string.movie_detail_view_more
+    )
 
     Column(
         modifier = modifier
@@ -1096,7 +1113,7 @@ fun TrailerItem(
             ) {
                 Icon(
                     imageVector = Icons.Filled.PlayArrow,
-                    contentDescription = "Play trailer",
+                    contentDescription = stringResource(R.string.movie_detail_play_trailer),
                     tint = Grey10,
                     modifier = Modifier.size(20.dp)
                 )
@@ -1158,7 +1175,7 @@ private fun DetailErrorSection(
         modifier = modifier.padding(24.dp)
     ) {
         Text(
-            text = "Could not load movie details",
+            text = stringResource(R.string.movie_detail_error_message),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onBackground,
             textAlign = TextAlign.Center
@@ -1173,7 +1190,7 @@ private fun DetailErrorSection(
                 .padding(horizontal = 24.dp, vertical = 10.dp)
         ) {
             Text(
-                text = "Retry",
+                text = stringResource(R.string.common_retry),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 color = White

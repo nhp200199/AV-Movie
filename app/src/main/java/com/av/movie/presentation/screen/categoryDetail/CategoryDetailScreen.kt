@@ -34,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -45,6 +46,7 @@ import androidx.paging.LoadState
 import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
+import com.av.avmovie.R
 import com.av.movie.core.utils.getFullPosterPath
 import com.av.movie.dataTest.MODEL_POPULAR_MOVIES
 import com.av.movie.domain.model.Movie
@@ -106,7 +108,7 @@ fun CategoryDetailScreen(
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Go back"
+                        contentDescription = stringResource(R.string.common_back)
                     )
                 }
             },
@@ -179,14 +181,14 @@ fun InitialLoadErrorContainer(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            text = "Something went wrong",
+            text = stringResource(R.string.category_detail_error_title),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onBackground,
             textAlign = TextAlign.Center
         )
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = "Unable to load movies right now. Please try again.",
+            text = stringResource(R.string.category_detail_error_message),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
@@ -200,7 +202,7 @@ fun InitialLoadErrorContainer(
             ),
             modifier = Modifier.testTag(TestTags.CATEGORY_DETAIL_RETRY_BUTTON)
         ) {
-            Text(text = "Retry")
+            Text(text = stringResource(R.string.common_retry))
         }
     }
 }
@@ -216,14 +218,14 @@ private fun EmptyCategoryContainer(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            text = "No movies found",
+            text = stringResource(R.string.category_detail_empty_title),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onBackground,
             textAlign = TextAlign.Center
         )
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = "There are no movies available in this category yet.",
+            text = stringResource(R.string.category_detail_empty_message),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
@@ -292,7 +294,7 @@ fun PaginatedCategory(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Failed to load more",
+                            text = stringResource(R.string.category_detail_load_more_error),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -301,7 +303,7 @@ fun PaginatedCategory(
                             modifier = Modifier.testTag(TestTags.CATEGORY_DETAIL_RETRY_BUTTON)
                         ) {
                             Text(
-                                text = "Retry",
+                                text = stringResource(R.string.common_retry),
                                 color = BrandPrimary,
                                 fontWeight = FontWeight.SemiBold
                             )

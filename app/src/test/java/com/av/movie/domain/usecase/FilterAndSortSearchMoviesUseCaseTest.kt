@@ -4,8 +4,10 @@ import com.av.movie.domain.model.Movie
 import com.av.movie.domain.model.SearchMovieFilter
 import com.av.movie.domain.model.SearchSortOption
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.util.Locale
 
 class FilterAndSortSearchMoviesUseCaseTest {
 
@@ -46,6 +48,30 @@ class FilterAndSortSearchMoviesUseCaseTest {
         assertEquals(listOf(2022, 2009, 2003), available.releaseYears)
         assertEquals(listOf(8.0, 7.0, 6.0, 5.0), available.ratingThresholds)
         assertEquals(SearchSortOption.entries, available.sortOptions)
+    }
+
+    @Test
+    fun extractAvailableFilters_formatsLanguageDisplayNamesUsingProvidedLocale() {
+        val englishFilters = useCase.extractAvailableFilters(
+            movies = sampleMovies,
+            genreNameById = genreMap,
+            displayLocale = Locale.ENGLISH
+        )
+        val vietnameseFilters = useCase.extractAvailableFilters(
+            movies = sampleMovies,
+            genreNameById = genreMap,
+            displayLocale = Locale("vi")
+        )
+
+        val enDisplayInEnglish = englishFilters.languages.first { it.code == "en" }.displayName
+        val enDisplayInVietnamese = vietnameseFilters.languages.first { it.code == "en" }.displayName
+        assertEquals("English", enDisplayInEnglish)
+        assertNotEquals("English", enDisplayInVietnamese)
+        assertEquals(
+            Locale.forLanguageTag("en").getDisplayLanguage(Locale("vi"))
+                .replaceFirstChar { it.titlecase(Locale("vi")) },
+            enDisplayInVietnamese
+        )
     }
 
     @Test
