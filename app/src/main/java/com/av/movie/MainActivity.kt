@@ -1,6 +1,7 @@
 
 package com.av.movie
 
+import android.content.Context
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -10,17 +11,31 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.av.movie.core.localization.AppLocaleManager
+import com.av.movie.core.localization.ProvideAppLocale
+import com.av.movie.domain.repository.LanguageRepository
 import com.av.movie.presentation.navigation.AVMovieNavGraph
 import com.av.movie.ui.theme.AVMovieTheme
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+
+    @Inject
+    lateinit var languageRepository: LanguageRepository
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocaleManager.applyLocaleToBaseContext(newBase))
+    }
+
     @OptIn(ExperimentalComposeUiApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -29,13 +44,16 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
         )
         setContent {
-            AVMovieTheme {
-                Box(
-                    modifier = Modifier.semantics {
-                        testTagsAsResourceId = true
+            val currentLanguage by languageRepository.currentLanguage.collectAsStateWithLifecycle()
+            ProvideAppLocale(language = currentLanguage) {
+                AVMovieTheme {
+                    Box(
+                        modifier = Modifier.semantics {
+                            testTagsAsResourceId = true
+                        }
+                    ) {
+                        AVMovieNavGraph()
                     }
-                ) {
-                    AVMovieNavGraph()
                 }
             }
         }

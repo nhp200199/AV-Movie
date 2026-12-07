@@ -1,9 +1,8 @@
 package com.av.movie.data.repository
 
-import android.content.Context
+import android.content.SharedPreferences
 import com.av.movie.domain.repository.SearchHistoryRepository
 import com.av.movie.domain.usecase.ManageRecentSearchesUseCase
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -14,11 +13,10 @@ import kotlinx.serialization.json.Json
 import javax.inject.Inject
 
 class SearchHistoryRepositoryImp @Inject constructor(
-    @ApplicationContext context: Context,
+    private val prefs: SharedPreferences,
     private val manageRecentSearchesUseCase: ManageRecentSearchesUseCase
 ) : SearchHistoryRepository {
 
-    private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     private val mutex = Mutex()
     private val recentSearchesState = MutableStateFlow(readStoredQueries())
 
@@ -56,7 +54,6 @@ class SearchHistoryRepositoryImp @Inject constructor(
     }
 
     companion object {
-        private const val PREFS_NAME = "av_movie_search_prefs"
         private const val KEY_RECENT_QUERIES = "recent_search_queries"
     }
 }

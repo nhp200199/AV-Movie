@@ -1,16 +1,23 @@
 package com.av.movie.di
 
+import android.content.Context
+import android.content.SharedPreferences
+import com.av.movie.core.localization.AppLocaleManager
 import com.av.movie.data.repository.ActorRepositoryImp
+import com.av.movie.data.repository.LanguageRepositoryImp
 import com.av.movie.data.repository.MovieRepositoryImp
 import com.av.movie.data.repository.ReviewRepositoryImp
 import com.av.movie.data.repository.SearchHistoryRepositoryImp
 import com.av.movie.domain.repository.ActorRepository
+import com.av.movie.domain.repository.LanguageRepository
 import com.av.movie.domain.repository.MovieRepository
 import com.av.movie.domain.repository.ReviewRepository
 import com.av.movie.domain.repository.SearchHistoryRepository
 import dagger.Binds
 import dagger.Module
+import dagger.Provides
 import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
@@ -41,4 +48,21 @@ abstract class RepositoryModule {
     abstract fun bindReviewRepository(
         repository: ReviewRepositoryImp
     ): ReviewRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindLanguageRepository(
+        repository: LanguageRepositoryImp
+    ): LanguageRepository
+
+    companion object {
+        @Provides
+        @Singleton
+        fun provideAppSharedPreferences(
+            @ApplicationContext context: Context
+        ): SharedPreferences = context.getSharedPreferences(
+            AppLocaleManager.APP_PREFS_NAME,
+            Context.MODE_PRIVATE
+        )
+    }
 }
