@@ -24,11 +24,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.av.avmovie.R
 import com.av.movie.domain.model.ReviewSource
 import com.av.movie.presentation.testing.TestTags
 import com.av.movie.ui.theme.AVMovieTheme
@@ -50,7 +52,7 @@ fun ReviewSourceSection(
             .fillMaxWidth()
     ) {
         Text(
-            text = "Nguồn review",
+            text = stringResource(R.string.review_source_title),
             fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onBackground
@@ -80,7 +82,7 @@ fun ReviewSourceSection(
                         modifier = Modifier.size(18.dp)
                     )
                     Text(
-                        text = "Đang tải nguồn review...",
+                        text = stringResource(R.string.review_source_loading),
                         fontSize = 13.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -121,7 +123,7 @@ fun ReviewSourceSection(
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.List,
-                            contentDescription = "Đổi nguồn review",
+                            contentDescription = stringResource(R.string.review_source_switch_cd),
                             tint = BrandPrimary,
                             modifier = Modifier.size(20.dp)
                         )
@@ -130,7 +132,7 @@ fun ReviewSourceSection(
 
                 else -> {
                     Text(
-                        text = "Chưa có nguồn review",
+                        text = stringResource(R.string.review_source_empty),
                         fontSize = 13.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,

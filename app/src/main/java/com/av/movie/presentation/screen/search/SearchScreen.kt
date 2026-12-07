@@ -68,6 +68,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -264,7 +265,7 @@ private fun SearchHeader(
         IconButton(onClick = onBackClick) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Back",
+                contentDescription = stringResource(R.string.common_back),
                 tint = MaterialTheme.colorScheme.onBackground
             )
         }
@@ -304,7 +305,7 @@ private fun SearchHeader(
             ) {
                 if (query.isEmpty()) {
                     Text(
-                        text = "Search movies...",
+                        text = stringResource(R.string.search_placeholder),
                         style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
                         maxLines = 1,
@@ -334,7 +335,7 @@ private fun SearchHeader(
                 Spacer(modifier = Modifier.width(6.dp))
                 Icon(
                     imageVector = Icons.Filled.Clear,
-                    contentDescription = "Clear query",
+                    contentDescription = stringResource(R.string.search_clear_query_cd),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier
                         .size(20.dp)
@@ -372,7 +373,7 @@ private fun SearchHeader(
                 ) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_filter),
-                        contentDescription = "Sort and filter",
+                        contentDescription = stringResource(R.string.search_sort_and_filter_cd),
                         tint = BrandPrimary,
                         modifier = Modifier.size(22.dp)
                     )
@@ -395,7 +396,7 @@ private fun RecentSearchesSection(
     ) {
         item(key = "recent_header") {
             Text(
-                text = "Recent Searchs",
+                text = stringResource(R.string.search_recent_searches),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
@@ -434,7 +435,7 @@ private fun RecentSearchesSection(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Close,
-                        contentDescription = "Remove $keyword",
+                        contentDescription = stringResource(R.string.search_remove_item_cd, keyword),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                         modifier = Modifier.size(18.dp)
                     )
@@ -457,8 +458,9 @@ private fun ActiveFilterChipsRow(
     ) {
         items(
             items = chips,
-            key = { "${it::class.simpleName}_${it.label}" }
+            key = { it.stableKey }
         ) { chip ->
+            val label = chip.resolveLabel()
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
@@ -468,7 +470,7 @@ private fun ActiveFilterChipsRow(
                     .padding(start = 14.dp, end = 10.dp, top = 7.dp, bottom = 7.dp)
             ) {
                 Text(
-                    text = chip.label,
+                    text = label,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = White
@@ -476,7 +478,7 @@ private fun ActiveFilterChipsRow(
                 Spacer(modifier = Modifier.width(6.dp))
                 Icon(
                     imageVector = Icons.Default.Close,
-                    contentDescription = "Remove ${chip.label}",
+                    contentDescription = stringResource(R.string.search_remove_item_cd, label),
                     tint = White,
                     modifier = Modifier.size(14.dp)
                 )
@@ -540,9 +542,9 @@ private fun SearchResultBody(
 
             SearchBodyTransitionState.Error -> {
                 SearchMessageState(
-                    title = "Search Failed",
-                    subtitle = "Could not load search results. Please check your connection and try again.",
-                    actionLabel = "Retry",
+                    title = stringResource(R.string.search_error_title),
+                    subtitle = stringResource(R.string.search_error_subtitle),
+                    actionLabel = stringResource(R.string.common_retry),
                     onActionClick = onRetry,
                     modifier = Modifier.fillMaxSize()
                 )
@@ -550,8 +552,8 @@ private fun SearchResultBody(
 
             SearchBodyTransitionState.NotFound -> {
                 SearchMessageState(
-                    title = "Not Found",
-                    subtitle = "Sorry, the keyword you entered could not be found. Try to check again or search with other keywords.",
+                    title = stringResource(R.string.search_not_found_title),
+                    subtitle = stringResource(R.string.search_not_found_subtitle),
                     modifier = Modifier.fillMaxSize()
                 )
             }
@@ -692,8 +694,8 @@ private fun SearchScreenResultsDarkPreview() {
                 resultState = SearchResultState.Success(MODEL_POPULAR_MOVIES),
                 activeFilterChips = listOf(
                     ActiveFilterChip.GenreChip(28, "Action"),
-                    ActiveFilterChip.YearChip(2022, "2022"),
-                    ActiveFilterChip.SortChip(SearchSortOption.POPULARITY, "Sort: Popularity")
+                    ActiveFilterChip.YearChip(2022),
+                    ActiveFilterChip.SortChip(SearchSortOption.POPULARITY)
                 ),
                 showFilterIcon = true
             ),

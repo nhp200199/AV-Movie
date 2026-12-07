@@ -42,8 +42,15 @@ class SearchFilterUiRuleTest {
         val chips = buildActiveFilterChips(filter, available)
         assertEquals(6, chips.size)
         assertEquals(
-            listOf("Action", "Adventure", "Korean", "2022", "8.0+ ★", "Sort: Top Rated"),
-            chips.map { it.label }
+            listOf(
+                ActiveFilterChip.GenreChip(28, "Action"),
+                ActiveFilterChip.GenreChip(12, "Adventure"),
+                ActiveFilterChip.LanguageChip("ko", "Korean"),
+                ActiveFilterChip.YearChip(2022),
+                ActiveFilterChip.MinRatingChip(8.0, "8.0+ ★"),
+                ActiveFilterChip.SortChip(SearchSortOption.TOP_RATED)
+            ),
+            chips
         )
 
         filter = removeFilterChip(filter, chips[0]) // remove Action
@@ -60,5 +67,15 @@ class SearchFilterUiRuleTest {
 
         filter = removeFilterChip(filter, chips[5]) // remove Sort
         assertEquals(null, filter.sortBy)
+    }
+
+    @Test
+    fun buildActiveFilterChips_keepsGenreNameNullWhenMissingFromAvailableFilters() {
+        val chips = buildActiveFilterChips(
+            filter = SearchMovieFilter(genreIds = setOf(999)),
+            availableFilters = AvailableSearchFilters.EMPTY
+        )
+
+        assertEquals(listOf(ActiveFilterChip.GenreChip(999, null)), chips)
     }
 }

@@ -24,6 +24,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -195,7 +196,7 @@ fun GenreItem(
         if (isSelected) {
             Icon(
                 imageVector = Icons.Filled.CheckCircle,
-                contentDescription = "Checked",
+                contentDescription = stringResource(R.string.common_checked),
                 tint = Blue90,
                 modifier = Modifier
                     .align(Alignment.TopEnd)

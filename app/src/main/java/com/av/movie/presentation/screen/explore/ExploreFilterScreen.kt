@@ -1,5 +1,6 @@
 package com.av.movie.presentation.screen.explore
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -30,10 +31,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.av.avmovie.R
 import com.av.movie.ui.theme.Blue90
 import com.av.movie.ui.theme.Cyan90
 import com.av.movie.ui.theme.Grey10
@@ -42,19 +45,21 @@ import com.av.movie.ui.theme.LightGrey30
 import com.av.movie.ui.theme.LightGrey50
 
 enum class SortOption(
-    val sortName: String
+    val sortName: String,
+    @StringRes val labelRes: Int
 ) {
-    POPULAR("Popular"),
-    NEW("New"),
-    RATING("Rating IMDB"),
+    POPULAR("Popular", R.string.explore_sort_popular),
+    NEW("New", R.string.explore_sort_new),
+    RATING("Rating IMDB", R.string.explore_sort_imdb_rating),
 }
 
 enum class Filter(
-    val genre: String
+    val genre: String,
+    @StringRes val labelRes: Int
 ) {
-    GENRE("Genre"),
-    COUNTRY("Country"),
-    YEAR("Year")
+    GENRE("Genre", R.string.explore_filter_genre),
+    COUNTRY("Country", R.string.explore_filter_country),
+    YEAR("Year", R.string.explore_filter_year)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -73,14 +78,14 @@ fun ExploreFilterScreen(
             .background(Grey10)
     ) {
         CenterAlignedTopAppBar(
-            title = { Text(text = "Filters") },
+            title = { Text(text = stringResource(R.string.explore_filters_title)) },
             navigationIcon = {
                 IconButton(
                     onClick = onBackClick
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Close"
+                        contentDescription = stringResource(R.string.common_close)
                     )
                 }
             },
@@ -93,7 +98,7 @@ fun ExploreFilterScreen(
                         disabledContentColor = LightGrey50
                     )
                 ) {
-                    Text(text = "Reset")
+                    Text(text = stringResource(R.string.common_reset))
                 }
             },
             colors = TopAppBarDefaults.topAppBarColors(
@@ -138,7 +143,7 @@ fun SortSection(
 
     Column(modifier = modifier) {
         Text(
-            text = "Sort",
+            text = stringResource(R.string.explore_sort_label),
             style = TextStyle(
                 color = Color.White,
                 fontSize = 14.sp
@@ -151,7 +156,7 @@ fun SortSection(
                 FilterChip(
                     selected = selectedSortOption == it,
                     onClick = { onSortSelected(it) },
-                    label = { Text(text = it.sortName) },
+                    label = { Text(text = stringResource(it.labelRes)) },
                     colors = FilterChipDefaults.filterChipColors(
                         containerColor = LightGrey10,
                         selectedContainerColor = LightGrey30,
@@ -181,9 +186,11 @@ fun FilterSection(
         )
     )
 
+    val allLabel = stringResource(R.string.common_all)
+
     Column(modifier = modifier) {
         Text(
-            text = "Filters",
+            text = stringResource(R.string.explore_filters_title),
             style = TextStyle(
                 color = Color.White,
                 fontSize = 14.sp
@@ -194,7 +201,7 @@ fun FilterSection(
             ListItem(
                 headlineContent = {
                     Text(
-                        text = it.genre,
+                        text = stringResource(it.labelRes),
                         style = TextStyle(
                           color = Color.White,
                             fontSize = 14.sp
@@ -204,7 +211,7 @@ fun FilterSection(
                 },
                 trailingContent = {
                     Text(
-                        text = getFilterDescription(it, filterData),
+                        text = getFilterDescription(it, filterData, allLabel),
                         style = TextStyle(
                             brush = brush,
                             fontSize = 12.sp
@@ -225,17 +232,17 @@ fun FilterSection(
     }
 }
 
-private fun getFilterDescription(filter: Filter, filterData: SortFilterData): String {
+private fun getFilterDescription(filter: Filter, filterData: SortFilterData, allLabel: String): String {
     return when (filter) {
-        Filter.GENRE -> getGenreDescription(filterData.genre?.map { it.name })
-        Filter.COUNTRY -> filterData.country ?: "All"
-        Filter.YEAR -> filterData.year?.toString() ?: "All"
+        Filter.GENRE -> getGenreDescription(filterData.genre?.map { it.name }, allLabel)
+        Filter.COUNTRY -> filterData.country ?: allLabel
+        Filter.YEAR -> filterData.year?.toString() ?: allLabel
     }
 }
 
-private fun getGenreDescription(genres: List<String>?): String {
+private fun getGenreDescription(genres: List<String>?, allLabel: String): String {
     return if (genres.isNullOrEmpty()) {
-        "All"
+        allLabel
     } else {
         if (genres.size > 1) {
             genres[0] + ", +${genres.size - 1}"

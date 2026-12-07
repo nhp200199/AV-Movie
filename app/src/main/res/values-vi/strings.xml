@@ -1,0 +1,138 @@
+<resources>
+    <string name="app_name">AV Movie</string>
+    <string name="movie_detail">Chi tiết phim</string>
+
+    <!-- Common -->
+    <string name="common_back">Quay lại</string>
+    <string name="common_close">Đóng</string>
+    <string name="common_retry">Thử lại</string>
+    <string name="common_reset">Đặt lại</string>
+    <string name="common_apply">Áp dụng</string>
+    <string name="common_cancel">Hủy</string>
+    <string name="common_delete">Xóa</string>
+    <string name="common_checked">Đã chọn</string>
+    <string name="common_all">Tất cả</string>
+
+    <!-- Bottom Navigation -->
+    <string name="nav_home">Trang chủ</string>
+    <string name="nav_explore">Khám phá</string>
+    <string name="nav_favourites">Yêu thích</string>
+    <string name="nav_setting">Cài đặt</string>
+
+    <!-- Setting Screen -->
+    <string name="setting_title">Cài đặt</string>
+    <string name="setting_language_label">Ngôn ngữ</string>
+    <string name="setting_language_description">Ngôn ngữ hiển thị</string>
+    <string name="language_vietnamese">Tiếng Việt</string>
+    <string name="language_english">English</string>
+
+    <!-- Home Screen -->
+    <string name="home_section_popular">Phổ biến</string>
+    <string name="home_category_popular_title">Phim phổ biến</string>
+    <string name="home_category_top_rated_title">Đánh giá cao</string>
+    <string name="home_section_categories">Thể loại</string>
+    <string name="home_see_all">Xem tất cả</string>
+    <string name="home_hero_play">Xem ngay</string>
+    <string name="home_hero_my_list">Danh sách</string>
+    <string name="home_hero_add_to_my_list">Thêm vào danh sách</string>
+    <string name="home_hero_added_to_my_list">Đã thêm vào danh sách</string>
+
+    <!-- Category Detail Screen -->
+    <string name="category_detail_error_title">Đã xảy ra lỗi</string>
+    <string name="category_detail_error_message">Không thể tải danh sách phim lúc này. Vui lòng thử lại.</string>
+    <string name="category_detail_empty_title">Không có phim nào</string>
+    <string name="category_detail_empty_message">Hiện chưa có phim nào trong mục này.</string>
+    <string name="category_detail_load_more_error">Không thể tải thêm</string>
+
+    <!-- Movie Detail Screen -->
+    <string name="movie_action_play">Xem ngay</string>
+    <string name="movie_action_open_youtube">Mở trên YouTube</string>
+    <string name="movie_action_save">Lưu</string>
+    <string name="movie_action_saved">Đã lưu</string>
+    <string name="movie_info_rating_cd">Điểm đánh giá</string>
+    <string name="movie_detail_view_more">Xem thêm</string>
+    <string name="movie_detail_show_less">Thu gọn</string>
+    <string name="movie_detail_tab_trailers">Trailer</string>
+    <string name="movie_detail_tab_more_like_this">Phim tương tự</string>
+    <string name="movie_detail_tab_about">Thông tin</string>
+    <string name="movie_detail_about_country">Quốc gia</string>
+    <string name="movie_detail_about_year">Năm phát hành</string>
+    <string name="movie_detail_about_duration">Thời lượng</string>
+    <string name="movie_detail_about_language">Ngôn ngữ gốc</string>
+    <string name="movie_detail_duration_format">%1$dg %2$dp</string>
+    <string name="movie_detail_casts">Diễn viên</string>
+    <string name="movie_detail_empty_trailers">Chưa có trailer</string>
+    <string name="movie_detail_empty_similar">Chưa có phim tương tự</string>
+    <string name="movie_detail_error_message">Không thể tải thông tin phim</string>
+    <string name="movie_detail_play_trailer">Phát trailer</string>
+    <string name="movie_detail_trailer_default_subtitle">Trailer</string>
+
+    <!-- Review Source -->
+    <string name="review_source_title">Nguồn review</string>
+    <string name="review_source_loading">Đang tải nguồn review…</string>
+    <string name="review_source_switch_cd">Đổi nguồn review</string>
+    <string name="review_source_empty">Chưa có nguồn review</string>
+    <string name="review_source_picker_title">Chọn nguồn review</string>
+    <string name="review_source_selected_cd">Đang chọn</string>
+
+    <!-- Video Player -->
+    <string name="video_player_error_title">Không thể phát video</string>
+    <string name="video_player_error_not_embeddable">Chủ sở hữu video không cho phép phát nhúng. Bạn có thể mở trực tiếp trên YouTube.</string>
+    <string name="video_player_error_not_found">Không tìm thấy video hoặc video đã bị xóa.</string>
+    <string name="video_player_error_invalid_link">Liên kết video YouTube không hợp lệ.</string>
+    <string name="video_player_error_generic">Không thể phát video lúc này. Vui lòng kiểm tra kết nối mạng và thử lại.</string>
+    <string name="video_player_open_youtube">Mở trên YouTube</string>
+
+    <!-- Search & Filter -->
+    <string name="search_placeholder">Tìm kiếm phim…</string>
+    <string name="search_clear_query_cd">Xóa từ khóa</string>
+    <string name="search_sort_and_filter_cd">Sắp xếp và lọc</string>
+    <string name="search_recent_searches">Tìm kiếm gần đây</string>
+    <string name="search_remove_item_cd">Xóa %1$s</string>
+    <string name="search_error_title">Tìm kiếm thất bại</string>
+    <string name="search_error_subtitle">Không thể tải kết quả tìm kiếm. Vui lòng kiểm tra kết nối mạng và thử lại.</string>
+    <string name="search_not_found_title">Không tìm thấy</string>
+    <string name="search_not_found_subtitle">Rất tiếc, không tìm thấy phim phù hợp với từ khóa của bạn. Hãy thử kiểm tra lại hoặc tìm với từ khóa khác.</string>
+    <string name="search_filter_title">Sắp xếp &amp; Lọc</string>
+    <string name="search_filter_genre">Thể loại</string>
+    <string name="search_filter_genre_fallback">Thể loại %1$d</string>
+    <string name="search_filter_language">Ngôn ngữ</string>
+    <string name="search_filter_all_languages">Tất cả ngôn ngữ</string>
+    <string name="search_filter_release_year">Năm phát hành</string>
+    <string name="search_filter_all_years">Tất cả các năm</string>
+    <string name="search_filter_min_rating">Đánh giá tối thiểu</string>
+    <string name="search_filter_all_ratings">Mọi mức đánh giá</string>
+    <string name="search_filter_sort_by">Sắp xếp theo</string>
+    <string name="search_filter_sort_default">Mặc định</string>
+    <string name="search_sort_popularity">Phổ biến nhất</string>
+    <string name="search_sort_latest_release">Mới phát hành</string>
+    <string name="search_sort_top_rated">Đánh giá cao</string>
+    <string name="search_sort_most_voted">Nhiều lượt bình chọn</string>
+    <string name="search_chip_sort_format">Sắp xếp: %1$s</string>
+
+    <!-- Explore & Legacy Filters -->
+    <string name="explore_search_placeholder">Tìm phim, chương trình TV…</string>
+    <string name="explore_search_cd">Tìm kiếm</string>
+    <string name="explore_filter_button">Bộ lọc</string>
+    <string name="explore_filters_title">Bộ lọc</string>
+    <string name="explore_sort_label">Sắp xếp</string>
+    <string name="explore_section_movies">Phim lẻ</string>
+    <string name="explore_section_tv_shows">Phim bộ</string>
+    <string name="explore_recent_history">Tìm kiếm gần đây</string>
+    <string name="explore_sort_popular">Phổ biến</string>
+    <string name="explore_sort_new">Mới nhất</string>
+    <string name="explore_sort_imdb_rating">Điểm IMDb</string>
+    <string name="explore_filter_genre">Thể loại</string>
+    <string name="explore_filter_genres">Thể loại</string>
+    <string name="explore_filter_country">Quốc gia</string>
+    <string name="explore_filter_year">Năm</string>
+
+    <!-- Archive & Download -->
+    <string name="archive_downloads">Tải xuống</string>
+    <string name="archive_favorite_movies">Phim yêu thích</string>
+    <string name="archive_history">Lịch sử xem</string>
+    <string name="archive_history_subtitle">10 phim bạn xem gần nhất sẽ hiển thị tại đây</string>
+    <string name="download_title">Tải xuống</string>
+    <string name="download_cancel_cd">Hủy tải xuống</string>
+    <string name="download_delete_confirm">Bạn có chắc muốn xóa bản tải xuống này không?</string>
+</resources>

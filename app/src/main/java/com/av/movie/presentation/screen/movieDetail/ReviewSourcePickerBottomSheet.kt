@@ -32,6 +32,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -88,7 +89,7 @@ internal fun ReviewSourcePickerSheetContent(
             .navigationBarsPadding()
     ) {
         Text(
-            text = "Chọn nguồn review",
+            text = stringResource(R.string.review_source_picker_title),
             fontSize = 19.sp,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
@@ -190,7 +191,7 @@ private fun ReviewSourcePickerItem(
         if (isSelected) {
             Icon(
                 imageVector = Icons.Filled.CheckCircle,
-                contentDescription = "Đang chọn",
+                contentDescription = stringResource(R.string.review_source_selected_cd),
                 tint = BrandPrimary,
                 modifier = Modifier.size(22.dp)
             )

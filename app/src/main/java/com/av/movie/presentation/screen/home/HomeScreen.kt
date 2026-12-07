@@ -60,8 +60,10 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.annotation.StringRes
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -163,7 +165,7 @@ fun HomeScreen(
         item(key = "popular", contentType = "movie_row") {
             Spacer(modifier = Modifier.height(8.dp))
             MovieCategorySection(
-                title = "Popular",
+                title = stringResource(R.string.home_section_popular),
                 category = Category.POPULAR,
                 movies = (uiState as? HomeUiState.Success)?.data?.popularMovies ?: MODEL_POPULAR_MOVIES,
                 onNavigateToCategoryDetail = onNavigateToCategoryDetail,
@@ -185,7 +187,7 @@ fun HomeScreen(
         item(key = "top_rated", contentType = "movie_row") {
             Spacer(modifier = Modifier.height(24.dp))
             MovieCategorySection(
-                title = Category.TOP_RATED.categoryName,
+                title = stringResource(Category.TOP_RATED.titleRes()),
                 category = Category.TOP_RATED,
                 movies = (uiState as? HomeUiState.Success)?.data?.topRatedMovies ?: MODEL_POPULAR_MOVIES,
                 isBackdrop = true,
@@ -206,7 +208,7 @@ fun Genres(
         modifier = modifier
     ) {
         Text(
-            text = "Categories",
+            text = stringResource(R.string.home_section_categories),
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.padding(horizontal = 16.dp)
@@ -562,7 +564,7 @@ private fun HomeHeroActions(
             }
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "Play",
+                text = stringResource(R.string.home_hero_play),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = White
@@ -583,13 +585,15 @@ private fun HomeHeroActions(
         ) {
             Icon(
                 imageVector = if (isFavorite) Icons.Filled.Check else Icons.Filled.Add,
-                contentDescription = if (isFavorite) "Added to My List" else "Add to My List",
+                contentDescription = stringResource(
+                    if (isFavorite) R.string.home_hero_added_to_my_list else R.string.home_hero_add_to_my_list
+                ),
                 tint = White,
                 modifier = Modifier.size(18.dp)
             )
             Spacer(modifier = Modifier.width(6.dp))
             Text(
-                text = "My List",
+                text = stringResource(R.string.home_hero_my_list),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = White
@@ -628,7 +632,7 @@ fun MovieCategorySection(
             )
 
             Text(
-                text = "See all",
+                text = stringResource(R.string.home_see_all),
                 style = TextStyle(
                     brush = BrandGradient,
                     fontSize = 14.sp,
@@ -675,6 +679,12 @@ fun MovieCategorySection(
             }
         }
     }
+}
+
+@StringRes
+fun Category.titleRes(): Int = when (this) {
+    Category.POPULAR -> R.string.home_category_popular_title
+    Category.TOP_RATED -> R.string.home_category_top_rated_title
 }
 
 //---PREVIEW

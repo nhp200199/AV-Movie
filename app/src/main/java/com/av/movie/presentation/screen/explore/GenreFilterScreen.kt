@@ -21,7 +21,9 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.av.avmovie.R
 import com.av.movie.domain.model.Genre
 import com.av.movie.presentation.components.GenreItem
 import com.av.movie.ui.theme.Grey10
@@ -42,14 +44,14 @@ fun GenreFilterScreen(
             .background(color = Grey10)
     ) {
         CenterAlignedTopAppBar(
-            title = { Text(text = "Genres") },
+            title = { Text(text = stringResource(R.string.explore_filter_genres)) },
             navigationIcon = {
                 IconButton(
                     onClick = onNavigateUp
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Close"
+                        contentDescription = stringResource(R.string.common_close)
                     )
                 }
             },
@@ -62,7 +64,7 @@ fun GenreFilterScreen(
                         disabledContentColor = LightGrey50
                     )
                 ) {
-                    Text(text = "Reset")
+                    Text(text = stringResource(R.string.common_reset))
                 }
             },
             colors = TopAppBarDefaults.topAppBarColors(

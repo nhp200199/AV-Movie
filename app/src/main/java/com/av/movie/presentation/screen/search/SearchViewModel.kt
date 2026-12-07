@@ -6,6 +6,7 @@ import com.av.movie.data.model.ResultData
 import com.av.movie.dataTest.ALL_GENRES
 import com.av.movie.domain.model.AvailableSearchFilters
 import com.av.movie.domain.model.SearchMovieFilter
+import com.av.movie.domain.repository.LanguageRepository
 import com.av.movie.domain.repository.MovieRepository
 import com.av.movie.domain.repository.SearchHistoryRepository
 import com.av.movie.domain.usecase.FilterAndSortSearchMoviesUseCase
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.util.Locale
 import javax.inject.Inject
 
 data class SearchUiState(
@@ -35,7 +37,8 @@ data class SearchUiState(
 class SearchViewModel @Inject constructor(
     private val movieRepository: MovieRepository,
     private val searchHistoryRepository: SearchHistoryRepository,
-    private val filterAndSortSearchMoviesUseCase: FilterAndSortSearchMoviesUseCase
+    private val filterAndSortSearchMoviesUseCase: FilterAndSortSearchMoviesUseCase,
+    private val languageRepository: LanguageRepository
 ) : ViewModel() {
 
     private val _query = MutableStateFlow("")
@@ -51,44 +54,51 @@ class SearchViewModel @Inject constructor(
     private var lastCompletedQuery: String? = null
 
     val uiState: StateFlow<SearchUiState> = combine(
-        searchHistoryRepository.observeRecentSearches(),
-        _rawSearchState,
-        _activeFilter,
-        _filterRevision,
-        _genreNameById
-    ) { recentSearches, rawState, filter, filterRevision, genreMap ->
-        val availableFilters = when (rawState) {
+        combine(
+            searchHistoryRepository.observeRecentSearches(),
+            _rawSearchState,
+            _activeFilter,
+            _filterRevision,
+            _genreNameById
+        ) { recentSearches, rawState, filter, filterRevision, genreMap ->
+            SearchCombinedInputs(recentSearches, rawState, filter, filterRevision, genreMap)
+        },
+        languageRepository.currentLanguage
+    ) { inputs, appLanguage ->
+        val displayLocale = Locale(appLanguage.code)
+        val availableFilters = when (inputs.rawState) {
             is SearchResultState.Success -> filterAndSortSearchMoviesUseCase.extractAvailableFilters(
-                movies = rawState.movies,
-                genreNameById = genreMap
+                movies = inputs.rawState.movies,
+                genreNameById = inputs.genreMap,
+                displayLocale = displayLocale
             )
             else -> AvailableSearchFilters.EMPTY
         }
 
-        val filteredResultState = when (rawState) {
+        val filteredResultState = when (inputs.rawState) {
             is SearchResultState.Success -> SearchResultState.Success(
-                filterAndSortSearchMoviesUseCase.applyFilterAndSort(rawState.movies, filter)
+                filterAndSortSearchMoviesUseCase.applyFilterAndSort(inputs.rawState.movies, inputs.filter)
             )
-            else -> rawState
+            else -> inputs.rawState
         }
 
-        val chips = buildActiveFilterChips(filter, availableFilters)
-        val showFilter = rawState is SearchResultState.Success &&
+        val chips = buildActiveFilterChips(inputs.filter, availableFilters)
+        val showFilter = inputs.rawState is SearchResultState.Success &&
             filteredResultState is SearchResultState.Success &&
             shouldShowFilterIcon(
-                rawMovieCount = rawState.movies.size,
+                rawMovieCount = inputs.rawState.movies.size,
                 displayedMovieCount = filteredResultState.movies.size,
-                hasActiveFilter = !filter.isEmpty
+                hasActiveFilter = !inputs.filter.isEmpty
             )
 
         SearchUiState(
-            recentSearches = recentSearches,
+            recentSearches = inputs.recentSearches,
             resultState = filteredResultState,
-            activeFilter = filter,
+            activeFilter = inputs.filter,
             availableFilters = availableFilters,
             activeFilterChips = chips,
             showFilterIcon = showFilter,
-            filterRevision = filterRevision
+            filterRevision = inputs.filterRevision
         )
     }.stateIn(
         scope = viewModelScope,
@@ -213,6 +223,14 @@ class SearchViewModel @Inject constructor(
             }
         }
     }
+
+    private data class SearchCombinedInputs(
+        val recentSearches: List<String>,
+        val rawState: SearchResultState,
+        val filter: SearchMovieFilter,
+        val filterRevision: Int,
+        val genreMap: Map<Int, String>
+    )
 
     companion object {
         private const val SEARCH_DEBOUNCE_MS = 500L

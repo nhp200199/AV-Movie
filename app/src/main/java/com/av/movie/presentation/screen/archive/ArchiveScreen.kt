@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -90,7 +91,7 @@ fun ArchiveCategory(
     ) {
         ArchiveItem(
             icon = ImageVector.vectorResource(R.drawable.ic_download),
-            title = "Download",
+            title = stringResource(R.string.archive_downloads),
             onClick = onNavigateToDownload,
             modifier = Modifier.fillMaxWidth()
         )
@@ -99,7 +100,7 @@ fun ArchiveCategory(
 
         ArchiveItem(
             icon = ImageVector.vectorResource(R.drawable.ic_archive),
-            title = "Favorite Movies",
+            title = stringResource(R.string.archive_favorite_movies),
             onClick = {},
             modifier = Modifier.fillMaxWidth()
         )
@@ -160,14 +161,14 @@ fun WatchHistory(
 ) {
     Column(modifier = modifier) {
         Text(
-            text = "History",
+            text = stringResource(R.string.archive_history),
             style = TextStyle(
                 color = Color.White
             )
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
-            text = "The last 10 movies you watched will be here",
+            text = stringResource(R.string.archive_history_subtitle),
             style = TextStyle(
                 color = Color.White
             )

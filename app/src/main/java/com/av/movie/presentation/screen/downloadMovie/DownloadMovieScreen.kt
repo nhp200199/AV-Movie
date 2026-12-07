@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -88,7 +89,7 @@ fun DownloadMovieScreen(
                 .fillMaxSize()
         ) {
             CommonCenterAppBar(
-                title = "Download",
+                title = stringResource(R.string.download_title),
                 onNavigateUp = onNavigateUp
             )
 
@@ -189,7 +190,7 @@ fun DownloadItem(
                 if (completed) {
                     Icon(
                         imageVector = Icons.Filled.PlayArrow,
-                        contentDescription = "Play",
+                        contentDescription = stringResource(R.string.movie_action_play),
                         tint = Color.White,
                         modifier = Modifier
                             .align(Alignment.Center)
@@ -218,7 +219,7 @@ fun DownloadItem(
                 ) {
                     GradientIcon(
                         icon = Icons.Outlined.Clear,
-                        contentDescription = "Delete",
+                        contentDescription = stringResource(R.string.common_delete),
                         modifier = Modifier
                             .size(24.dp)
                     )
@@ -340,7 +341,7 @@ fun DownloadProgress(
 
             Icon(
                 imageVector = Icons.Outlined.Clear,
-                contentDescription = "Cancel Download",
+                contentDescription = stringResource(R.string.download_cancel_cd),
                 tint = Color.White,
                 modifier = Modifier
                     .size(18.dp)
@@ -378,7 +379,7 @@ fun DeleteMovieSheet(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = "Delete",
+                text = stringResource(R.string.common_delete),
                 style = TextStyle(
                     color = Color.Red,
                     fontWeight = FontWeight.Bold,
@@ -387,7 +388,7 @@ fun DeleteMovieSheet(
             )
 
             Text(
-                text = "Are you sure to delete this download?",
+                text = stringResource(R.string.download_delete_confirm),
                 style = TextStyle(
                     color = Color.White,
                     fontSize = 14.sp
@@ -425,7 +426,7 @@ fun DeleteMovieSheet(
                     )
                 ) {
                     Text(
-                        text = "Cancel",
+                        text = stringResource(R.string.common_cancel),
                         style = TextStyle(
                             color = Color.White
                         ),
@@ -444,7 +445,7 @@ fun DeleteMovieSheet(
                     )
                 ) {
                     Text(
-                        text = "Delete",
+                        text = stringResource(R.string.common_delete),
                         style = TextStyle(
                             color = Color.White
                         ),
