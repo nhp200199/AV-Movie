@@ -3,10 +3,14 @@ package com.av.movie.presentation.screen.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.av.movie.data.model.ResultData
+import com.av.movie.domain.model.AppLanguage
 import com.av.movie.domain.model.Genre
 import com.av.movie.domain.model.Movie
+import com.av.movie.domain.repository.LanguageRepository
 import com.av.movie.domain.repository.MovieRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -31,9 +35,21 @@ sealed class HomeUiState {
 }
 
 @HiltViewModel
-class HomeViewModel @Inject constructor(
-    private val movieRepository: MovieRepository
+class HomeViewModel internal constructor(
+    private val movieRepository: MovieRepository,
+    private val languageRepository: LanguageRepository,
+    private val coroutineScopeOverride: CoroutineScope?
 ) : ViewModel() {
+
+    @Inject
+    constructor(
+        movieRepository: MovieRepository,
+        languageRepository: LanguageRepository
+    ) : this(movieRepository, languageRepository, null)
+
+    private val scope: CoroutineScope
+        get() = coroutineScopeOverride ?: viewModelScope
+
     private val _uiState = MutableStateFlow<HomeUiState>(HomeUiState.Initial)
     val uiState: StateFlow<HomeUiState> = _uiState
         .map {
@@ -43,22 +59,35 @@ class HomeViewModel @Inject constructor(
             val simplifiedPlayingMovies = currentHomeUi.nowPlayingMovies.take(5)
             return@map it.copy(data = currentHomeUi.copy(nowPlayingMovies = simplifiedPlayingMovies))
         }.stateIn(
-            viewModelScope,
+            scope,
             SharingStarted.WhileSubscribed(),
             HomeUiState.Initial
         )
 
+    private var loadedLanguage: AppLanguage? = null
+    private var loadJob: Job? = null
+
+    init {
+        scope.launch {
+            languageRepository.currentLanguage.collect { language ->
+                if (loadedLanguage != null && language != loadedLanguage) {
+                    getInitialData()
+                }
+            }
+        }
+    }
+
     fun getInitialData() {
+        loadJob?.cancel()
+        loadedLanguage = languageRepository.currentLanguage.value
         _uiState.value = HomeUiState.Loading
 
-        val popularMoviesDeferred = viewModelScope.async {
-            movieRepository.getPopularMovies()
-        }
-        val nowPlayingMoviesDeferred = viewModelScope.async { movieRepository.getNowPlayingMovies() }
-        val genreDeferred = viewModelScope.async { movieRepository.getMovieGenres() }
-        val topRatedMoviesDeferred = viewModelScope.async { movieRepository.getTopRatedMovies() }
+        loadJob = scope.launch {
+            val popularMoviesDeferred = async { movieRepository.getPopularMovies() }
+            val nowPlayingMoviesDeferred = async { movieRepository.getNowPlayingMovies() }
+            val genreDeferred = async { movieRepository.getMovieGenres() }
+            val topRatedMoviesDeferred = async { movieRepository.getTopRatedMovies() }
 
-        viewModelScope.launch {
             val nowPlayingMoviesResult = nowPlayingMoviesDeferred.await()
             val popularMoviesResult = popularMoviesDeferred.await()
             val genreResult = genreDeferred.await()

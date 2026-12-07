@@ -60,6 +60,11 @@ object TestTags {
     const val VIDEO_PLAYER_RETRY_BUTTON = "video_player_retry_button"
     const val VIDEO_PLAYER_OPEN_YOUTUBE_BUTTON = "video_player_open_youtube_button"
 
+    // Setting Screen
+    const val SETTING_SCREEN = "setting_screen"
+    const val SETTING_LANGUAGE_SPINNER = "setting_language_spinner"
+    fun settingLanguageOption(code: String) = "setting_language_option_${normalize(code)}"
+
     private fun normalize(value: String): String =
         value.lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_')
 }
