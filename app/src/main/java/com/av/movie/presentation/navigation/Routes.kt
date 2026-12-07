@@ -31,6 +31,9 @@ object Download
 data class CategoryDetail(val category: Category)
 
 @Serializable
+data class GenreDetail(val genreId: Int, val genreName: String)
+
+@Serializable
 object NestedHome
 @Serializable
 object ExploreNested

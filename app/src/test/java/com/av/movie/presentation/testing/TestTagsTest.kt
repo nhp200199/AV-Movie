@@ -10,6 +10,7 @@ class TestTagsTest {
         assertEquals("nav_tab_home", TestTags.navTab("Home"))
         assertEquals("home_section_top_rated", TestTags.homeSection("TOP_RATED"))
         assertEquals("home_see_all_popular", TestTags.homeSeeAll("POPULAR"))
+        assertEquals("home_category_item_28", TestTags.homeCategoryItem(28))
         assertEquals("movie_item_558449", TestTags.movieItem(558449))
         assertEquals("movie_detail_genre_chip_sci_fi", TestTags.movieDetailGenreChip("Sci-Fi"))
         assertEquals("movie_detail_tab_more_like_this", TestTags.movieDetailTab("MORE_LIKE_THIS"))

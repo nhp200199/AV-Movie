@@ -47,6 +47,7 @@ import com.av.movie.presentation.navigation.ExploreFilter
 import com.av.movie.presentation.navigation.ExploreNested
 import com.av.movie.presentation.navigation.Favourites
 import com.av.movie.presentation.navigation.FavouritesNested
+import com.av.movie.presentation.navigation.GenreDetail
 import com.av.movie.presentation.navigation.GenreFilter
 import com.av.movie.presentation.navigation.Home
 import com.av.movie.presentation.navigation.NestedHome
@@ -95,23 +96,26 @@ fun MainScreen(
     val navBackStackEntry by navHostController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
     val isHomeDestination = currentDestination == null || currentDestination.hasRoute<Home>()
+    val isCategoryListingDestination = currentDestination?.hasRoute<CategoryDetail>() == true ||
+        currentDestination?.hasRoute<GenreDetail>() == true
+    val isThemeAwareDestination = isHomeDestination || isCategoryListingDestination
 
-    val scaffoldBackgroundColor = if (isHomeDestination) {
+    val scaffoldBackgroundColor = if (isThemeAwareDestination) {
         MaterialTheme.colorScheme.background
     } else {
         Grey10
     }
-    val bottomBarSurfaceColor = if (isHomeDestination) {
+    val bottomBarSurfaceColor = if (isThemeAwareDestination) {
         MaterialTheme.colorScheme.surface
     } else {
         Grey10
     }
-    val selectedIconTint = if (isHomeDestination) {
+    val selectedIconTint = if (isThemeAwareDestination) {
         MaterialTheme.colorScheme.onSurface
     } else {
         Color.White
     }
-    val unselectedIconTint = if (isHomeDestination) {
+    val unselectedIconTint = if (isThemeAwareDestination) {
         MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
     } else {
         Color.White.copy(alpha = 0.7f)
@@ -119,12 +123,16 @@ fun MainScreen(
 
     SideEffect {
         systemUiController.setStatusBarColor(
-            color = if (isHomeDestination) Color.Transparent else systemBarColor,
-            darkIcons = false
+            color = when {
+                isHomeDestination -> Color.Transparent
+                isCategoryListingDestination -> bottomBarSurfaceColor
+                else -> systemBarColor
+            },
+            darkIcons = if (isCategoryListingDestination) !isDarkTheme else false
         )
         systemUiController.setNavigationBarColor(
             color = bottomBarSurfaceColor,
-            darkIcons = if (isHomeDestination) !isDarkTheme else false
+            darkIcons = if (isThemeAwareDestination) !isDarkTheme else false
         )
     }
 
@@ -215,6 +223,14 @@ fun MainScreen(
                         onNavigateToCategoryDetail = { category ->
                             navHostController.navigate(CategoryDetail(category))
                         },
+                        onNavigateToGenreDetail = { genre ->
+                            navHostController.navigate(
+                                GenreDetail(
+                                    genreId = genre.id,
+                                    genreName = genre.name
+                                )
+                            )
+                        },
                         onNavigateToMovieDetail = onNavigateMovieDetail
                     )
                 }
@@ -223,7 +239,21 @@ fun MainScreen(
                     val categoryDetail = backStackEntry.toRoute<CategoryDetail>()
 
                     CategoryDetailScreenVM(
-                        category = categoryDetail.category,
+                        title = categoryDetail.category.categoryName,
+                        onNavigatingUp = {
+                            navHostController.navigateUp()
+                        },
+                        onNavigateToMovieDetail = {
+                            onNavigateMovieDetail(it)
+                        }
+                    )
+                }
+
+                composable<GenreDetail> { backStackEntry ->
+                    val genreDetail = backStackEntry.toRoute<GenreDetail>()
+
+                    CategoryDetailScreenVM(
+                        title = genreDetail.genreName,
                         onNavigatingUp = {
                             navHostController.navigateUp()
                         },

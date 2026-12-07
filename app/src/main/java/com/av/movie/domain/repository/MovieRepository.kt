@@ -5,6 +5,7 @@ import com.av.movie.domain.model.Cast
 import com.av.movie.domain.model.Genre
 import com.av.movie.domain.model.Movie
 import com.av.movie.domain.model.MovieDetail
+import com.av.movie.domain.model.MoviePage
 import com.av.movie.domain.model.Video
 
 interface MovieRepository {
@@ -12,6 +13,7 @@ interface MovieRepository {
     suspend fun getPopularMovies(page: Int = 1): ResultData<List<Movie>, String>
     suspend fun getTopRatedMovies(page: Int = 1): ResultData<List<Movie>, String>
     suspend fun getUpcomingMovies(page: Int = 1): ResultData<List<Movie>, String>
+    suspend fun getMoviesByGenre(genreId: Int, page: Int = 1): ResultData<MoviePage, String>
     suspend fun searchMovie(query: String): ResultData<List<Movie>, String>
     suspend fun getRecommendationsForMovie(id: Int): ResultData<List<Movie>, String>
     suspend fun getMovieDetail(id: Int): ResultData<MovieDetail, String>

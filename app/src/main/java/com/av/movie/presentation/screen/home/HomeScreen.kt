@@ -111,6 +111,7 @@ private const val THUMBNAIL_MIN_VISIBLE_RATIO = 0.7f
 fun HomeScreenVM(
     viewModel: HomeViewModel = hiltViewModel(),
     onNavigateToCategoryDetail: (category: Category) -> Unit,
+    onNavigateToGenreDetail: (Genre) -> Unit = {},
     onNavigateToMovieDetail: (Movie) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -127,6 +128,7 @@ fun HomeScreenVM(
     HomeScreen(
         uiState = uiState,
         onNavigateToCategoryDetail = onNavigateToCategoryDetail,
+        onNavigateToGenreDetail = onNavigateToGenreDetail,
         onNavigateToMovieDetail = onNavigateToMovieDetail
     )
 }
@@ -136,7 +138,8 @@ fun HomeScreen(
     uiState: HomeUiState,
     onNavigateToCategoryDetail: (category: Category) -> Unit,
     onNavigateToMovieDetail: (Movie) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onNavigateToGenreDetail: (Genre) -> Unit = {}
 ) {
     val backgroundColor = MaterialTheme.colorScheme.background
 
@@ -172,6 +175,7 @@ fun HomeScreen(
             Spacer(modifier = Modifier.height(24.dp))
             Genres(
                 genres = (uiState as? HomeUiState.Success)?.data?.genres ?: ALL_GENRES,
+                onGenreClick = onNavigateToGenreDetail,
                 modifier = Modifier
                     .testTag(TestTags.HOME_CATEGORIES_GRID)
                     .fillMaxWidth()
@@ -195,6 +199,7 @@ fun HomeScreen(
 @Composable
 fun Genres(
     genres: List<Genre>,
+    onGenreClick: (Genre) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -221,9 +226,12 @@ fun Genres(
                 key = { genres[it].id },
                 contentType = { "genre" }
             ) {
+                val genre = genres[it]
                 GenreItem(
-                    genre = genres[it],
+                    genre = genre,
+                    onGenreSelected = onGenreClick,
                     modifier = Modifier
+                        .testTag(TestTags.homeCategoryItem(genre.id))
                         .width(150.dp)
                         .fillMaxHeight()
                 )
