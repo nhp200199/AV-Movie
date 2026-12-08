@@ -19,7 +19,8 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.Text
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.runtime.Composable
@@ -41,15 +42,18 @@ import com.av.movie.dataTest.MODEL_POPULAR_MOVIES
 import com.av.movie.presentation.components.GradientIcon
 import com.av.movie.presentation.components.MovieItem
 import com.av.movie.presentation.components.PrefetchLazyGridImages
-import com.av.movie.ui.theme.LightGrey10
-import com.av.movie.ui.theme.LightGrey30
+import com.av.movie.ui.theme.AVMovieTheme
 
 @Composable
 fun ArchiveScreen(
     onNavigateToDownload: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Box(modifier = modifier.fillMaxSize()) {
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
         MainContent(
             onNavigateToDownload = onNavigateToDownload,
             modifier = Modifier.fillMaxSize()
@@ -117,10 +121,12 @@ fun ArchiveItem(
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(12.dp))
-            .border(width = 1.dp, color = LightGrey10, shape = RoundedCornerShape(12.dp))
-            .background(
-                color = LightGrey30,
+            .border(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.outline,
+                shape = RoundedCornerShape(12.dp)
             )
+            .background(color = MaterialTheme.colorScheme.surfaceVariant)
             .clickable { onClick() }
             .padding(vertical = 16.dp, horizontal = 12.dp)
     ) {
@@ -136,8 +142,8 @@ fun ArchiveItem(
                 contentDescription = ""
             )
             Text(
-                style = TextStyle(
-                    color = Color.White,
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.SemiBold
                 ),
                 text = title,
@@ -162,22 +168,18 @@ fun WatchHistory(
     Column(modifier = modifier) {
         Text(
             text = stringResource(R.string.archive_history),
-            style = TextStyle(
-                color = Color.White
-            )
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onBackground
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
             text = stringResource(R.string.archive_history_subtitle),
-            style = TextStyle(
-                color = Color.White
-            )
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(modifier = Modifier.height(16.dp))
 
         History(
-//            modifier = Modifier
-//                .height(1000.dp),
             movies = MODEL_POPULAR_MOVIES,
             onNavigateToMovieDetail = {}
         )
@@ -212,6 +214,7 @@ fun History(
         ) { idx ->
             MovieItem(
                 movie = movies[idx],
+                titleColor = MaterialTheme.colorScheme.onBackground,
                 onNavigateToMovieDetail = onNavigateToMovieDetail
             )
         }
@@ -221,9 +224,11 @@ fun History(
 @Preview
 @Composable
 fun ArchiveScreenPreview() {
-    ArchiveScreen(
-        onNavigateToDownload = {}
-    )
+    AVMovieTheme(darkTheme = true) {
+        ArchiveScreen(
+            onNavigateToDownload = {}
+        )
+    }
 }
 
 @Preview

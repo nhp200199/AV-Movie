@@ -28,6 +28,7 @@ import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -65,9 +66,7 @@ import com.av.movie.presentation.components.GradientIcon
 import com.av.movie.presentation.components.GradientText
 import com.av.movie.presentation.components.rememberThumbnailImageRequest
 import com.av.movie.ui.theme.Blue90
-import com.av.movie.ui.theme.Grey10
-import com.av.movie.ui.theme.LightGrey10
-import com.av.movie.ui.theme.LightGrey30
+import com.av.movie.ui.theme.White
 import kotlinx.coroutines.launch
 import kotlin.math.round
 
@@ -82,7 +81,9 @@ fun DownloadMovieScreen(
     var pendingDeleteMovie by remember { mutableStateOf<Int?>(null) }
 
     Box(
-        modifier = modifier.fillMaxSize()
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
     ) {
         Column(
             modifier = Modifier
@@ -167,10 +168,12 @@ fun DownloadItem(
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(12.dp))
-            .border(width = 1.dp, color = LightGrey10, shape = RoundedCornerShape(12.dp))
-            .background(
-                color = Grey10,
+            .border(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.outline,
+                shape = RoundedCornerShape(12.dp)
             )
+            .background(color = MaterialTheme.colorScheme.surface)
     ) {
         Row(modifier = Modifier.fillMaxWidth()) {
             Box {
@@ -236,7 +239,7 @@ private fun DownloadSizeChip(
 ) {
     Box(modifier = modifier
         .background(
-            color = LightGrey30,
+            color = MaterialTheme.colorScheme.surfaceVariant,
             shape = RoundedCornerShape(6.dp)
         )
         .padding(vertical = 4.dp, horizontal = 8.dp)
@@ -263,7 +266,7 @@ fun DownloadInfo(
         Text(
             text = title,
             style = TextStyle(
-                color = Color.White
+                color = MaterialTheme.colorScheme.onSurface
             )
         )
 
@@ -310,7 +313,7 @@ fun DownloadProgress(
                 text = "${formatFloat(sizeDownloaded)}/${formatFloat(downloadSize)}",
                 modifier = Modifier.weight(99f),
                 style = TextStyle(
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onSurface,
                     fontSize = 12.sp
                 )
             )
@@ -342,7 +345,7 @@ fun DownloadProgress(
             Icon(
                 imageVector = Icons.Outlined.Clear,
                 contentDescription = stringResource(R.string.download_cancel_cd),
-                tint = Color.White,
+                tint = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier
                     .size(18.dp)
                     .clickable { onCancelDownload() }
@@ -370,7 +373,7 @@ fun DeleteMovieSheet(
         modifier = modifier,
         onDismissRequest = onCancelled,
         sheetState = sheetState,
-        containerColor = Grey10,
+        containerColor = MaterialTheme.colorScheme.surface,
         tonalElevation = 12.dp
     ) {
         Column(
@@ -390,7 +393,7 @@ fun DeleteMovieSheet(
             Text(
                 text = stringResource(R.string.download_delete_confirm),
                 style = TextStyle(
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onSurface,
                     fontSize = 14.sp
                 )
             )
@@ -410,7 +413,7 @@ fun DeleteMovieSheet(
             Spacer(modifier = Modifier
                 .height(2.dp)
                 .fillMaxWidth()
-                .background(color = LightGrey10)
+                .background(color = MaterialTheme.colorScheme.outline)
             )
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -421,14 +424,14 @@ fun DeleteMovieSheet(
                     modifier = Modifier
                         .weight(1f),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = LightGrey10,
-                        contentColor = Color.Red
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        contentColor = MaterialTheme.colorScheme.onSurface
                     )
                 ) {
                     Text(
                         text = stringResource(R.string.common_cancel),
                         style = TextStyle(
-                            color = Color.White
+                            color = MaterialTheme.colorScheme.onSurface
                         ),
                         modifier = Modifier.padding(8.dp)
                     )
@@ -447,7 +450,7 @@ fun DeleteMovieSheet(
                     Text(
                         text = stringResource(R.string.common_delete),
                         style = TextStyle(
-                            color = Color.White
+                            color = White
                         ),
                         modifier = Modifier.padding(8.dp)
                     )
@@ -488,7 +491,7 @@ fun PendingDeleteMovie(
             Text(
                 text = title,
                 style = TextStyle(
-                    color = Color.White
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             )
 
