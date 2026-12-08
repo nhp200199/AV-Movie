@@ -34,5 +34,11 @@ class TestTagsTest {
         assertEquals("setting_language_option_vi", TestTags.settingLanguageOption("vi"))
         assertEquals("setting_language_option_en", TestTags.settingLanguageOption("en"))
         assertEquals("nav_tab_setting", TestTags.navTab("Setting"))
+        assertEquals("explore_screen", TestTags.EXPLORE_SCREEN)
+        assertEquals("explore_search_bar", TestTags.EXPLORE_SEARCH_BAR)
+        assertEquals("explore_searched_movies_section", TestTags.EXPLORE_SEARCHED_MOVIES_SECTION)
+        assertEquals("explore_searched_movies_title", TestTags.EXPLORE_SEARCHED_MOVIES_TITLE)
+        assertEquals("explore_searched_movies_list", TestTags.EXPLORE_SEARCHED_MOVIES_LIST)
+        assertEquals("explore_searched_movie_item_550", TestTags.exploreSearchedMovieItem(550))
     }
 }
