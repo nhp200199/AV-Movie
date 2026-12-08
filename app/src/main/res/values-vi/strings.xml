@@ -113,6 +113,7 @@
     <!-- Explore & Legacy Filters -->
     <string name="explore_search_placeholder">Tìm phim, chương trình TV…</string>
     <string name="explore_search_cd">Tìm kiếm</string>
+    <string name="explore_searched_movies_title">Bạn đã tìm kiếm</string>
     <string name="explore_filter_button">Bộ lọc</string>
     <string name="explore_filters_title">Bộ lọc</string>
     <string name="explore_sort_label">Sắp xếp</string>

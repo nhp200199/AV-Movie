@@ -65,6 +65,14 @@ object TestTags {
     const val SETTING_LANGUAGE_SPINNER = "setting_language_spinner"
     fun settingLanguageOption(code: String) = "setting_language_option_${normalize(code)}"
 
+    // Explore Screen
+    const val EXPLORE_SCREEN = "explore_screen"
+    const val EXPLORE_SEARCH_BAR = "explore_search_bar"
+    const val EXPLORE_SEARCHED_MOVIES_SECTION = "explore_searched_movies_section"
+    const val EXPLORE_SEARCHED_MOVIES_TITLE = "explore_searched_movies_title"
+    const val EXPLORE_SEARCHED_MOVIES_LIST = "explore_searched_movies_list"
+    fun exploreSearchedMovieItem(movieId: Int) = "explore_searched_movie_item_$movieId"
+
     private fun normalize(value: String): String =
         value.lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_')
 }
