@@ -51,6 +51,7 @@ import com.av.avmovie.R
 import com.av.movie.domain.model.Category
 import com.av.movie.domain.model.Genre
 import com.av.movie.domain.model.Movie
+import com.av.movie.domain.model.WatchProgress
 import com.av.movie.presentation.navigation.Explore
 import com.av.movie.presentation.navigation.ExploreNested
 import com.av.movie.presentation.navigation.Favourites
@@ -58,7 +59,7 @@ import com.av.movie.presentation.navigation.FavouritesNested
 import com.av.movie.presentation.navigation.Home
 import com.av.movie.presentation.navigation.NestedHome
 import com.av.movie.presentation.navigation.Setting
-import com.av.movie.presentation.screen.archive.ArchiveScreen
+import com.av.movie.presentation.screen.archive.ArchiveScreenVM
 import com.av.movie.presentation.screen.explore.ExploreScreenVM
 import com.av.movie.presentation.screen.explore.ExploreViewModel
 import com.av.movie.presentation.screen.home.HomeScreenVM
@@ -89,7 +90,8 @@ fun MainScreen(
     onNavigateToSearch: () -> Unit = {},
     onNavigateToCategoryDetail: (Category) -> Unit = {},
     onNavigateToGenreDetail: (Genre) -> Unit = {},
-    onNavigateToDownload: () -> Unit = {}
+    onNavigateToDownload: () -> Unit = {},
+    onNavigateToContinueWatching: (WatchProgress) -> Unit = {}
 ) {
     val systemUiController = rememberSystemUiController()
     val isDarkTheme = isSystemInDarkTheme()
@@ -239,8 +241,8 @@ fun MainScreen(
             navigation<FavouritesNested>(startDestination = Favourites) {
                 composable<Favourites> {
                     Box(modifier = contentTopPadding) {
-                        ArchiveScreen(
-                            onNavigateToDownload = onNavigateToDownload
+                        ArchiveScreenVM(
+                            onNavigateToContinueWatching = onNavigateToContinueWatching
                         )
                     }
                 }

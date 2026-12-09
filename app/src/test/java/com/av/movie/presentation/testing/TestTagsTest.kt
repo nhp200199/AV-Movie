@@ -40,5 +40,14 @@ class TestTagsTest {
         assertEquals("explore_searched_movies_title", TestTags.EXPLORE_SEARCHED_MOVIES_TITLE)
         assertEquals("explore_searched_movies_list", TestTags.EXPLORE_SEARCHED_MOVIES_LIST)
         assertEquals("explore_searched_movie_item_550", TestTags.exploreSearchedMovieItem(550))
+        assertEquals("archive_screen", TestTags.ARCHIVE_SCREEN)
+        assertEquals("archive_continue_watching_section", TestTags.ARCHIVE_CONTINUE_WATCHING_SECTION)
+        assertEquals("archive_continue_watching_title", TestTags.ARCHIVE_CONTINUE_WATCHING_TITLE)
+        assertEquals("archive_continue_watching_list", TestTags.ARCHIVE_CONTINUE_WATCHING_LIST)
+        assertEquals("archive_continue_watching_item_550", TestTags.archiveContinueWatchingItem(550))
+        assertEquals(
+            "archive_continue_watching_progress_550",
+            TestTags.archiveContinueWatchingProgress(550)
+        )
     }
 }
