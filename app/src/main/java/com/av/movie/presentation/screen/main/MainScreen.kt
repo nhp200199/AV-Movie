@@ -2,6 +2,8 @@ package com.av.movie.presentation.screen.main
 
 import android.util.Log
 import androidx.annotation.StringRes
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
@@ -19,8 +21,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.BlendMode
@@ -31,6 +35,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -40,26 +47,21 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navigation
-import androidx.navigation.toRoute
 import com.av.avmovie.R
+import com.av.movie.domain.model.Category
+import com.av.movie.domain.model.Genre
 import com.av.movie.domain.model.Movie
-import com.av.movie.presentation.navigation.CategoryDetail
-import com.av.movie.presentation.navigation.Download
 import com.av.movie.presentation.navigation.Explore
 import com.av.movie.presentation.navigation.ExploreNested
 import com.av.movie.presentation.navigation.Favourites
 import com.av.movie.presentation.navigation.FavouritesNested
-import com.av.movie.presentation.navigation.GenreDetail
 import com.av.movie.presentation.navigation.Home
 import com.av.movie.presentation.navigation.NestedHome
 import com.av.movie.presentation.navigation.Setting
 import com.av.movie.presentation.screen.archive.ArchiveScreen
-import com.av.movie.presentation.screen.categoryDetail.CategoryDetailScreenVM
-import com.av.movie.presentation.screen.downloadMovie.DownloadMovieScreen
 import com.av.movie.presentation.screen.explore.ExploreScreenVM
 import com.av.movie.presentation.screen.explore.ExploreViewModel
 import com.av.movie.presentation.screen.home.HomeScreenVM
-import com.av.movie.presentation.screen.home.titleRes
 import com.av.movie.presentation.screen.setting.SettingScreenVM
 import com.av.movie.presentation.testing.TestTags
 import com.av.movie.ui.theme.Blue90
@@ -84,7 +86,10 @@ val topLevelScreens = listOf(
 @Composable
 fun MainScreen(
     onNavigateMovieDetail: (Movie) -> Unit,
-    onNavigateToSearch: () -> Unit = {}
+    onNavigateToSearch: () -> Unit = {},
+    onNavigateToCategoryDetail: (Category) -> Unit = {},
+    onNavigateToGenreDetail: (Genre) -> Unit = {},
+    onNavigateToDownload: () -> Unit = {}
 ) {
     val systemUiController = rememberSystemUiController()
     val isDarkTheme = isSystemInDarkTheme()
@@ -97,7 +102,7 @@ fun MainScreen(
     val selectedIconTint = MaterialTheme.colorScheme.onSurface
     val unselectedIconTint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
 
-    SideEffect {
+    val applySystemBars by rememberUpdatedState {
         systemUiController.setStatusBarColor(
             color = if (isHomeDestination) Color.Transparent else scaffoldBackgroundColor,
             darkIcons = if (isHomeDestination) false else !isDarkTheme
@@ -106,6 +111,23 @@ fun MainScreen(
             color = bottomBarSurfaceColor,
             darkIcons = !isDarkTheme
         )
+    }
+
+    SideEffect {
+        applySystemBars()
+    }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                applySystemBars()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
     }
 
     Scaffold(
@@ -185,57 +207,20 @@ fun MainScreen(
         NavHost(
             navController = navHostController,
             startDestination = NestedHome,
-            modifier = Modifier.padding(bottom = innerPadding.calculateBottomPadding())
+            modifier = Modifier.padding(bottom = innerPadding.calculateBottomPadding()),
+            enterTransition = { EnterTransition.None },
+            exitTransition = { ExitTransition.None },
+            popEnterTransition = { EnterTransition.None },
+            popExitTransition = { ExitTransition.None }
         ) {
 
             navigation<NestedHome>(startDestination = Home) {
                 composable<Home> {
                     HomeScreenVM(
-                        onNavigateToCategoryDetail = { category ->
-                            navHostController.navigate(CategoryDetail(category))
-                        },
-                        onNavigateToGenreDetail = { genre ->
-                            navHostController.navigate(
-                                GenreDetail(
-                                    genreId = genre.id,
-                                    genreName = genre.name
-                                )
-                            )
-                        },
+                        onNavigateToCategoryDetail = onNavigateToCategoryDetail,
+                        onNavigateToGenreDetail = onNavigateToGenreDetail,
                         onNavigateToMovieDetail = onNavigateMovieDetail
                     )
-                }
-
-                composable<CategoryDetail> { backStackEntry ->
-                    val categoryDetail = backStackEntry.toRoute<CategoryDetail>()
-
-                    Box(modifier = contentTopPadding) {
-                        CategoryDetailScreenVM(
-                            title = stringResource(categoryDetail.category.titleRes()),
-                            onNavigatingUp = {
-                                navHostController.navigateUp()
-                            },
-                            onNavigateToMovieDetail = {
-                                onNavigateMovieDetail(it)
-                            }
-                        )
-                    }
-                }
-
-                composable<GenreDetail> { backStackEntry ->
-                    val genreDetail = backStackEntry.toRoute<GenreDetail>()
-
-                    Box(modifier = contentTopPadding) {
-                        CategoryDetailScreenVM(
-                            title = genreDetail.genreName,
-                            onNavigatingUp = {
-                                navHostController.navigateUp()
-                            },
-                            onNavigateToMovieDetail = {
-                                onNavigateMovieDetail(it)
-                            }
-                        )
-                    }
                 }
             }
 
@@ -255,18 +240,8 @@ fun MainScreen(
                 composable<Favourites> {
                     Box(modifier = contentTopPadding) {
                         ArchiveScreen(
-                            onNavigateToDownload = {
-                                navHostController.navigate(Download)
-                            }
+                            onNavigateToDownload = onNavigateToDownload
                         )
-                    }
-                }
-
-                composable<Download> {
-                    Box(modifier = contentTopPadding) {
-                        DownloadMovieScreen {
-                            navHostController.navigateUp()
-                        }
                     }
                 }
             }
