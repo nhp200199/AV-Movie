@@ -37,12 +37,24 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.av.avmovie.R
+import com.av.movie.domain.model.Genre
 import com.av.movie.ui.theme.Blue90
 import com.av.movie.ui.theme.Cyan90
 import com.av.movie.ui.theme.Grey10
 import com.av.movie.ui.theme.LightGrey10
 import com.av.movie.ui.theme.LightGrey30
 import com.av.movie.ui.theme.LightGrey50
+
+data class SortFilterData(
+    val sort: SortOption? = null,
+    val year: Int? = null,
+    val genre: List<Genre>? = null,
+    val country: String? = null
+) {
+    companion object {
+        val EMPTY = SortFilterData()
+    }
+}
 
 enum class SortOption(
     val sortName: String,

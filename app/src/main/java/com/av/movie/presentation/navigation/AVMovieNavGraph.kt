@@ -1,11 +1,17 @@
 package com.av.movie.presentation.navigation
 
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.res.stringResource
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.av.movie.presentation.screen.categoryDetail.CategoryDetailScreenVM
+import com.av.movie.presentation.screen.downloadMovie.DownloadMovieScreen
+import com.av.movie.presentation.screen.home.titleRes
 import com.av.movie.presentation.screen.main.MainScreen
 import com.av.movie.presentation.screen.movieDetail.MovieDetailScreenVM
 import com.av.movie.presentation.screen.search.SearchScreenVM
@@ -28,7 +34,31 @@ fun AVMovieNavGraph() {
 
     NavHost(
         navController = navController,
-        startDestination = Main
+        startDestination = Main,
+        enterTransition = {
+            slideIntoContainer(
+                towards = AnimatedContentTransitionScope.SlideDirection.Start,
+                animationSpec = tween(SCREEN_TRANSITION_DURATION_MS)
+            )
+        },
+        exitTransition = {
+            slideOutOfContainer(
+                towards = AnimatedContentTransitionScope.SlideDirection.Start,
+                animationSpec = tween(SCREEN_TRANSITION_DURATION_MS)
+            )
+        },
+        popEnterTransition = {
+            slideIntoContainer(
+                towards = AnimatedContentTransitionScope.SlideDirection.End,
+                animationSpec = tween(SCREEN_TRANSITION_DURATION_MS)
+            )
+        },
+        popExitTransition = {
+            slideOutOfContainer(
+                towards = AnimatedContentTransitionScope.SlideDirection.End,
+                animationSpec = tween(SCREEN_TRANSITION_DURATION_MS)
+            )
+        }
     ) {
 
         composable<Main> {
@@ -38,8 +68,50 @@ fun AVMovieNavGraph() {
                 },
                 onNavigateToSearch = {
                     navController.navigate(Search)
+                },
+                onNavigateToCategoryDetail = { category ->
+                    navController.navigate(CategoryDetail(category))
+                },
+                onNavigateToGenreDetail = { genre ->
+                    navController.navigate(
+                        GenreDetail(
+                            genreId = genre.id,
+                            genreName = genre.name
+                        )
+                    )
+                },
+                onNavigateToDownload = {
+                    navController.navigate(Download)
                 }
             )
+        }
+
+        composable<CategoryDetail> { backStackEntry ->
+            val route = backStackEntry.toRoute<CategoryDetail>()
+            CategoryDetailScreenVM(
+                title = stringResource(route.category.titleRes()),
+                onNavigatingUp = { navController.navigateUp() },
+                onNavigateToMovieDetail = { movie ->
+                    navController.navigate(MovieDetail(movie.toNavPayload()))
+                }
+            )
+        }
+
+        composable<GenreDetail> { backStackEntry ->
+            val route = backStackEntry.toRoute<GenreDetail>()
+            CategoryDetailScreenVM(
+                title = route.genreName,
+                onNavigatingUp = { navController.navigateUp() },
+                onNavigateToMovieDetail = { movie ->
+                    navController.navigate(MovieDetail(movie.toNavPayload()))
+                }
+            )
+        }
+
+        composable<Download> {
+            DownloadMovieScreen {
+                navController.navigateUp()
+            }
         }
 
         composable<Search> {
@@ -84,3 +156,5 @@ fun AVMovieNavGraph() {
         }
     }
 }
+
+private const val SCREEN_TRANSITION_DURATION_MS = 300

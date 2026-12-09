@@ -113,6 +113,7 @@
     <!-- Explore & Legacy Filters -->
     <string name="explore_search_placeholder">Search movies, TV shows…</string>
     <string name="explore_search_cd">Search</string>
+    <string name="explore_searched_movies_title">You searched for</string>
     <string name="explore_filter_button">Filter</string>
     <string name="explore_filters_title">Filters</string>
     <string name="explore_sort_label">Sort</string>

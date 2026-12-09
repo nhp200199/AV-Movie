@@ -129,7 +129,7 @@ fun SearchScreenVM(
         onRetry = viewModel::onRetry,
         onBackClick = onNavigateBack,
         onMovieClick = { movie ->
-            viewModel.onMovieClick()
+            viewModel.onMovieClick(movie)
             onNavigateToMovieDetail(movie)
         }
     )
