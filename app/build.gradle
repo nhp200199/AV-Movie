@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.jetbrains.kotlin.kapt)
     alias(libs.plugins.kotlin.plugin.serialization)
     alias(libs.plugins.compose.compiler)
+    alias(libs.plugins.google.devtools.ksp)
 }
 
 def localProperties = new java.util.Properties()
@@ -113,6 +114,11 @@ dependencies {
 
     //YouTube Player
     implementation libs.android.youtube.player
+
+    //Room
+    implementation libs.room.runtime
+    implementation libs.room.ktx
+    ksp libs.room.compiler
 }
 
 kapt {

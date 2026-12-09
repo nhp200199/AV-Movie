@@ -25,6 +25,8 @@ coroutines = "1.10.1"
 hamcrest = "3.0"
 paging3 = "3.3.6"
 android-youtube-player = "12.1.2"
+room = "2.6.1"
+ksp = "2.0.21-1.0.27"
 
 [libraries]
 paging3 = { group = "androidx.paging", name = "paging-runtime", version.ref = "paging3" }
@@ -73,6 +75,11 @@ accompanist-systemuicontroller = { group = "com.google.accompanist", name = "acc
 # YouTube Player
 android-youtube-player = { group = "com.pierfrancescosoffritti.androidyoutubeplayer", name = "core", version.ref = "android-youtube-player" }
 
+# Room
+room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }
+room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room" }
+room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }
+
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
@@ -82,5 +89,6 @@ android-library = { id = "com.android.library", version.ref = "agp" }
 dagger-hilt-android = { id = "com.google.dagger.hilt.android", version.ref = "dagger-hilt" }
 kotlin-plugin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin-plugin-serialization" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+google-devtools-ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 
 
