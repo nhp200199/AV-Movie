@@ -2,16 +2,25 @@ package com.av.movie.presentation.screen.movieDetail
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.av.movie.core.utils.extractYouTubeVideoId
 import com.av.movie.data.model.ResultData
 import com.av.movie.domain.model.Movie
 import com.av.movie.domain.model.ReviewSource
+import com.av.movie.domain.model.WatchProgress
 import com.av.movie.domain.repository.ReviewRepository
+import com.av.movie.domain.repository.WatchProgressRepository
 import com.av.movie.domain.usecase.FullDetailMovie
 import com.av.movie.domain.usecase.GetFullDetailMovieUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -55,10 +64,24 @@ fun resolveReviewSourcesOnSuccess(
     )
 }
 
+fun hasMatchingWatchProgress(
+    selectedReview: ReviewSource?,
+    watchProgress: WatchProgress?
+): Boolean {
+    if (selectedReview == null || !selectedReview.isEmbeddable) return false
+    if (watchProgress == null || watchProgress.positionSeconds <= 0f) return false
+    val selectedVideoId = selectedReview.videoId.ifBlank {
+        extractYouTubeVideoId(selectedReview.youtubeUrl).orEmpty()
+    }
+    return selectedVideoId.isNotBlank() && selectedVideoId == watchProgress.videoId
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class MovieDetailViewModel @Inject constructor(
     private val getFullDetailMovieUseCase: GetFullDetailMovieUseCase,
-    private val reviewRepository: ReviewRepository
+    private val reviewRepository: ReviewRepository,
+    private val watchProgressRepository: WatchProgressRepository
 ) : ViewModel() {
 
     private val _detailMovieState = MutableStateFlow<MovieDetailUiState>(MovieDetailUiState.Initial)
@@ -66,6 +89,21 @@ class MovieDetailViewModel @Inject constructor(
 
     private val _reviewSourcesState = MutableStateFlow(ReviewSourcesUiState())
     val reviewSourcesState = _reviewSourcesState.asStateFlow()
+
+    private val selectedMovieId = MutableStateFlow<Int?>(null)
+    val watchProgress: StateFlow<WatchProgress?> = selectedMovieId
+        .flatMapLatest { movieId ->
+            if (movieId == null || movieId <= 0) {
+                flowOf(null)
+            } else {
+                watchProgressRepository.observeProgressByMovieId(movieId)
+            }
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = null
+        )
 
     private var loadedMovieId: Int? = null
     private var currentMovie: Movie? = null
@@ -83,6 +121,7 @@ class MovieDetailViewModel @Inject constructor(
             savedOverride = null
         }
         loadedMovieId = movie.id
+        selectedMovieId.value = movie.id
         currentMovie = movie
 
         val previewData = applySavedOverride(movie.toPreviewFullDetail())

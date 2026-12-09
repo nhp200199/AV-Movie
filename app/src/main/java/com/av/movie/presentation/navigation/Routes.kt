@@ -47,5 +47,10 @@ data class MovieDetail(val movie: MovieNavPayload)
 data class VideoPlayer(
     val videoId: String,
     val title: String = "",
-    val subtitle: String = ""
+    val subtitle: String = "",
+    val movieId: Int = -1,
+    val movieTitle: String = "",
+    val backdropPath: String = "",
+    val startSeconds: Float = 0f,
+    val trackProgress: Boolean = false
 )
