@@ -73,6 +73,15 @@ object TestTags {
     const val EXPLORE_SEARCHED_MOVIES_LIST = "explore_searched_movies_list"
     fun exploreSearchedMovieItem(movieId: Int) = "explore_searched_movie_item_$movieId"
 
+    // Archive (Favourite) Screen
+    const val ARCHIVE_SCREEN = "archive_screen"
+    const val ARCHIVE_CONTINUE_WATCHING_SECTION = "archive_continue_watching_section"
+    const val ARCHIVE_CONTINUE_WATCHING_TITLE = "archive_continue_watching_title"
+    const val ARCHIVE_CONTINUE_WATCHING_LIST = "archive_continue_watching_list"
+    fun archiveContinueWatchingItem(movieId: Int) = "archive_continue_watching_item_$movieId"
+    fun archiveContinueWatchingProgress(movieId: Int) =
+        "archive_continue_watching_progress_$movieId"
+
     private fun normalize(value: String): String =
         value.lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_')
 }

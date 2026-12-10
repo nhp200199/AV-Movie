@@ -15,7 +15,7 @@ import com.av.movie.presentation.screen.home.titleRes
 import com.av.movie.presentation.screen.main.MainScreen
 import com.av.movie.presentation.screen.movieDetail.MovieDetailScreenVM
 import com.av.movie.presentation.screen.search.SearchScreenVM
-import com.av.movie.presentation.screen.videoPlayer.VideoPlayerScreen
+import com.av.movie.presentation.screen.videoPlayer.VideoPlayerScreenVM
 import com.google.accompanist.systemuicontroller.rememberSystemUiController
 import kotlin.reflect.typeOf
 
@@ -82,6 +82,21 @@ fun AVMovieNavGraph() {
                 },
                 onNavigateToDownload = {
                     navController.navigate(Download)
+                },
+                onNavigateToContinueWatching = { progress ->
+                    navController.navigate(
+                        VideoPlayer(
+                            videoId = progress.videoId,
+                            title = progress.movieTitle,
+                            subtitle = "",
+                            movieId = progress.movieId,
+                            movieTitle = progress.movieTitle,
+                            movieTitleEn = progress.movieTitleEn,
+                            backdropPath = progress.backdropPath,
+                            startSeconds = progress.positionSeconds,
+                            trackProgress = true
+                        )
+                    )
                 }
             )
         }
@@ -133,12 +148,27 @@ fun AVMovieNavGraph() {
                 onNavigateToMovieDetail = { selectedMovie ->
                     navController.navigate(MovieDetail(selectedMovie.toNavPayload()))
                 },
-                onNavigateToVideoPlayer = { videoId, title, subtitle ->
+                onNavigateToVideoPlayer = {
+                        videoId,
+                        title,
+                        subtitle,
+                        movieId,
+                        movieTitle,
+                        movieTitleEn,
+                        backdropPath,
+                        startSeconds,
+                        trackProgress ->
                     navController.navigate(
                         VideoPlayer(
                             videoId = videoId,
                             title = title,
-                            subtitle = subtitle
+                            subtitle = subtitle,
+                            movieId = movieId,
+                            movieTitle = movieTitle,
+                            movieTitleEn = movieTitleEn,
+                            backdropPath = backdropPath,
+                            startSeconds = startSeconds,
+                            trackProgress = trackProgress
                         )
                     )
                 }
@@ -147,10 +177,16 @@ fun AVMovieNavGraph() {
 
         composable<VideoPlayer> { backStackEntry ->
             val route = backStackEntry.toRoute<VideoPlayer>()
-            VideoPlayerScreen(
+            VideoPlayerScreenVM(
                 videoId = route.videoId,
                 title = route.title,
                 subtitle = route.subtitle,
+                movieId = route.movieId,
+                movieTitle = route.movieTitle,
+                movieTitleEn = route.movieTitleEn,
+                backdropPath = route.backdropPath,
+                startSeconds = route.startSeconds,
+                trackProgress = route.trackProgress,
                 onBackClick = { navController.navigateUp() }
             )
         }

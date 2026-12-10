@@ -119,6 +119,7 @@ import com.av.movie.domain.model.Movie
 import com.av.movie.domain.model.MovieDetail
 import com.av.movie.domain.model.ReviewSource
 import com.av.movie.domain.model.Video
+import com.av.movie.domain.model.WatchProgress
 import com.av.movie.domain.usecase.FullDetailMovie
 import com.av.movie.presentation.components.MovieAction
 import com.av.movie.presentation.components.MovieInfo
@@ -151,7 +152,17 @@ fun MovieDetailScreenVM(
     movie: Movie,
     onBackClick: () -> Unit = {},
     onNavigateToMovieDetail: (Movie) -> Unit = {},
-    onNavigateToVideoPlayer: (videoId: String, title: String, subtitle: String) -> Unit = { _, _, _ -> },
+    onNavigateToVideoPlayer: (
+        videoId: String,
+        title: String,
+        subtitle: String,
+        movieId: Int,
+        movieTitle: String,
+        movieTitleEn: String,
+        backdropPath: String,
+        startSeconds: Float,
+        trackProgress: Boolean
+    ) -> Unit = { _, _, _, _, _, _, _, _, _ -> },
     viewModel: MovieDetailViewModel = hiltViewModel()
 ) {
     LaunchedEffect(movie.id) {
@@ -160,6 +171,7 @@ fun MovieDetailScreenVM(
 
     val uiState by viewModel.detailMovieState.collectAsStateWithLifecycle()
     val reviewSourcesState by viewModel.reviewSourcesState.collectAsStateWithLifecycle()
+    val watchProgress by viewModel.watchProgress.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val systemUiController = rememberSystemUiController()
     val isDarkTheme = isSystemInDarkTheme()
@@ -182,6 +194,7 @@ fun MovieDetailScreenVM(
     MovieDetailScreen(
         uiState = uiState,
         reviewSourcesState = reviewSourcesState,
+        watchProgress = watchProgress,
         onBackClick = onBackClick,
         onPlayClick = { reviewSource ->
             val videoId = reviewSource.videoId.ifBlank {
@@ -189,7 +202,35 @@ fun MovieDetailScreenVM(
             }
             if (reviewSource.isEmbeddable) {
                 if (videoId.isNotBlank()) {
-                    onNavigateToVideoPlayer(videoId, reviewSource.title, reviewSource.channelName)
+                    val detailMovie = uiState.data?.movieDetail
+                    val resolvedMovieId = detailMovie?.id ?: movie.id
+                    val resolvedTitle = detailMovie?.title?.ifBlank { movie.title } ?: movie.title
+                    val resolvedTitleEn = when {
+                        detailMovie?.originalLanguage.equals("en", ignoreCase = true) ->
+                            detailMovie?.originalTitle.orEmpty()
+                        movie.originalLanguage.equals("en", ignoreCase = true) ->
+                            movie.originalTitle
+                        else -> ""
+                    }
+                    val resolvedBackdrop = detailMovie?.backdropPath
+                        ?.ifBlank { detailMovie.posterPath }
+                        ?: movie.backdropPath.ifBlank { movie.posterPath }
+                    val startSeconds = if (hasMatchingWatchProgress(reviewSource, watchProgress)) {
+                        watchProgress?.positionSeconds ?: 0f
+                    } else {
+                        0f
+                    }
+                    onNavigateToVideoPlayer(
+                        videoId,
+                        reviewSource.title,
+                        reviewSource.channelName,
+                        resolvedMovieId,
+                        resolvedTitle,
+                        resolvedTitleEn,
+                        resolvedBackdrop,
+                        startSeconds,
+                        true
+                    )
                 }
             } else {
                 openVideoOnYouTube(
@@ -205,7 +246,13 @@ fun MovieDetailScreenVM(
                 onNavigateToVideoPlayer(
                     video.key,
                     video.name,
-                    video.type.ifBlank { defaultTrailerSubtitle }
+                    video.type.ifBlank { defaultTrailerSubtitle },
+                    -1,
+                    "",
+                    "",
+                    "",
+                    0f,
+                    false
                 )
             }
         },
@@ -221,6 +268,7 @@ fun MovieDetailScreen(
     uiState: MovieDetailUiState,
     modifier: Modifier = Modifier,
     reviewSourcesState: ReviewSourcesUiState = ReviewSourcesUiState(),
+    watchProgress: WatchProgress? = null,
     onBackClick: () -> Unit = {},
     onPlayClick: (ReviewSource) -> Unit = {},
     onSelectReviewSource: (String) -> Unit = {},
@@ -369,6 +417,7 @@ fun MovieDetailScreen(
                 MovieDetailHeaderContent(
                     movie = movie,
                     reviewSourcesState = reviewSourcesState,
+                    watchProgress = watchProgress,
                     onPlayClick = {
                         reviewSourcesState.selectedSource?.let(onPlayClick)
                     },
@@ -542,6 +591,7 @@ private fun MovieDetailPinnedTopBar(
 private fun MovieDetailHeaderContent(
     movie: MovieDetail,
     reviewSourcesState: ReviewSourcesUiState,
+    watchProgress: WatchProgress?,
     onPlayClick: () -> Unit,
     onSaveClick: () -> Unit,
     onChangeReviewSourceClick: () -> Unit,
@@ -626,16 +676,17 @@ private fun MovieDetailHeaderContent(
 
             Spacer(modifier = Modifier.height(16.dp))
 
+            val playLabelRes = when {
+                selectedReview?.isEmbeddable == false -> R.string.movie_action_open_youtube
+                hasMatchingWatchProgress(selectedReview, watchProgress) ->
+                    R.string.movie_action_continue_watching
+                else -> R.string.movie_action_play
+            }
+
             MovieAction(
                 isSaved = movie.isFavorite,
                 isPlayEnabled = selectedReview != null,
-                playLabel = stringResource(
-                    if (selectedReview?.isEmbeddable == false) {
-                        R.string.movie_action_open_youtube
-                    } else {
-                        R.string.movie_action_play
-                    }
-                ),
+                playLabel = stringResource(playLabelRes),
                 onPlayClick = onPlayClick,
                 onSaveClick = onSaveClick
             )

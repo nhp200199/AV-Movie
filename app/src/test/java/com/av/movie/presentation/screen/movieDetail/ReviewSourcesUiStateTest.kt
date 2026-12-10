@@ -1,9 +1,11 @@
 package com.av.movie.presentation.screen.movieDetail
 
 import com.av.movie.domain.model.ReviewSource
+import com.av.movie.domain.model.WatchProgress
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ReviewSourcesUiStateTest {
@@ -96,5 +98,35 @@ class ReviewSourcesUiStateTest {
 
         val ignoredUnknown = updated.withSelectedSource("unknown_id")
         assertEquals("review_2", ignoredUnknown.selectedSourceId)
+    }
+
+    @Test
+    fun hasMatchingWatchProgress_returnsTrueOnlyWhenEmbeddableReviewMatchesSavedProgress() {
+        val savedProgress = WatchProgress(
+            movieId = 550,
+            videoId = "_ZBYN01c7OM",
+            movieTitle = "Gladiator II",
+            backdropPath = "/backdrop.jpg",
+            positionSeconds = 85f,
+            durationSeconds = 300f,
+            lastWatchedAtMillis = 1_000L
+        )
+
+        assertTrue(hasMatchingWatchProgress(sampleSources[0], savedProgress))
+        assertFalse(hasMatchingWatchProgress(sampleSources[1], savedProgress))
+        assertFalse(hasMatchingWatchProgress(sampleSources[0], null))
+        assertFalse(
+            hasMatchingWatchProgress(
+                sampleSources[0],
+                savedProgress.copy(positionSeconds = 0f)
+            )
+        )
+        assertFalse(
+            hasMatchingWatchProgress(
+                sampleSources[0].copy(isEmbeddable = false),
+                savedProgress
+            )
+        )
+        assertFalse(hasMatchingWatchProgress(null, savedProgress))
     }
 }

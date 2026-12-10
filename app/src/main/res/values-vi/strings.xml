@@ -46,6 +46,7 @@
 
     <!-- Movie Detail Screen -->
     <string name="movie_action_play">Xem ngay</string>
+    <string name="movie_action_continue_watching">Xem tiếp</string>
     <string name="movie_action_open_youtube">Mở trên YouTube</string>
     <string name="movie_action_save">Lưu</string>
     <string name="movie_action_saved">Đã lưu</string>
@@ -129,6 +130,7 @@
     <string name="explore_filter_year">Năm</string>
 
     <!-- Archive & Download -->
+    <string name="archive_continue_watching">Xem tiếp</string>
     <string name="archive_downloads">Tải xuống</string>
     <string name="archive_favorite_movies">Phim yêu thích</string>
     <string name="archive_history">Lịch sử xem</string>

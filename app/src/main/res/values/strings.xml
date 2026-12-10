@@ -46,6 +46,7 @@
 
     <!-- Movie Detail Screen -->
     <string name="movie_action_play">Play</string>
+    <string name="movie_action_continue_watching">Continue watching</string>
     <string name="movie_action_open_youtube">Open YouTube</string>
     <string name="movie_action_save">Save</string>
     <string name="movie_action_saved">Saved</string>
@@ -129,6 +130,7 @@
     <string name="explore_filter_year">Year</string>
 
     <!-- Archive & Download -->
+    <string name="archive_continue_watching">Continue Watching</string>
     <string name="archive_downloads">Downloads</string>
     <string name="archive_favorite_movies">Favorite Movies</string>
     <string name="archive_history">History</string>

@@ -65,7 +65,13 @@ class MovieRepositoryImp @Inject constructor(
         fetchMovies { movieApi.getRecommendations(id = id, language = currentLanguageCode) }
 
     override suspend fun getMovieDetail(id: Int): ResultData<MovieDetail, String> =
-        movieApi.getDetail(id = id, language = currentLanguageCode).map(movieDetailMapper::map)
+        getMovieDetail(id = id, languageCode = currentLanguageCode)
+
+    override suspend fun getMovieDetail(
+        id: Int,
+        languageCode: String
+    ): ResultData<MovieDetail, String> =
+        movieApi.getDetail(id = id, language = languageCode).map(movieDetailMapper::map)
 
     override suspend fun getCastForMovie(id: Int): ResultData<List<Cast>, String> =
         movieApi.getCasts(id).map(castMapper::map)

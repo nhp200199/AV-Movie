@@ -30,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -55,9 +56,14 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.av.avmovie.R
 import com.av.movie.core.utils.openVideoOnYouTube
+import com.av.movie.domain.usecase.PlaybackState
 import com.av.movie.presentation.testing.TestTags
 import com.av.movie.ui.theme.AVMovieTheme
 import com.av.movie.ui.theme.BrandGradient
@@ -71,18 +77,83 @@ import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.options.IFram
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.views.YouTubePlayerView
 
 @Composable
+fun VideoPlayerScreenVM(
+    videoId: String,
+    title: String = "",
+    subtitle: String = "",
+    movieId: Int = -1,
+    movieTitle: String = "",
+    movieTitleEn: String = "",
+    backdropPath: String = "",
+    startSeconds: Float = 0f,
+    trackProgress: Boolean = false,
+    onBackClick: () -> Unit = {},
+    modifier: Modifier = Modifier,
+    viewModel: VideoPlayerViewModel = hiltViewModel()
+) {
+    LaunchedEffect(movieId, videoId, trackProgress) {
+        viewModel.initSession(
+            movieId = movieId,
+            videoId = videoId,
+            movieTitle = movieTitle,
+            movieTitleEn = movieTitleEn,
+            backdropPath = backdropPath,
+            routeStartSeconds = startSeconds,
+            trackProgress = trackProgress
+        )
+    }
+
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    VideoPlayerScreen(
+        videoId = videoId,
+        title = title,
+        subtitle = subtitle,
+        isInitialPositionReady = uiState.isInitialPositionReady,
+        initialStartSeconds = uiState.initialStartSeconds,
+        onBackClick = onBackClick,
+        onVideoDuration = viewModel::onVideoDuration,
+        onCurrentSecond = viewModel::onCurrentSecond,
+        onPlaybackStateChanged = viewModel::onPlaybackStateChanged,
+        onPersistProgress = viewModel::persistProgress,
+        modifier = modifier
+    )
+}
+
+@Composable
 fun VideoPlayerScreen(
     videoId: String,
     title: String = "",
     subtitle: String = "",
     onBackClick: () -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isInitialPositionReady: Boolean = true,
+    initialStartSeconds: Float = 0f,
+    onVideoDuration: (Float) -> Unit = {},
+    onCurrentSecond: (Float) -> Unit = {},
+    onPlaybackStateChanged: (PlaybackState) -> Unit = {},
+    onPersistProgress: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val view = LocalView.current
     val isInspection = LocalInspectionMode.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val currentOnPersistProgress by rememberUpdatedState(onPersistProgress)
 
     if (!isInspection) {
+        DisposableEffect(lifecycleOwner) {
+            val observer = LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_STOP) {
+                    currentOnPersistProgress()
+                }
+            }
+            lifecycleOwner.lifecycle.addObserver(observer)
+            onDispose {
+                lifecycleOwner.lifecycle.removeObserver(observer)
+                currentOnPersistProgress()
+            }
+        }
+
         DisposableEffect(context, view) {
             val activity = context.findActivity()
             activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
@@ -125,21 +196,27 @@ fun VideoPlayerScreen(
                 )
             }
         } else {
-            key(videoId, reloadKey) {
-                YouTubePlayerContainer(
-                    videoId = videoId,
-                    onPlayerReady = { player ->
-                        activePlayer = player
-                        isPlayerReady = true
-                        playerError = null
-                    },
-                    onPlayerError = { error ->
-                        playerError = error
-                    }
-                )
+            if (isInitialPositionReady) {
+                key(videoId, reloadKey) {
+                    YouTubePlayerContainer(
+                        videoId = videoId,
+                        initialStartSeconds = initialStartSeconds,
+                        onPlayerReady = { player ->
+                            activePlayer = player
+                            isPlayerReady = true
+                            playerError = null
+                        },
+                        onPlayerError = { error ->
+                            playerError = error
+                        },
+                        onVideoDuration = onVideoDuration,
+                        onCurrentSecond = onCurrentSecond,
+                        onPlaybackStateChanged = onPlaybackStateChanged
+                    )
+                }
             }
 
-            if (!isPlayerReady && playerError == null) {
+            if ((!isInitialPositionReady || !isPlayerReady) && playerError == null) {
                 CircularProgressIndicator(
                     color = BrandPrimary,
                     modifier = Modifier.align(Alignment.Center)
@@ -174,7 +251,7 @@ fun VideoPlayerScreen(
                     val player = activePlayer
                     if (player != null && videoId.isNotBlank()) {
                         playerError = null
-                        player.loadVideo(videoId, 0f)
+                        player.loadVideo(videoId, initialStartSeconds)
                     } else {
                         playerError = null
                         isPlayerReady = false
@@ -193,14 +270,22 @@ fun VideoPlayerScreen(
 @Composable
 private fun YouTubePlayerContainer(
     videoId: String,
+    initialStartSeconds: Float,
     onPlayerReady: (YouTubePlayer) -> Unit,
-    onPlayerError: (PlayerConstants.PlayerError) -> Unit
+    onPlayerError: (PlayerConstants.PlayerError) -> Unit,
+    onVideoDuration: (Float) -> Unit,
+    onCurrentSecond: (Float) -> Unit,
+    onPlaybackStateChanged: (PlaybackState) -> Unit
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val currentVideoId by rememberUpdatedState(videoId)
+    val currentStartSeconds by rememberUpdatedState(initialStartSeconds)
     val currentOnReady by rememberUpdatedState(onPlayerReady)
     val currentOnError by rememberUpdatedState(onPlayerError)
+    val currentOnVideoDuration by rememberUpdatedState(onVideoDuration)
+    val currentOnCurrentSecond by rememberUpdatedState(onCurrentSecond)
+    val currentOnPlaybackStateChanged by rememberUpdatedState(onPlaybackStateChanged)
 
     val playerView = remember(context) {
         YouTubePlayerView(context).apply {
@@ -218,10 +303,25 @@ private fun YouTubePlayerContainer(
             override fun onReady(youTubePlayer: YouTubePlayer) {
                 currentOnReady(youTubePlayer)
                 if (currentVideoId.isNotBlank()) {
-                    youTubePlayer.loadVideo(currentVideoId, 0f)
+                    youTubePlayer.loadVideo(currentVideoId, currentStartSeconds)
                 } else {
                     currentOnError(PlayerConstants.PlayerError.INVALID_PARAMETER_IN_REQUEST)
                 }
+            }
+
+            override fun onVideoDuration(youTubePlayer: YouTubePlayer, duration: Float) {
+                currentOnVideoDuration(duration)
+            }
+
+            override fun onCurrentSecond(youTubePlayer: YouTubePlayer, second: Float) {
+                currentOnCurrentSecond(second)
+            }
+
+            override fun onStateChange(
+                youTubePlayer: YouTubePlayer,
+                state: PlayerConstants.PlayerState
+            ) {
+                currentOnPlaybackStateChanged(state.toPlaybackState())
             }
 
             override fun onError(
@@ -342,6 +442,16 @@ private fun VideoPlayerErrorOverlay(
             }
         }
     }
+}
+
+private fun PlayerConstants.PlayerState.toPlaybackState(): PlaybackState = when (this) {
+    PlayerConstants.PlayerState.UNSTARTED -> PlaybackState.UNSTARTED
+    PlayerConstants.PlayerState.ENDED -> PlaybackState.ENDED
+    PlayerConstants.PlayerState.PLAYING -> PlaybackState.PLAYING
+    PlayerConstants.PlayerState.PAUSED -> PlaybackState.PAUSED
+    PlayerConstants.PlayerState.BUFFERING -> PlaybackState.BUFFERING
+    PlayerConstants.PlayerState.VIDEO_CUED -> PlaybackState.VIDEO_CUED
+    PlayerConstants.PlayerState.UNKNOWN -> PlaybackState.UNKNOWN
 }
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {

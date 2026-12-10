@@ -1,0 +1,388 @@
+package com.av.movie.presentation.screen.videoPlayer
+
+import com.av.movie.data.model.ResultData
+import com.av.movie.domain.model.AppLanguage
+import com.av.movie.domain.model.Cast
+import com.av.movie.domain.model.Genre
+import com.av.movie.domain.model.Movie
+import com.av.movie.domain.model.MovieDetail
+import com.av.movie.domain.model.MoviePage
+import com.av.movie.domain.model.Video
+import com.av.movie.domain.model.WatchProgress
+import com.av.movie.domain.repository.LanguageRepository
+import com.av.movie.domain.repository.MovieRepository
+import com.av.movie.domain.repository.WatchProgressRepository
+import com.av.movie.domain.usecase.PlaybackState
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class VideoPlayerViewModelTest {
+
+    @Test
+    fun initSession_whenTrackProgressEnabledAndMatchingVideoSaved_resumesFromSavedPosition() = runBlocking {
+        val repository = FakeWatchProgressRepository(
+            initial = WatchProgress(
+                movieId = 550,
+                videoId = "review_vid_1",
+                movieTitle = "Fight Club",
+                movieTitleEn = "Fight Club",
+                backdropPath = "/backdrop.jpg",
+                positionSeconds = 135.5f,
+                durationSeconds = 600f,
+                lastWatchedAtMillis = 1_000L
+            )
+        )
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        try {
+            val viewModel = createViewModel(repository = repository, scope = scope)
+
+            viewModel.initSession(
+                movieId = 550,
+                videoId = "review_vid_1",
+                movieTitle = "Fight Club",
+                movieTitleEn = "Fight Club",
+                backdropPath = "/backdrop.jpg",
+                routeStartSeconds = 0f,
+                trackProgress = true
+            )
+
+            assertTrue(viewModel.uiState.value.isInitialPositionReady)
+            assertEquals(135.5f, viewModel.uiState.value.initialStartSeconds, 0.001f)
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun initSession_whenDifferentVideoIdSavedForSameMovie_startsAtZero() = runBlocking {
+        val repository = FakeWatchProgressRepository(
+            initial = WatchProgress(
+                movieId = 550,
+                videoId = "old_review_vid",
+                movieTitle = "Fight Club",
+                movieTitleEn = "Fight Club",
+                backdropPath = "/backdrop.jpg",
+                positionSeconds = 135.5f,
+                durationSeconds = 600f,
+                lastWatchedAtMillis = 1_000L
+            )
+        )
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        try {
+            val viewModel = createViewModel(repository = repository, scope = scope)
+
+            viewModel.initSession(
+                movieId = 550,
+                videoId = "new_review_vid",
+                movieTitle = "Fight Club",
+                movieTitleEn = "Fight Club",
+                backdropPath = "/backdrop.jpg",
+                routeStartSeconds = 0f,
+                trackProgress = true
+            )
+
+            assertTrue(viewModel.uiState.value.isInitialPositionReady)
+            assertEquals(0f, viewModel.uiState.value.initialStartSeconds, 0.001f)
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun initSession_whenTrackProgressFalse_ignoresSavedProgressAndDoesNotPersist() = runBlocking {
+        val existing = WatchProgress(
+            movieId = 550,
+            videoId = "review_vid_1",
+            movieTitle = "Fight Club",
+            movieTitleEn = "Fight Club",
+            backdropPath = "/backdrop.jpg",
+            positionSeconds = 120f,
+            durationSeconds = 600f,
+            lastWatchedAtMillis = 1_000L
+        )
+        val repository = FakeWatchProgressRepository(initial = existing)
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        try {
+            val viewModel = createViewModel(repository = repository, scope = scope)
+
+            viewModel.initSession(
+                movieId = 550,
+                videoId = "trailer_vid",
+                movieTitle = "Fight Club",
+                movieTitleEn = "Fight Club",
+                backdropPath = "/backdrop.jpg",
+                routeStartSeconds = 0f,
+                trackProgress = false
+            )
+
+            assertTrue(viewModel.uiState.value.isInitialPositionReady)
+            assertEquals(0f, viewModel.uiState.value.initialStartSeconds, 0.001f)
+
+            viewModel.onVideoDuration(150f)
+            viewModel.onPlaybackStateChanged(PlaybackState.PLAYING)
+            viewModel.onCurrentSecond(75f)
+            viewModel.persistProgress()
+
+            viewModel.onPlaybackStateChanged(PlaybackState.ENDED)
+            viewModel.persistProgress()
+
+            assertEquals(0, repository.saveCalls)
+            assertEquals(0, repository.deleteCalls)
+            assertEquals(existing, repository.getProgressByMovieId(550))
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun persistProgress_savesOnPauseOrExitAndDeletesOnEndedWithoutSavingReplay() = runBlocking {
+        val repository = FakeWatchProgressRepository()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        var currentTime = 5_000L
+        try {
+            val viewModel = createViewModel(
+                repository = repository,
+                scope = scope,
+                clockMillis = { currentTime }
+            )
+
+            viewModel.initSession(
+                movieId = 550,
+                videoId = "review_vid_1",
+                movieTitle = "Sàn Đấu Sinh Tử",
+                movieTitleEn = "Fight Club",
+                backdropPath = "/backdrop.jpg",
+                routeStartSeconds = 0f,
+                trackProgress = true
+            )
+
+            viewModel.onVideoDuration(300f)
+            viewModel.onPlaybackStateChanged(PlaybackState.PLAYING)
+            viewModel.onCurrentSecond(85f)
+            viewModel.persistProgress()
+
+            assertEquals(1, repository.saveCalls)
+            val saved = repository.getProgressByMovieId(550)
+            assertEquals(85f, saved?.positionSeconds ?: 0f, 0.001f)
+            assertEquals("Sàn Đấu Sinh Tử", saved?.movieTitle)
+            assertEquals("Fight Club", saved?.movieTitleEn)
+
+            // Video finishes -> deletes progress immediately
+            currentTime = 6_000L
+            viewModel.onCurrentSecond(300f)
+            viewModel.onPlaybackStateChanged(PlaybackState.ENDED)
+
+            assertEquals(1, repository.deleteCalls)
+            assertNull(repository.getProgressByMovieId(550))
+
+            // Replay / seek backward in the same session -> must NOT re-save
+            viewModel.onPlaybackStateChanged(PlaybackState.PLAYING)
+            viewModel.onCurrentSecond(25f)
+            viewModel.persistProgress()
+
+            assertEquals(1, repository.saveCalls)
+            assertNull(repository.getProgressByMovieId(550))
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun persistProgress_whenWatchingInVietnameseWithoutEnglishTitle_fetchesAndSavesEnglishTitle() = runBlocking {
+        val repository = FakeWatchProgressRepository()
+        val movieRepository = FakeMovieRepository(
+            titlesByLanguage = mapOf(
+                "vi" to "Võ Sĩ Giác Đấu II",
+                "en" to "Gladiator II"
+            )
+        )
+        val languageRepository = FakeLanguageRepository(AppLanguage.VIETNAMESE)
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        try {
+            val viewModel = createViewModel(
+                repository = repository,
+                movieRepository = movieRepository,
+                languageRepository = languageRepository,
+                scope = scope
+            )
+
+            viewModel.initSession(
+                movieId = 558449,
+                videoId = "vid_gladiator",
+                movieTitle = "Võ Sĩ Giác Đấu II",
+                movieTitleEn = "",
+                backdropPath = "/backdrop.jpg",
+                routeStartSeconds = 0f,
+                trackProgress = true
+            )
+
+            viewModel.onVideoDuration(300f)
+            viewModel.onPlaybackStateChanged(PlaybackState.PLAYING)
+            viewModel.onCurrentSecond(45f)
+            viewModel.persistProgress()
+
+            val saved = repository.getProgressByMovieId(558449)
+            assertEquals("Võ Sĩ Giác Đấu II", saved?.movieTitle)
+            assertEquals("Gladiator II", saved?.movieTitleEn)
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun persistProgress_whenWatchingInEnglish_savesEnglishTitleAndFetchesVietnameseTitle() = runBlocking {
+        val repository = FakeWatchProgressRepository()
+        val movieRepository = FakeMovieRepository(
+            titlesByLanguage = mapOf(
+                "vi" to "Võ Sĩ Giác Đấu II",
+                "en" to "Gladiator II"
+            )
+        )
+        val languageRepository = FakeLanguageRepository(AppLanguage.ENGLISH)
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        try {
+            val viewModel = createViewModel(
+                repository = repository,
+                movieRepository = movieRepository,
+                languageRepository = languageRepository,
+                scope = scope
+            )
+
+            viewModel.initSession(
+                movieId = 558449,
+                videoId = "vid_gladiator",
+                movieTitle = "Gladiator II",
+                movieTitleEn = "Gladiator II",
+                backdropPath = "/backdrop.jpg",
+                routeStartSeconds = 0f,
+                trackProgress = true
+            )
+
+            viewModel.onVideoDuration(300f)
+            viewModel.onPlaybackStateChanged(PlaybackState.PLAYING)
+            viewModel.onCurrentSecond(60f)
+            viewModel.persistProgress()
+
+            val saved = repository.getProgressByMovieId(558449)
+            assertEquals("Võ Sĩ Giác Đấu II", saved?.movieTitle)
+            assertEquals("Gladiator II", saved?.movieTitleEn)
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    private fun createViewModel(
+        repository: WatchProgressRepository,
+        movieRepository: MovieRepository = FakeMovieRepository(),
+        languageRepository: LanguageRepository = FakeLanguageRepository(AppLanguage.VIETNAMESE),
+        scope: CoroutineScope,
+        clockMillis: () -> Long = { 1_000L }
+    ) = VideoPlayerViewModel(
+        watchProgressRepository = repository,
+        movieRepository = movieRepository,
+        languageRepository = languageRepository,
+        applicationScope = scope,
+        coroutineScopeOverride = scope,
+        clockMillis = clockMillis
+    )
+
+    private class FakeLanguageRepository(initial: AppLanguage) : LanguageRepository {
+        private val _currentLanguage = MutableStateFlow(initial)
+        override val currentLanguage: StateFlow<AppLanguage> = _currentLanguage.asStateFlow()
+
+        override fun setLanguage(language: AppLanguage) {
+            _currentLanguage.value = language
+        }
+    }
+
+    private class FakeMovieRepository(
+        private val titlesByLanguage: Map<String, String> = emptyMap()
+    ) : MovieRepository {
+        override suspend fun getMovieDetail(
+            id: Int,
+            languageCode: String
+        ): ResultData<MovieDetail, String> {
+            val resolvedTitle = titlesByLanguage[languageCode]
+                ?: return ResultData.ApiError("missing")
+            return ResultData.Success(
+                MovieDetail(
+                    adult = false,
+                    backdropPath = "/backdrop.jpg",
+                    genres = emptyList(),
+                    id = id,
+                    originalLanguage = "en",
+                    originalTitle = titlesByLanguage["en"] ?: resolvedTitle,
+                    overview = "",
+                    popularity = 100.0,
+                    posterPath = "/poster.jpg",
+                    releaseDate = "2024-01-01",
+                    title = resolvedTitle,
+                    video = false,
+                    voteAverage = 8.0,
+                    voteCount = 100,
+                    duration = 120
+                )
+            )
+        }
+
+        override suspend fun getMovieDetail(id: Int): ResultData<MovieDetail, String> =
+            getMovieDetail(id, "en")
+
+        override suspend fun getNowPlayingMovies(page: Int) = ResultData.Success(emptyList<Movie>())
+        override suspend fun getPopularMovies(page: Int) = ResultData.Success(emptyList<Movie>())
+        override suspend fun getTopRatedMovies(page: Int) = ResultData.Success(emptyList<Movie>())
+        override suspend fun getUpcomingMovies(page: Int) = ResultData.Success(emptyList<Movie>())
+        override suspend fun getMoviesByGenre(genreId: Int, page: Int) =
+            ResultData.Success(MoviePage(emptyList(), page, 1))
+        override suspend fun searchMovie(query: String) = ResultData.Success(emptyList<Movie>())
+        override suspend fun getRecommendationsForMovie(id: Int) = ResultData.Success(emptyList<Movie>())
+        override suspend fun getCastForMovie(id: Int) = ResultData.Success(emptyList<Cast>())
+        override suspend fun getVideoForMovie(id: Int) = ResultData.Success(emptyList<Video>())
+        override suspend fun getMovieGenres() = ResultData.Success(emptyList<Genre>())
+    }
+
+    private class FakeWatchProgressRepository(
+        initial: WatchProgress? = null
+    ) : WatchProgressRepository {
+        private val items = MutableStateFlow(
+            if (initial != null) mapOf(initial.movieId to initial) else emptyMap()
+        )
+        var saveCalls: Int = 0
+            private set
+        var deleteCalls: Int = 0
+            private set
+
+        override fun observeContinueWatching(limit: Int): Flow<List<WatchProgress>> =
+            items.map { map ->
+                map.values.sortedByDescending { it.lastWatchedAtMillis }.take(limit)
+            }
+
+        override fun observeProgressByMovieId(movieId: Int): Flow<WatchProgress?> =
+            items.map { it[movieId] }
+
+        override suspend fun getProgressByMovieId(movieId: Int): WatchProgress? =
+            items.value[movieId]
+
+        override suspend fun saveProgress(progress: WatchProgress) {
+            saveCalls++
+            items.value = items.value + (progress.movieId to progress)
+        }
+
+        override suspend fun deleteProgress(movieId: Int) {
+            deleteCalls++
+            items.value = items.value - movieId
+        }
+    }
+}

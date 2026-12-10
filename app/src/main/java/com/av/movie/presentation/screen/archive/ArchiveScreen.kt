@@ -1,61 +1,79 @@
 package com.av.movie.presentation.screen.archive
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.av.avmovie.R
+import com.av.movie.core.utils.getFullBackdropPath
 import com.av.movie.core.utils.getFullPosterPath
-import com.av.movie.domain.model.Movie
 import com.av.movie.dataTest.MODEL_POPULAR_MOVIES
-import com.av.movie.presentation.components.GradientIcon
+import com.av.movie.domain.model.AppLanguage
+import com.av.movie.domain.model.Movie
+import com.av.movie.domain.model.WatchProgress
 import com.av.movie.presentation.components.MovieItem
 import com.av.movie.presentation.components.PrefetchLazyGridImages
+import com.av.movie.presentation.components.PrefetchLazyListImages
+import com.av.movie.presentation.testing.TestTags
 import com.av.movie.ui.theme.AVMovieTheme
 
 @Composable
+fun ArchiveScreenVM(
+    onNavigateToContinueWatching: (WatchProgress) -> Unit = {},
+    modifier: Modifier = Modifier,
+    viewModel: ArchiveViewModel = hiltViewModel()
+) {
+    val continueWatchingItems by viewModel.continueWatching.collectAsStateWithLifecycle()
+    val currentLanguage by viewModel.currentLanguage.collectAsStateWithLifecycle()
+    ArchiveScreen(
+        continueWatchingItems = continueWatchingItems,
+        currentLanguage = currentLanguage,
+        onNavigateToContinueWatching = onNavigateToContinueWatching,
+        modifier = modifier
+    )
+}
+
+@Composable
 fun ArchiveScreen(
-    onNavigateToDownload: () -> Unit,
+    continueWatchingItems: List<WatchProgress> = emptyList(),
+    currentLanguage: AppLanguage = AppLanguage.DEFAULT,
+    onNavigateToContinueWatching: (WatchProgress) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Box(
         modifier = modifier
+            .testTag(TestTags.ARCHIVE_SCREEN)
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
         MainContent(
-            onNavigateToDownload = onNavigateToDownload,
+            continueWatchingItems = continueWatchingItems,
+            currentLanguage = currentLanguage,
+            onNavigateToContinueWatching = onNavigateToContinueWatching,
             modifier = Modifier.fillMaxSize()
         )
     }
@@ -63,7 +81,9 @@ fun ArchiveScreen(
 
 @Composable
 fun MainContent(
-    onNavigateToDownload: () -> Unit,
+    continueWatchingItems: List<WatchProgress>,
+    currentLanguage: AppLanguage = AppLanguage.DEFAULT,
+    onNavigateToContinueWatching: (WatchProgress) -> Unit,
     modifier: Modifier = Modifier
 ) {
     //TODO: make the whole layout scrollable, not just History list
@@ -71,92 +91,73 @@ fun MainContent(
         modifier = modifier
             .verticalScroll(rememberScrollState())
     ) {
-        ArchiveCategory(
-            onNavigateToDownload = onNavigateToDownload,
-            modifier = Modifier
-                .padding(horizontal = 8.dp, vertical = 12.dp)
-        )
+        if (continueWatchingItems.isNotEmpty()) {
+            ContinueWatchingSection(
+                items = continueWatchingItems,
+                currentLanguage = currentLanguage,
+                onItemClick = onNavigateToContinueWatching
+            )
+        }
         WatchHistory(
             modifier = Modifier
                 .weight(99f)
                 .fillMaxWidth()
-                .padding(top = 12.dp, start = 8.dp, end = 8.dp)
+                .padding(top = 16.dp, start = 16.dp, end = 16.dp)
         )
     }
 }
 
 @Composable
-fun ArchiveCategory(
-    onNavigateToDownload: () -> Unit,
-    modifier: Modifier = Modifier
+fun ContinueWatchingSection(
+    items: List<WatchProgress>,
+    onItemClick: (WatchProgress) -> Unit,
+    modifier: Modifier = Modifier,
+    currentLanguage: AppLanguage = AppLanguage.DEFAULT
 ) {
+    val listState = rememberLazyListState()
+    PrefetchLazyListImages(
+        listState = listState,
+        itemCount = items.size,
+        imageUrlAt = { getFullBackdropPath(items[it].backdropPath) }
+    )
+
     Column(
         modifier = modifier
+            .testTag(TestTags.ARCHIVE_CONTINUE_WATCHING_SECTION)
+            .fillMaxWidth()
+            .padding(top = 16.dp)
     ) {
-        ArchiveItem(
-            icon = ImageVector.vectorResource(R.drawable.ic_download),
-            title = stringResource(R.string.archive_downloads),
-            onClick = onNavigateToDownload,
-            modifier = Modifier.fillMaxWidth()
+        Text(
+            text = stringResource(R.string.archive_continue_watching),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier
+                .testTag(TestTags.ARCHIVE_CONTINUE_WATCHING_TITLE)
+                .padding(horizontal = 16.dp)
         )
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        ArchiveItem(
-            icon = ImageVector.vectorResource(R.drawable.ic_archive),
-            title = stringResource(R.string.archive_favorite_movies),
-            onClick = {},
-            modifier = Modifier.fillMaxWidth()
-        )
-    }
-}
-
-@Composable
-fun ArchiveItem(
-    icon: ImageVector,
-    title: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
-            .border(
-                width = 1.dp,
-                color = MaterialTheme.colorScheme.outline,
-                shape = RoundedCornerShape(12.dp)
-            )
-            .background(color = MaterialTheme.colorScheme.surfaceVariant)
-            .clickable { onClick() }
-            .padding(vertical = 16.dp, horizontal = 12.dp)
-    ) {
-        Row(
+        LazyRow(
+            state = listState,
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier
-                .fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+                .testTag(TestTags.ARCHIVE_CONTINUE_WATCHING_LIST)
+                .fillMaxWidth()
         ) {
-            GradientIcon(
-                icon = icon,
-                modifier = Modifier
-                    .size(24.dp),
-                contentDescription = ""
-            )
-            Text(
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.SemiBold
-                ),
-                text = title,
-                modifier = Modifier
-                    .padding(horizontal = 12.dp)
-                    .weight(99f)
-            )
-            GradientIcon(
-                icon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = "",
-                modifier = Modifier
-                    .size(24.dp)
-            )
+            items(
+                count = items.size,
+                key = { items[it].movieId },
+                contentType = { "continue_watching" }
+            ) { idx ->
+                val item = items[idx]
+                ContinueWatchingItem(
+                    item = item,
+                    currentLanguage = currentLanguage,
+                    onClick = { onItemClick(item) }
+                )
+            }
         }
     }
 }
@@ -221,22 +222,53 @@ fun History(
     }
 }
 
-@Preview
+private val SAMPLE_CONTINUE_WATCHING = listOf(
+    WatchProgress(
+        movieId = 558449,
+        videoId = "_ZBYN01c7OM",
+        movieTitle = "Gladiator II: Rise of Rome",
+        backdropPath = "/euYIwmwkmz95mnXvufEmbL6ovhZ.jpg",
+        positionSeconds = 180f,
+        durationSeconds = 300f,
+        lastWatchedAtMillis = 2_000L
+    ),
+    WatchProgress(
+        movieId = 533535,
+        videoId = "uwd0uX0h1Mc",
+        movieTitle = "Deadpool & Wolverine Deep Dive Review",
+        backdropPath = "/yDHYTfA3R0jFYba16jBB1ef8oIt.jpg",
+        positionSeconds = 90f,
+        durationSeconds = 360f,
+        lastWatchedAtMillis = 1_000L
+    )
+)
+
+@Preview(showBackground = true)
 @Composable
-fun ArchiveScreenPreview() {
+fun ArchiveScreenDarkPreview() {
     AVMovieTheme(darkTheme = true) {
         ArchiveScreen(
-            onNavigateToDownload = {}
+            continueWatchingItems = SAMPLE_CONTINUE_WATCHING
         )
     }
 }
 
-@Preview
+@Preview(showBackground = true)
 @Composable
-fun ArchiveItemPreview() {
-    ArchiveItem(
-        icon = ImageVector.vectorResource(R.drawable.ic_launcher_background),
-        title = "Download",
-        onClick = {}
-    )
+fun ArchiveScreenLightPreview() {
+    AVMovieTheme(darkTheme = false) {
+        ArchiveScreen(
+            continueWatchingItems = SAMPLE_CONTINUE_WATCHING
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun ArchiveScreenEmptyPreview() {
+    AVMovieTheme(darkTheme = true) {
+        ArchiveScreen(
+            continueWatchingItems = emptyList()
+        )
+    }
 }
