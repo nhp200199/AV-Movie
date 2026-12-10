@@ -158,10 +158,11 @@ fun MovieDetailScreenVM(
         subtitle: String,
         movieId: Int,
         movieTitle: String,
+        movieTitleEn: String,
         backdropPath: String,
         startSeconds: Float,
         trackProgress: Boolean
-    ) -> Unit = { _, _, _, _, _, _, _, _ -> },
+    ) -> Unit = { _, _, _, _, _, _, _, _, _ -> },
     viewModel: MovieDetailViewModel = hiltViewModel()
 ) {
     LaunchedEffect(movie.id) {
@@ -204,6 +205,13 @@ fun MovieDetailScreenVM(
                     val detailMovie = uiState.data?.movieDetail
                     val resolvedMovieId = detailMovie?.id ?: movie.id
                     val resolvedTitle = detailMovie?.title?.ifBlank { movie.title } ?: movie.title
+                    val resolvedTitleEn = when {
+                        detailMovie?.originalLanguage.equals("en", ignoreCase = true) ->
+                            detailMovie?.originalTitle.orEmpty()
+                        movie.originalLanguage.equals("en", ignoreCase = true) ->
+                            movie.originalTitle
+                        else -> ""
+                    }
                     val resolvedBackdrop = detailMovie?.backdropPath
                         ?.ifBlank { detailMovie.posterPath }
                         ?: movie.backdropPath.ifBlank { movie.posterPath }
@@ -218,6 +226,7 @@ fun MovieDetailScreenVM(
                         reviewSource.channelName,
                         resolvedMovieId,
                         resolvedTitle,
+                        resolvedTitleEn,
                         resolvedBackdrop,
                         startSeconds,
                         true
@@ -239,6 +248,7 @@ fun MovieDetailScreenVM(
                     video.name,
                     video.type.ifBlank { defaultTrailerSubtitle },
                     -1,
+                    "",
                     "",
                     "",
                     0f,

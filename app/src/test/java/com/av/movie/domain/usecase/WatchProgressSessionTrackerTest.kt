@@ -46,6 +46,7 @@ class WatchProgressSessionTrackerTest {
         assertEquals(101, saved.movieId)
         assertEquals("vid_101", saved.videoId)
         assertEquals("Gladiator II", saved.movieTitle)
+        assertEquals("Gladiator II EN", saved.movieTitleEn)
         assertEquals("/backdrop.jpg", saved.backdropPath)
         assertEquals(60f, saved.positionSeconds, 0.001f)
         assertEquals(240f, saved.durationSeconds, 0.001f)
@@ -151,6 +152,7 @@ class WatchProgressSessionTrackerTest {
         movieId = 101,
         videoId = "vid_101",
         movieTitle = "Gladiator II",
+        movieTitleEn = "Gladiator II EN",
         backdropPath = "/backdrop.jpg",
         trackProgress = trackProgress
     )

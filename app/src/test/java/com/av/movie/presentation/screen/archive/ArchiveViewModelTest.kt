@@ -1,6 +1,8 @@
 package com.av.movie.presentation.screen.archive
 
+import com.av.movie.domain.model.AppLanguage
 import com.av.movie.domain.model.WatchProgress
+import com.av.movie.domain.repository.LanguageRepository
 import com.av.movie.domain.repository.WatchProgressRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -8,6 +10,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -21,10 +25,12 @@ class ArchiveViewModelTest {
     @Test
     fun continueWatching_emitsEmptyThenUpdatesReordersAndDeletes() = runBlocking {
         val repository = FakeWatchProgressRepository()
+        val languageRepository = FakeLanguageRepository(AppLanguage.VIETNAMESE)
         val testScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         try {
             val viewModel = ArchiveViewModel(
                 watchProgressRepository = repository,
+                languageRepository = languageRepository,
                 coroutineScopeOverride = testScope
             )
 
@@ -34,20 +40,28 @@ class ArchiveViewModelTest {
             }
 
             assertTrue(viewModel.continueWatching.value.isEmpty())
+            assertEquals(AppLanguage.VIETNAMESE, viewModel.currentLanguage.value)
 
             // Save A (3000), B (2000), C (1000)
-            repository.saveProgress(progress(movieId = 1, title = "A", lastWatchedAtMillis = 3_000L))
-            repository.saveProgress(progress(movieId = 2, title = "B", lastWatchedAtMillis = 2_000L))
-            repository.saveProgress(progress(movieId = 3, title = "C", lastWatchedAtMillis = 1_000L))
+            repository.saveProgress(progress(movieId = 1, title = "Phim A", titleEn = "Movie A", lastWatchedAtMillis = 3_000L))
+            repository.saveProgress(progress(movieId = 2, title = "Phim B", titleEn = "Movie B", lastWatchedAtMillis = 2_000L))
+            repository.saveProgress(progress(movieId = 3, title = "Phim C", titleEn = "Movie C", lastWatchedAtMillis = 1_000L))
 
             val initialList = viewModel.continueWatching.first { it.size == 3 }
             assertEquals(listOf(1, 2, 3), initialList.map { it.movieId })
+            assertEquals("Phim A", initialList.first().titleFor(viewModel.currentLanguage.value))
+
+            // Switch language to English -> display title changes immediately
+            languageRepository.setLanguage(AppLanguage.ENGLISH)
+            assertEquals(AppLanguage.ENGLISH, viewModel.currentLanguage.value)
+            assertEquals("Movie A", initialList.first().titleFor(viewModel.currentLanguage.value))
 
             // Re-watch B -> moves to front (B -> A -> C)
             repository.saveProgress(
                 progress(
                     movieId = 2,
-                    title = "B",
+                    title = "Phim B",
+                    titleEn = "Movie B",
                     positionSeconds = 110f,
                     lastWatchedAtMillis = 4_000L
                 )
@@ -71,6 +85,7 @@ class ArchiveViewModelTest {
     private fun progress(
         movieId: Int,
         title: String,
+        titleEn: String,
         positionSeconds: Float = 45f,
         durationSeconds: Float = 180f,
         lastWatchedAtMillis: Long
@@ -78,11 +93,21 @@ class ArchiveViewModelTest {
         movieId = movieId,
         videoId = "vid_$movieId",
         movieTitle = title,
+        movieTitleEn = titleEn,
         backdropPath = "/backdrop_$movieId.jpg",
         positionSeconds = positionSeconds,
         durationSeconds = durationSeconds,
         lastWatchedAtMillis = lastWatchedAtMillis
     )
+
+    private class FakeLanguageRepository(initial: AppLanguage) : LanguageRepository {
+        private val _currentLanguage = MutableStateFlow(initial)
+        override val currentLanguage: StateFlow<AppLanguage> = _currentLanguage.asStateFlow()
+
+        override fun setLanguage(language: AppLanguage) {
+            _currentLanguage.value = language
+        }
+    }
 
     private class FakeWatchProgressRepository : WatchProgressRepository {
         private val items = MutableStateFlow<Map<Int, WatchProgress>>(emptyMap())

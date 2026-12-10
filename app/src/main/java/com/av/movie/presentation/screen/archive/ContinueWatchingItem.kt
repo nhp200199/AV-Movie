@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.av.avmovie.R
 import com.av.movie.core.utils.getFullBackdropPath
+import com.av.movie.domain.model.AppLanguage
 import com.av.movie.domain.model.WatchProgress
 import com.av.movie.presentation.components.rememberThumbnailImageRequest
 import com.av.movie.presentation.testing.TestTags
@@ -38,8 +39,11 @@ import com.av.movie.ui.theme.BrandGradient
 fun ContinueWatchingItem(
     item: WatchProgress,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    currentLanguage: AppLanguage = AppLanguage.DEFAULT
 ) {
+    val displayTitle = item.titleFor(currentLanguage)
+
     Column(
         modifier = modifier
             .testTag(TestTags.archiveContinueWatchingItem(item.movieId))
@@ -54,7 +58,7 @@ fun ContinueWatchingItem(
             placeholder = placeholderPainter,
             error = placeholderPainter,
             fallback = placeholderPainter,
-            contentDescription = item.movieTitle,
+            contentDescription = displayTitle,
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .fillMaxWidth()
@@ -83,7 +87,7 @@ fun ContinueWatchingItem(
         Spacer(modifier = Modifier.height(6.dp))
 
         Text(
-            text = item.movieTitle,
+            text = displayTitle,
             fontSize = 13.sp,
             lineHeight = 17.sp,
             fontWeight = FontWeight.SemiBold,

@@ -83,6 +83,7 @@ fun VideoPlayerScreenVM(
     subtitle: String = "",
     movieId: Int = -1,
     movieTitle: String = "",
+    movieTitleEn: String = "",
     backdropPath: String = "",
     startSeconds: Float = 0f,
     trackProgress: Boolean = false,
@@ -95,6 +96,7 @@ fun VideoPlayerScreenVM(
             movieId = movieId,
             videoId = videoId,
             movieTitle = movieTitle,
+            movieTitleEn = movieTitleEn,
             backdropPath = backdropPath,
             routeStartSeconds = startSeconds,
             trackProgress = trackProgress

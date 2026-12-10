@@ -50,6 +50,7 @@ data class VideoPlayer(
     val subtitle: String = "",
     val movieId: Int = -1,
     val movieTitle: String = "",
+    val movieTitleEn: String = "",
     val backdropPath: String = "",
     val startSeconds: Float = 0f,
     val trackProgress: Boolean = false

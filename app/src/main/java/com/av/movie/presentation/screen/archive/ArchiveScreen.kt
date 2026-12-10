@@ -32,6 +32,7 @@ import com.av.avmovie.R
 import com.av.movie.core.utils.getFullBackdropPath
 import com.av.movie.core.utils.getFullPosterPath
 import com.av.movie.dataTest.MODEL_POPULAR_MOVIES
+import com.av.movie.domain.model.AppLanguage
 import com.av.movie.domain.model.Movie
 import com.av.movie.domain.model.WatchProgress
 import com.av.movie.presentation.components.MovieItem
@@ -47,8 +48,10 @@ fun ArchiveScreenVM(
     viewModel: ArchiveViewModel = hiltViewModel()
 ) {
     val continueWatchingItems by viewModel.continueWatching.collectAsStateWithLifecycle()
+    val currentLanguage by viewModel.currentLanguage.collectAsStateWithLifecycle()
     ArchiveScreen(
         continueWatchingItems = continueWatchingItems,
+        currentLanguage = currentLanguage,
         onNavigateToContinueWatching = onNavigateToContinueWatching,
         modifier = modifier
     )
@@ -57,6 +60,7 @@ fun ArchiveScreenVM(
 @Composable
 fun ArchiveScreen(
     continueWatchingItems: List<WatchProgress> = emptyList(),
+    currentLanguage: AppLanguage = AppLanguage.DEFAULT,
     onNavigateToContinueWatching: (WatchProgress) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -68,6 +72,7 @@ fun ArchiveScreen(
     ) {
         MainContent(
             continueWatchingItems = continueWatchingItems,
+            currentLanguage = currentLanguage,
             onNavigateToContinueWatching = onNavigateToContinueWatching,
             modifier = Modifier.fillMaxSize()
         )
@@ -77,6 +82,7 @@ fun ArchiveScreen(
 @Composable
 fun MainContent(
     continueWatchingItems: List<WatchProgress>,
+    currentLanguage: AppLanguage = AppLanguage.DEFAULT,
     onNavigateToContinueWatching: (WatchProgress) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -88,6 +94,7 @@ fun MainContent(
         if (continueWatchingItems.isNotEmpty()) {
             ContinueWatchingSection(
                 items = continueWatchingItems,
+                currentLanguage = currentLanguage,
                 onItemClick = onNavigateToContinueWatching
             )
         }
@@ -95,7 +102,7 @@ fun MainContent(
             modifier = Modifier
                 .weight(99f)
                 .fillMaxWidth()
-                .padding(top = 12.dp, start = 8.dp, end = 8.dp)
+                .padding(top = 16.dp, start = 16.dp, end = 16.dp)
         )
     }
 }
@@ -104,7 +111,8 @@ fun MainContent(
 fun ContinueWatchingSection(
     items: List<WatchProgress>,
     onItemClick: (WatchProgress) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    currentLanguage: AppLanguage = AppLanguage.DEFAULT
 ) {
     val listState = rememberLazyListState()
     PrefetchLazyListImages(
@@ -117,7 +125,7 @@ fun ContinueWatchingSection(
         modifier = modifier
             .testTag(TestTags.ARCHIVE_CONTINUE_WATCHING_SECTION)
             .fillMaxWidth()
-            .padding(top = 12.dp)
+            .padding(top = 16.dp)
     ) {
         Text(
             text = stringResource(R.string.archive_continue_watching),
@@ -125,14 +133,14 @@ fun ContinueWatchingSection(
             color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier
                 .testTag(TestTags.ARCHIVE_CONTINUE_WATCHING_TITLE)
-                .padding(horizontal = 8.dp)
+                .padding(horizontal = 16.dp)
         )
 
         Spacer(modifier = Modifier.height(12.dp))
 
         LazyRow(
             state = listState,
-            contentPadding = PaddingValues(horizontal = 8.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier
                 .testTag(TestTags.ARCHIVE_CONTINUE_WATCHING_LIST)
@@ -146,6 +154,7 @@ fun ContinueWatchingSection(
                 val item = items[idx]
                 ContinueWatchingItem(
                     item = item,
+                    currentLanguage = currentLanguage,
                     onClick = { onItemClick(item) }
                 )
             }

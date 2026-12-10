@@ -7,6 +7,7 @@ data class WatchProgress(
     val movieId: Int,
     val videoId: String,
     val movieTitle: String,
+    val movieTitleEn: String = "",
     val backdropPath: String,
     val positionSeconds: Float,
     val durationSeconds: Float,
@@ -18,4 +19,9 @@ data class WatchProgress(
         } else {
             0f
         }
+
+    fun titleFor(language: AppLanguage): String = when (language) {
+        AppLanguage.ENGLISH -> movieTitleEn.ifBlank { movieTitle }
+        AppLanguage.VIETNAMESE -> movieTitle.ifBlank { movieTitleEn }
+    }
 }

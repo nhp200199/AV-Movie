@@ -27,11 +27,14 @@ sealed interface WatchProgressAction {
 class WatchProgressSessionTracker(
     private val movieId: Int,
     private val videoId: String,
-    private val movieTitle: String,
+    movieTitle: String,
+    movieTitleEn: String = "",
     private val backdropPath: String,
     initialPositionSeconds: Float = 0f,
     private val trackProgress: Boolean
 ) {
+    private var currentMovieTitle: String = movieTitle
+    private var currentMovieTitleEn: String = movieTitleEn
     private var currentSecond: Float = initialPositionSeconds.coerceAtLeast(0f)
     private var durationSeconds: Float = 0f
     private var hasObservedPlayback: Boolean = false
@@ -39,6 +42,18 @@ class WatchProgressSessionTracker(
     private var hasPersistedDelete: Boolean = false
     private var lastPersistedPosition: Float? = null
     private var lastPersistedDuration: Float? = null
+    private var lastPersistedTitle: String? = null
+    private var lastPersistedTitleEn: String? = null
+
+    @Synchronized
+    fun updateTitles(movieTitle: String? = null, movieTitleEn: String? = null) {
+        if (!movieTitle.isNullOrBlank()) {
+            currentMovieTitle = movieTitle
+        }
+        if (!movieTitleEn.isNullOrBlank()) {
+            currentMovieTitleEn = movieTitleEn
+        }
+    }
 
     @Synchronized
     fun onVideoDuration(duration: Float) {
@@ -96,18 +111,26 @@ class WatchProgressSessionTracker(
         }
 
         val clampedPosition = currentSecond.coerceIn(0f, durationSeconds)
-        if (lastPersistedPosition == clampedPosition && lastPersistedDuration == durationSeconds) {
+        if (
+            lastPersistedPosition == clampedPosition &&
+            lastPersistedDuration == durationSeconds &&
+            lastPersistedTitle == currentMovieTitle &&
+            lastPersistedTitleEn == currentMovieTitleEn
+        ) {
             return WatchProgressAction.None
         }
 
         lastPersistedPosition = clampedPosition
         lastPersistedDuration = durationSeconds
+        lastPersistedTitle = currentMovieTitle
+        lastPersistedTitleEn = currentMovieTitleEn
 
         return WatchProgressAction.Save(
             WatchProgress(
                 movieId = movieId,
                 videoId = videoId,
-                movieTitle = movieTitle,
+                movieTitle = currentMovieTitle,
+                movieTitleEn = currentMovieTitleEn,
                 backdropPath = backdropPath,
                 positionSeconds = clampedPosition,
                 durationSeconds = durationSeconds,

@@ -2,7 +2,11 @@ package com.av.movie.presentation.screen.videoPlayer
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.av.movie.data.model.ResultData
 import com.av.movie.di.ApplicationScope
+import com.av.movie.domain.model.AppLanguage
+import com.av.movie.domain.repository.LanguageRepository
+import com.av.movie.domain.repository.MovieRepository
 import com.av.movie.domain.repository.WatchProgressRepository
 import com.av.movie.domain.usecase.PlaybackState
 import com.av.movie.domain.usecase.WatchProgressAction
@@ -23,6 +27,8 @@ data class VideoPlayerUiState(
 @HiltViewModel
 class VideoPlayerViewModel internal constructor(
     private val watchProgressRepository: WatchProgressRepository,
+    private val movieRepository: MovieRepository,
+    private val languageRepository: LanguageRepository,
     @ApplicationScope private val applicationScope: CoroutineScope,
     private val coroutineScopeOverride: CoroutineScope? = null,
     private val clockMillis: () -> Long = { System.currentTimeMillis() }
@@ -31,9 +37,13 @@ class VideoPlayerViewModel internal constructor(
     @Inject
     constructor(
         watchProgressRepository: WatchProgressRepository,
+        movieRepository: MovieRepository,
+        languageRepository: LanguageRepository,
         @ApplicationScope applicationScope: CoroutineScope
     ) : this(
         watchProgressRepository = watchProgressRepository,
+        movieRepository = movieRepository,
+        languageRepository = languageRepository,
         applicationScope = applicationScope,
         coroutineScopeOverride = null
     )
@@ -51,6 +61,7 @@ class VideoPlayerViewModel internal constructor(
         movieId: Int,
         videoId: String,
         movieTitle: String,
+        movieTitleEn: String = "",
         backdropPath: String,
         routeStartSeconds: Float,
         trackProgress: Boolean
@@ -81,18 +92,46 @@ class VideoPlayerViewModel internal constructor(
                 routeStartSeconds.coerceAtLeast(0f)
             }
 
-            tracker = WatchProgressSessionTracker(
+            val currentLang = languageRepository.currentLanguage.value
+            val initialViTitle = if (currentLang == AppLanguage.VIETNAMESE) {
+                movieTitle.ifBlank { saved?.movieTitle.orEmpty() }
+            } else {
+                saved?.movieTitle.orEmpty()
+            }
+            val initialEnTitle = if (currentLang == AppLanguage.ENGLISH) {
+                movieTitleEn.ifBlank { movieTitle }.ifBlank { saved?.movieTitleEn.orEmpty() }
+            } else {
+                movieTitleEn.ifBlank { saved?.movieTitleEn.orEmpty() }
+            }
+
+            val sessionTracker = WatchProgressSessionTracker(
                 movieId = movieId,
                 videoId = videoId,
-                movieTitle = movieTitle,
+                movieTitle = initialViTitle,
+                movieTitleEn = initialEnTitle,
                 backdropPath = backdropPath,
                 initialPositionSeconds = resolvedStartSeconds,
                 trackProgress = true
             )
+            tracker = sessionTracker
             _uiState.value = VideoPlayerUiState(
                 isInitialPositionReady = true,
                 initialStartSeconds = resolvedStartSeconds
             )
+
+            // Resolve missing bilingual titles in the background without blocking playback start.
+            if (initialEnTitle.isBlank()) {
+                val fetchedEn = fetchLocalizedTitle(movieId, AppLanguage.ENGLISH.code)
+                if (!fetchedEn.isNullOrBlank()) {
+                    sessionTracker.updateTitles(movieTitleEn = fetchedEn)
+                }
+            }
+            if (initialViTitle.isBlank()) {
+                val fetchedVi = fetchLocalizedTitle(movieId, AppLanguage.VIETNAMESE.code)
+                if (!fetchedVi.isNullOrBlank()) {
+                    sessionTracker.updateTitles(movieTitle = fetchedVi)
+                }
+            }
         }
     }
 
@@ -116,7 +155,30 @@ class VideoPlayerViewModel internal constructor(
         when (val action = currentTracker.resolvePersistAction(clockMillis())) {
             is WatchProgressAction.Save -> {
                 applicationScope.launch {
-                    watchProgressRepository.saveProgress(action.progress)
+                    var progressToSave = action.progress
+                    if (progressToSave.movieTitleEn.isBlank()) {
+                        val fetchedEn = fetchLocalizedTitle(
+                            progressToSave.movieId,
+                            AppLanguage.ENGLISH.code
+                        )
+                        if (!fetchedEn.isNullOrBlank()) {
+                            progressToSave = progressToSave.copy(movieTitleEn = fetchedEn)
+                            currentTracker.updateTitles(movieTitleEn = fetchedEn)
+                        }
+                    }
+                    if (progressToSave.movieTitle.isBlank()) {
+                        val fetchedVi = fetchLocalizedTitle(
+                            progressToSave.movieId,
+                            AppLanguage.VIETNAMESE.code
+                        )
+                        val resolvedVi = fetchedVi?.takeIf { it.isNotBlank() }
+                            ?: progressToSave.movieTitleEn
+                        progressToSave = progressToSave.copy(movieTitle = resolvedVi)
+                        if (!fetchedVi.isNullOrBlank()) {
+                            currentTracker.updateTitles(movieTitle = fetchedVi)
+                        }
+                    }
+                    watchProgressRepository.saveProgress(progressToSave)
                 }
             }
 
@@ -133,6 +195,13 @@ class VideoPlayerViewModel internal constructor(
     override fun onCleared() {
         super.onCleared()
         persistProgress()
+    }
+
+    private suspend fun fetchLocalizedTitle(movieId: Int, languageCode: String): String? {
+        return when (val result = movieRepository.getMovieDetail(movieId, languageCode)) {
+            is ResultData.Success -> result.data.title.takeIf { it.isNotBlank() }
+            else -> null
+        }
     }
 
     private data class SessionKey(

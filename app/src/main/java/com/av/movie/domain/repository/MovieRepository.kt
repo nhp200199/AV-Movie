@@ -17,6 +17,8 @@ interface MovieRepository {
     suspend fun searchMovie(query: String): ResultData<List<Movie>, String>
     suspend fun getRecommendationsForMovie(id: Int): ResultData<List<Movie>, String>
     suspend fun getMovieDetail(id: Int): ResultData<MovieDetail, String>
+    suspend fun getMovieDetail(id: Int, languageCode: String): ResultData<MovieDetail, String> =
+        getMovieDetail(id)
     suspend fun getCastForMovie(id: Int): ResultData<List<Cast>, String>
     suspend fun getVideoForMovie(id: Int): ResultData<List<Video>, String>
     suspend fun getMovieGenres(): ResultData<List<Genre>, String>

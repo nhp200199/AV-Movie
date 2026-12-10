@@ -13,6 +13,8 @@ data class WatchProgressEntity(
     val videoId: String,
     @ColumnInfo(name = "movie_title")
     val movieTitle: String,
+    @ColumnInfo(name = "movie_title_en")
+    val movieTitleEn: String = "",
     @ColumnInfo(name = "backdrop_path")
     val backdropPath: String,
     @ColumnInfo(name = "position_seconds")

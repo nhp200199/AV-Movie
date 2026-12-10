@@ -91,6 +91,7 @@ fun AVMovieNavGraph() {
                             subtitle = "",
                             movieId = progress.movieId,
                             movieTitle = progress.movieTitle,
+                            movieTitleEn = progress.movieTitleEn,
                             backdropPath = progress.backdropPath,
                             startSeconds = progress.positionSeconds,
                             trackProgress = true
@@ -153,6 +154,7 @@ fun AVMovieNavGraph() {
                         subtitle,
                         movieId,
                         movieTitle,
+                        movieTitleEn,
                         backdropPath,
                         startSeconds,
                         trackProgress ->
@@ -163,6 +165,7 @@ fun AVMovieNavGraph() {
                             subtitle = subtitle,
                             movieId = movieId,
                             movieTitle = movieTitle,
+                            movieTitleEn = movieTitleEn,
                             backdropPath = backdropPath,
                             startSeconds = startSeconds,
                             trackProgress = trackProgress
@@ -180,6 +183,7 @@ fun AVMovieNavGraph() {
                 subtitle = route.subtitle,
                 movieId = route.movieId,
                 movieTitle = route.movieTitle,
+                movieTitleEn = route.movieTitleEn,
                 backdropPath = route.backdropPath,
                 startSeconds = route.startSeconds,
                 trackProgress = route.trackProgress,

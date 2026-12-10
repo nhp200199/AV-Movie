@@ -104,6 +104,7 @@ class WatchProgressRepositoryImpTest {
         assertEquals(1, items.size)
         val saved = repository.getProgressByMovieId(550)
         assertEquals("new_vid", saved?.videoId)
+        assertEquals("Movie 550 EN", saved?.movieTitleEn)
         assertEquals(90f, saved?.positionSeconds ?: 0f, 0.001f)
         assertEquals(300f, saved?.durationSeconds ?: 0f, 0.001f)
     }
@@ -136,6 +137,7 @@ class WatchProgressRepositoryImpTest {
         movieId = movieId,
         videoId = videoId,
         movieTitle = title,
+        movieTitleEn = "$title EN",
         backdropPath = "/backdrop_$movieId.jpg",
         positionSeconds = positionSeconds,
         durationSeconds = durationSeconds,

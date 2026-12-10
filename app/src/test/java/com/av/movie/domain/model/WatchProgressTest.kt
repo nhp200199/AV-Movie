@@ -35,6 +35,24 @@ class WatchProgressTest {
         assertEquals(0.5f, halfway.progressFraction, 0.0001f)
     }
 
+    @Test
+    fun titleFor_returnsEnglishOrVietnameseTitleWithFallback() {
+        val bilingual = createProgress(positionSeconds = 30f, durationSeconds = 120f).copy(
+            movieTitle = "Sàn Đấu Sinh Tử",
+            movieTitleEn = "Fight Club"
+        )
+        assertEquals("Fight Club", bilingual.titleFor(AppLanguage.ENGLISH))
+        assertEquals("Sàn Đấu Sinh Tử", bilingual.titleFor(AppLanguage.VIETNAMESE))
+
+        val viOnly = bilingual.copy(movieTitleEn = "")
+        assertEquals("Sàn Đấu Sinh Tử", viOnly.titleFor(AppLanguage.ENGLISH))
+        assertEquals("Sàn Đấu Sinh Tử", viOnly.titleFor(AppLanguage.VIETNAMESE))
+
+        val enOnly = bilingual.copy(movieTitle = "")
+        assertEquals("Fight Club", enOnly.titleFor(AppLanguage.ENGLISH))
+        assertEquals("Fight Club", enOnly.titleFor(AppLanguage.VIETNAMESE))
+    }
+
     private fun createProgress(
         positionSeconds: Float,
         durationSeconds: Float
