@@ -23,6 +23,9 @@
     <string name="setting_title">Cài đặt</string>
     <string name="setting_language_label">Ngôn ngữ</string>
     <string name="setting_language_description">Ngôn ngữ hiển thị</string>
+    <string name="setting_language_picker_title">Chọn ngôn ngữ</string>
+    <string name="setting_feedback_label">Góp ý</string>
+    <string name="setting_app_version_label">Phiên bản ứng dụng</string>
     <string name="language_vietnamese">Tiếng Việt</string>
     <string name="language_english">English</string>
 

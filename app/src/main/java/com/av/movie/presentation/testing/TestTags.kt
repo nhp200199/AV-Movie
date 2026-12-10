@@ -62,8 +62,14 @@ object TestTags {
 
     // Setting Screen
     const val SETTING_SCREEN = "setting_screen"
-    const val SETTING_LANGUAGE_SPINNER = "setting_language_spinner"
+    const val SETTING_TITLE = "setting_title"
+    const val SETTING_SECTION_LANGUAGE = "setting_section_language"
+    const val SETTING_LANGUAGE_ITEM = "setting_language_item"
+    const val SETTING_LANGUAGE_SHEET = "setting_language_sheet"
     fun settingLanguageOption(code: String) = "setting_language_option_${normalize(code)}"
+    const val SETTING_SECTION_GENERAL = "setting_section_general"
+    const val SETTING_FEEDBACK_ITEM = "setting_feedback_item"
+    const val SETTING_APP_VERSION_ITEM = "setting_app_version_item"
 
     // Explore Screen
     const val EXPLORE_SCREEN = "explore_screen"
