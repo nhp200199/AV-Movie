@@ -57,6 +57,7 @@ import com.av.avmovie.R
 import com.av.movie.domain.model.AppLanguage
 import com.av.movie.presentation.testing.TestTags
 import com.av.movie.ui.theme.AVMovieTheme
+import com.av.movie.ui.theme.BrandGradient
 import com.av.movie.ui.theme.BrandPrimary
 import com.av.movie.ui.theme.UrbanistFontFamily
 
@@ -179,7 +180,7 @@ private fun SettingsSectionCard(
     Surface(
         shape = shape,
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        border = BorderStroke(1.dp, BrandGradient),
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
