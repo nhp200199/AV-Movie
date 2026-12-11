@@ -9,6 +9,7 @@ import com.av.movie.data.repository.MovieRepositoryImp
 import com.av.movie.data.repository.ReviewRepositoryImp
 import com.av.movie.data.repository.SavedMovieRepositoryImp
 import com.av.movie.data.repository.SearchHistoryRepositoryImp
+import com.av.movie.data.repository.ThemeRepositoryImp
 import com.av.movie.data.repository.WatchProgressRepositoryImp
 import com.av.movie.domain.repository.ActorRepository
 import com.av.movie.domain.repository.LanguageRepository
@@ -16,6 +17,7 @@ import com.av.movie.domain.repository.MovieRepository
 import com.av.movie.domain.repository.ReviewRepository
 import com.av.movie.domain.repository.SavedMovieRepository
 import com.av.movie.domain.repository.SearchHistoryRepository
+import com.av.movie.domain.repository.ThemeRepository
 import com.av.movie.domain.repository.WatchProgressRepository
 import dagger.Binds
 import dagger.Module
@@ -58,6 +60,12 @@ abstract class RepositoryModule {
     abstract fun bindLanguageRepository(
         repository: LanguageRepositoryImp
     ): LanguageRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindThemeRepository(
+        repository: ThemeRepositoryImp
+    ): ThemeRepository
 
     @Binds
     @Singleton
