@@ -7,25 +7,32 @@ import javax.inject.Inject
 
 class MovieDetailDTO2Movie @Inject constructor() : Mapper<MovieDetailDTO, MovieDetail> {
     override fun map(input: MovieDetailDTO): MovieDetail {
-        val country = input.productionCountries.firstOrNull { it.name.isNotBlank() }?.name
-            ?: input.originCountry.firstOrNull { it.isNotBlank() }
-            ?: input.originalLanguage
+        val originalLanguage = input.originalLanguage.orEmpty()
+        val country = input.productionCountries
+            .orEmpty()
+            .firstOrNull { !it.name.isNullOrBlank() }
+            ?.name
+            ?.trim()
+            ?: input.originCountry.orEmpty().firstOrNull { it.isNotBlank() }
+            ?: originalLanguage
 
         return MovieDetail(
-            adult = input.adult,
-            genres = input.genres.map { Genre(id = it.id, name = it.name) },
+            adult = input.adult ?: false,
+            genres = input.genres.orEmpty().map {
+                Genre(id = it.id, name = normalizeGenreName(it.name))
+            },
             id = input.id,
-            originalTitle = input.originalTitle,
-            overview = input.overview ?: "",
-            popularity = input.popularity,
-            releaseDate = input.releaseDate ?: "",
-            title = input.title,
-            video = input.video,
-            voteAverage = input.voteAverage,
-            voteCount = input.voteCount,
-            backdropPath = input.backdropPath ?: "",
-            originalLanguage = input.originalLanguage,
-            posterPath = input.posterPath ?: "",
+            originalTitle = input.originalTitle.orEmpty(),
+            overview = input.overview.orEmpty(),
+            popularity = input.popularity ?: 0.0,
+            releaseDate = input.releaseDate.orEmpty(),
+            title = input.title.orEmpty(),
+            video = input.video ?: false,
+            voteAverage = input.voteAverage ?: 0.0,
+            voteCount = input.voteCount ?: 0,
+            backdropPath = input.backdropPath.orEmpty(),
+            originalLanguage = originalLanguage,
+            posterPath = input.posterPath.orEmpty(),
             duration = input.runtime ?: 0,
             isFavorite = false,
             country = country

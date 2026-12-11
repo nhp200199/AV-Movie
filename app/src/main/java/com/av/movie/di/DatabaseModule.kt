@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import com.av.movie.core.database.AVMovieDatabase
 import com.av.movie.data.local.dao.SavedMovieDao
+import com.av.movie.data.local.dao.SearchedMovieDao
 import com.av.movie.data.local.dao.WatchProgressDao
 import dagger.Module
 import dagger.Provides
@@ -33,7 +34,7 @@ object DatabaseModule {
         AVMovieDatabase::class.java,
         AVMovieDatabase.DATABASE_NAME
     )
-        .addMigrations(AVMovieDatabase.MIGRATION_1_2)
+        .addMigrations(AVMovieDatabase.MIGRATION_1_2, AVMovieDatabase.MIGRATION_2_3)
         .build()
 
     @Provides
@@ -47,6 +48,12 @@ object DatabaseModule {
     fun provideSavedMovieDao(
         database: AVMovieDatabase
     ): SavedMovieDao = database.savedMovieDao()
+
+    @Provides
+    @Singleton
+    fun provideSearchedMovieDao(
+        database: AVMovieDatabase
+    ): SearchedMovieDao = database.searchedMovieDao()
 
     @Provides
     @Singleton
