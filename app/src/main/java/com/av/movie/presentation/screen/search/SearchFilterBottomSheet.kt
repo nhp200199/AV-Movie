@@ -45,8 +45,7 @@ import com.av.movie.domain.model.LanguageOption
 import com.av.movie.domain.model.SearchMovieFilter
 import com.av.movie.domain.model.SearchSortOption
 import com.av.movie.ui.theme.AVMovieTheme
-import com.av.movie.ui.theme.BrandGradient
-import com.av.movie.ui.theme.BrandPrimary
+import com.av.movie.ui.theme.LocalAVMovieColors
 import com.av.movie.ui.theme.White
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -264,7 +263,7 @@ internal fun SearchFilterSheetContent(
                     .weight(1f)
                     .height(48.dp)
                     .clip(RoundedCornerShape(50))
-                    .background(BrandGradient)
+                    .background(LocalAVMovieColors.current.accentGradient)
                     .clickable { onApply(draftFilter) }
             ) {
                 Text(
@@ -307,15 +306,17 @@ private fun FilterOptionChip(
     onClick: () -> Unit
 ) {
     val shape = RoundedCornerShape(50)
+    val accentColor = MaterialTheme.colorScheme.primary
+    val accentGradient = LocalAVMovieColors.current.accentGradient
     val baseModifier = Modifier
         .clip(shape)
         .then(
             if (selected) {
-                Modifier.background(brush = BrandGradient, shape = shape)
+                Modifier.background(brush = accentGradient, shape = shape)
             } else {
                 Modifier
                     .background(color = Color.Transparent, shape = shape)
-                    .border(width = 1.5.dp, color = BrandPrimary, shape = shape)
+                    .border(width = 1.5.dp, color = accentColor, shape = shape)
             }
         )
         .clickable(onClick = onClick)
@@ -326,7 +327,7 @@ private fun FilterOptionChip(
             text = label,
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
-            color = if (selected) White else BrandPrimary
+            color = if (selected) White else accentColor
         )
     }
 }

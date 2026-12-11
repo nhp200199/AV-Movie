@@ -45,7 +45,6 @@ import com.av.movie.core.utils.getYouTubeThumbnailUrl
 import com.av.movie.domain.model.ReviewSource
 import com.av.movie.presentation.testing.TestTags
 import com.av.movie.ui.theme.AVMovieTheme
-import com.av.movie.ui.theme.BrandPrimary
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -130,6 +129,7 @@ private fun ReviewSourcePickerItem(
     modifier: Modifier = Modifier
 ) {
     val shape = RoundedCornerShape(12.dp)
+    val accentColor = MaterialTheme.colorScheme.primary
     val videoId = source.videoId.ifBlank { extractYouTubeVideoId(source.youtubeUrl).orEmpty() }
     val thumbnailUrl = source.thumbnailUrl.ifBlank { getYouTubeThumbnailUrl(videoId) }
 
@@ -142,14 +142,14 @@ private fun ReviewSourcePickerItem(
             .clip(shape)
             .background(
                 color = if (isSelected) {
-                    BrandPrimary.copy(alpha = 0.12f)
+                    accentColor.copy(alpha = 0.12f)
                 } else {
                     MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
                 }
             )
             .border(
                 width = if (isSelected) 1.5.dp else 1.dp,
-                color = if (isSelected) BrandPrimary else MaterialTheme.colorScheme.outline,
+                color = if (isSelected) accentColor else MaterialTheme.colorScheme.outline,
                 shape = shape
             )
             .clickable(onClick = onClick)
@@ -192,7 +192,7 @@ private fun ReviewSourcePickerItem(
             Icon(
                 imageVector = Icons.Filled.CheckCircle,
                 contentDescription = stringResource(R.string.review_source_selected_cd),
-                tint = BrandPrimary,
+                tint = accentColor,
                 modifier = Modifier.size(22.dp)
             )
         }

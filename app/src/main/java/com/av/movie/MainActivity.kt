@@ -8,6 +8,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,6 +22,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.av.movie.core.localization.AppLocaleManager
 import com.av.movie.core.localization.ProvideAppLocale
 import com.av.movie.domain.repository.LanguageRepository
+import com.av.movie.domain.repository.ThemeRepository
 import com.av.movie.presentation.navigation.AVMovieNavGraph
 import com.av.movie.ui.theme.AVMovieTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -31,6 +33,9 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var languageRepository: LanguageRepository
+
+    @Inject
+    lateinit var themeRepository: ThemeRepository
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(AppLocaleManager.applyLocaleToBaseContext(newBase))
@@ -45,8 +50,10 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             val currentLanguage by languageRepository.currentLanguage.collectAsStateWithLifecycle()
+            val currentThemeMode by themeRepository.currentThemeMode.collectAsStateWithLifecycle()
+            val isDarkTheme = currentThemeMode.resolveIsDarkTheme(isSystemInDarkTheme())
             ProvideAppLocale(language = currentLanguage) {
-                AVMovieTheme {
+                AVMovieTheme(darkTheme = isDarkTheme) {
                     Box(
                         modifier = Modifier.semantics {
                             testTagsAsResourceId = true

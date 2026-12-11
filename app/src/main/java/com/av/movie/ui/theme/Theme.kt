@@ -8,8 +8,40 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+
+@Immutable
+data class AVMovieExtendedColors(
+    val isDark: Boolean,
+    val accentGradient: Brush,
+    val accentVerticalGradient: Brush,
+    val accentSoftTint: Color,
+    val textMuted: Color
+)
+
+private val DarkExtendedColors = AVMovieExtendedColors(
+    isDark = true,
+    accentGradient = BrandGradient,
+    accentVerticalGradient = Brush.verticalGradient(listOf(Cyan90, Blue90)),
+    accentSoftTint = LightGrey30,
+    textMuted = DarkTextMuted
+)
+
+private val LightExtendedColors = AVMovieExtendedColors(
+    isDark = false,
+    accentGradient = SolidColor(LightBrandPrimary),
+    accentVerticalGradient = SolidColor(LightBrandPrimary),
+    accentSoftTint = LightBrandTint,
+    textMuted = LightTextMuted
+)
+
+val LocalAVMovieColors = staticCompositionLocalOf { LightExtendedColors }
 
 private val DarkColorScheme = darkColorScheme(
     primary = BrandPrimary,
@@ -27,9 +59,11 @@ private val DarkColorScheme = darkColorScheme(
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = BrandPrimary,
-    secondary = BrandSecondary,
-    tertiary = Blue90,
+    primary = LightBrandPrimary,
+    secondary = LightBrandSecondary,
+    tertiary = LightBrandPrimary,
+    primaryContainer = LightBrandTint,
+    onPrimaryContainer = LightBrandPrimary,
     background = LightBackground,
     surface = LightSurface,
     surfaceVariant = LightSurfaceSecondary,
@@ -56,10 +90,13 @@ fun AVMovieTheme(
         darkTheme -> DarkColorScheme
         else -> LightColorScheme
     }
+    val extendedColors = if (darkTheme) DarkExtendedColors else LightExtendedColors
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        content = content
-    )
+    CompositionLocalProvider(LocalAVMovieColors provides extendedColors) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = Typography,
+            content = content
+        )
+    }
 }

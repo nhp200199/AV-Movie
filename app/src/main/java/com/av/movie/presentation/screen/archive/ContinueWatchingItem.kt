@@ -33,7 +33,7 @@ import com.av.movie.domain.model.WatchProgress
 import com.av.movie.presentation.components.rememberThumbnailImageRequest
 import com.av.movie.presentation.testing.TestTags
 import com.av.movie.ui.theme.AVMovieTheme
-import com.av.movie.ui.theme.BrandGradient
+import com.av.movie.ui.theme.LocalAVMovieColors
 
 @Composable
 fun ContinueWatchingItem(
@@ -80,7 +80,7 @@ fun ContinueWatchingItem(
                     .testTag(TestTags.archiveContinueWatchingProgress(item.movieId))
                     .fillMaxHeight()
                     .fillMaxWidth(item.progressFraction)
-                    .background(brush = BrandGradient)
+                    .background(brush = LocalAVMovieColors.current.accentGradient)
             )
         }
 

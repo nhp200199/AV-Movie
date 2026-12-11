@@ -35,9 +35,7 @@ import androidx.compose.ui.unit.sp
 import com.av.avmovie.R
 import com.av.movie.presentation.testing.TestTags
 import com.av.movie.ui.theme.AVMovieTheme
-import com.av.movie.ui.theme.Blue90
-import com.av.movie.ui.theme.BrandGradient
-import com.av.movie.ui.theme.BrandPrimary
+import com.av.movie.ui.theme.LocalAVMovieColors
 import com.av.movie.ui.theme.White
 
 @Composable
@@ -51,6 +49,8 @@ fun MovieAction(
 ) {
     val contentColor = MaterialTheme.colorScheme.onBackground
     val outlineColor = MaterialTheme.colorScheme.outline
+    val accentColor = MaterialTheme.colorScheme.primary
+    val accentGradient = LocalAVMovieColors.current.accentGradient
 
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -67,7 +67,7 @@ fun MovieAction(
                 .height(44.dp)
                 .alpha(if (isPlayEnabled) 1f else 0.45f)
                 .clip(CircleShape)
-                .background(brush = BrandGradient)
+                .background(brush = accentGradient)
                 .clickable(enabled = isPlayEnabled, onClick = onPlayClick)
                 .padding(horizontal = 20.dp)
         ) {
@@ -80,7 +80,7 @@ fun MovieAction(
                 Icon(
                     imageVector = Icons.Filled.PlayArrow,
                     contentDescription = null,
-                    tint = Blue90,
+                    tint = accentColor,
                     modifier = Modifier.size(14.dp)
                 )
             }
@@ -104,11 +104,11 @@ fun MovieAction(
                 .height(44.dp)
                 .clip(CircleShape)
                 .background(
-                    color = if (isSaved) BrandPrimary.copy(alpha = 0.14f) else Color.Transparent
+                    color = if (isSaved) accentColor.copy(alpha = 0.14f) else Color.Transparent
                 )
                 .border(
                     width = 1.5.dp,
-                    color = if (isSaved) BrandPrimary else outlineColor,
+                    color = if (isSaved) accentColor else outlineColor,
                     shape = CircleShape
                 )
                 .clickable(onClick = onSaveClick)
@@ -122,7 +122,7 @@ fun MovieAction(
                     id = if (isSaved) R.drawable.ic_bookmark_filled else R.drawable.ic_bookmark_outline
                 ),
                 contentDescription = saveLabel,
-                tint = if (isSaved) BrandPrimary else contentColor,
+                tint = if (isSaved) accentColor else contentColor,
                 modifier = Modifier.size(18.dp)
             )
             Spacer(modifier = Modifier.width(6.dp))
@@ -130,7 +130,7 @@ fun MovieAction(
                 text = saveLabel,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = if (isSaved) BrandPrimary else contentColor
+                color = if (isSaved) accentColor else contentColor
             )
         }
     }

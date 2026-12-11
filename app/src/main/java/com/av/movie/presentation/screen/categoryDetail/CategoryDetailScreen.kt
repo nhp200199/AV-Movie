@@ -1,7 +1,6 @@
 package com.av.movie.presentation.screen.categoryDetail
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -58,7 +57,7 @@ import com.av.movie.presentation.components.MovieItem
 import com.av.movie.presentation.components.PrefetchLazyGridImages
 import com.av.movie.presentation.testing.TestTags
 import com.av.movie.ui.theme.AVMovieTheme
-import com.av.movie.ui.theme.BrandPrimary
+import com.av.movie.ui.theme.LocalAVMovieColors
 import com.av.movie.ui.theme.White
 import com.google.accompanist.systemuicontroller.rememberSystemUiController
 import kotlinx.coroutines.flow.flowOf
@@ -71,7 +70,7 @@ fun CategoryDetailScreenVM(
     viewmodel: CategoryDetailViewModel = hiltViewModel()
 ) {
     val flowState = viewmodel.flow.collectAsLazyPagingItems()
-    val isDarkTheme = isSystemInDarkTheme()
+    val isDarkTheme = LocalAVMovieColors.current.isDark
     val backgroundColor = MaterialTheme.colorScheme.background
     val systemUiController = rememberSystemUiController()
 
@@ -163,7 +162,7 @@ fun PaginatedCategoryWrapper(
         when (pagingState.loadState.refresh) {
             is LoadState.Loading -> {
                 CircularProgressIndicator(
-                    color = BrandPrimary,
+                    color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.align(Alignment.Center)
                 )
             }
@@ -218,7 +217,7 @@ fun InitialLoadErrorContainer(
         Button(
             onClick = onRetry,
             colors = ButtonDefaults.buttonColors(
-                containerColor = BrandPrimary,
+                containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = White
             ),
             modifier = Modifier.testTag(TestTags.CATEGORY_DETAIL_RETRY_BUTTON)
@@ -296,7 +295,7 @@ fun PaginatedCategory(
             is LoadState.Loading -> {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     CircularProgressIndicator(
-                        color = BrandPrimary,
+                        color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(16.dp)
@@ -325,7 +324,7 @@ fun PaginatedCategory(
                         ) {
                             Text(
                                 text = stringResource(R.string.common_retry),
-                                color = BrandPrimary,
+                                color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.SemiBold
                             )
                         }

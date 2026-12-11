@@ -39,8 +39,8 @@ import com.av.avmovie.R
 import com.av.movie.core.utils.conditional
 import com.av.movie.dataTest.MODEL_GENRE_ACTION
 import com.av.movie.domain.model.Genre
-import com.av.movie.ui.theme.Blue90
 import com.av.movie.ui.theme.DarkSurface
+import androidx.compose.material3.MaterialTheme
 import kotlin.math.abs
 
 private val genreDrawableById = mapOf(
@@ -123,6 +123,7 @@ fun GenreItem(
     val backgroundRes = remember(genre.id, genre.name) { genre.backgroundDrawableRes() }
     val fallbackColor = remember(genre.id, genre.name) { genre.fallbackBackgroundColor() }
     val cardShape = RoundedCornerShape(8.dp)
+    val accentColor = MaterialTheme.colorScheme.primary
 
     Box(
         modifier = modifier
@@ -131,7 +132,7 @@ fun GenreItem(
             .background(DarkSurface)
             .conditional(
                 condition = isSelected,
-                ifTrue = { border(width = 1.5.dp, color = Blue90, shape = cardShape) }
+                ifTrue = { border(width = 1.5.dp, color = accentColor, shape = cardShape) }
             )
             .conditional(
                 condition = onGenreSelected != null,
@@ -197,7 +198,7 @@ fun GenreItem(
             Icon(
                 imageVector = Icons.Filled.CheckCircle,
                 contentDescription = stringResource(R.string.common_checked),
-                tint = Blue90,
+                tint = accentColor,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(top = 4.dp, end = 4.dp)

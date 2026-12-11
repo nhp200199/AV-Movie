@@ -34,8 +34,7 @@ import com.av.avmovie.R
 import com.av.movie.domain.model.ReviewSource
 import com.av.movie.presentation.testing.TestTags
 import com.av.movie.ui.theme.AVMovieTheme
-import com.av.movie.ui.theme.BrandGradient
-import com.av.movie.ui.theme.BrandPrimary
+import com.av.movie.ui.theme.LocalAVMovieColors
 
 @Composable
 fun ReviewSourceSection(
@@ -69,7 +68,7 @@ fun ReviewSourceSection(
                 .background(MaterialTheme.colorScheme.surface)
                 .border(
                     width = 1.dp,
-                    brush = BrandGradient,
+                    brush = LocalAVMovieColors.current.accentGradient,
                     shape = shape
                 )
                 .padding(horizontal = 14.dp, vertical = 12.dp)
@@ -77,7 +76,7 @@ fun ReviewSourceSection(
             when {
                 state.isLoading && selectedSource == null -> {
                     CircularProgressIndicator(
-                        color = BrandPrimary,
+                        color = MaterialTheme.colorScheme.primary,
                         strokeWidth = 2.dp,
                         modifier = Modifier.size(18.dp)
                     )
@@ -119,12 +118,12 @@ fun ReviewSourceSection(
                             .testTag(TestTags.MOVIE_DETAIL_CHANGE_REVIEW_SOURCE_BUTTON)
                             .size(36.dp)
                             .clip(CircleShape)
-                            .background(BrandPrimary.copy(alpha = 0.12f))
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.List,
                             contentDescription = stringResource(R.string.review_source_switch_cd),
-                            tint = BrandPrimary,
+                            tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(20.dp)
                         )
                     }

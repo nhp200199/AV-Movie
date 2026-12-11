@@ -18,7 +18,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.av.avmovie.R
-import com.av.movie.ui.theme.BrandGradient
+import com.av.movie.ui.theme.LocalAVMovieColors
 import com.av.movie.ui.theme.White
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -69,7 +69,7 @@ fun RatingBadge(
         fontWeight = FontWeight.SemiBold,
         modifier = modifier
             .background(
-                brush = BrandGradient,
+                brush = LocalAVMovieColors.current.accentGradient,
                 shape = RoundedCornerShape(6.dp)
             )
             .padding(horizontal = 8.dp, vertical = 4.dp)

@@ -11,7 +11,6 @@ import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -86,8 +85,8 @@ import com.av.movie.presentation.components.PrefetchLazyListImages
 import com.av.movie.presentation.components.rememberThumbnailImageRequest
 import com.av.movie.presentation.testing.TestTags
 import com.av.movie.ui.theme.AVMovieTheme
-import com.av.movie.ui.theme.BrandGradient
 import com.av.movie.ui.theme.Grey10
+import com.av.movie.ui.theme.LocalAVMovieColors
 import com.av.movie.ui.theme.White
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
@@ -432,7 +431,7 @@ fun PopularMovie(
     modifier: Modifier = Modifier,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
 ) {
-    val isDarkTheme = isSystemInDarkTheme()
+    val isDarkTheme = LocalAVMovieColors.current.isDark
     val bottomScrimColor = if (isDarkTheme) {
         MaterialTheme.colorScheme.background
     } else {
@@ -537,7 +536,7 @@ fun MovieCategorySection(
             Text(
                 text = stringResource(R.string.home_see_all),
                 style = TextStyle(
-                    brush = BrandGradient,
+                    brush = LocalAVMovieColors.current.accentGradient,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold
                 ),
