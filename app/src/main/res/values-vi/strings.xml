@@ -16,7 +16,7 @@
     <!-- Bottom Navigation -->
     <string name="nav_home">Trang chủ</string>
     <string name="nav_explore">Khám phá</string>
-    <string name="nav_favourites">Yêu thích</string>
+    <string name="nav_saved">Đã lưu</string>
     <string name="nav_setting">Cài đặt</string>
 
     <!-- Setting Screen -->
@@ -35,10 +35,6 @@
     <string name="home_category_top_rated_title">Đánh giá cao</string>
     <string name="home_section_categories">Thể loại</string>
     <string name="home_see_all">Xem tất cả</string>
-    <string name="home_hero_play">Xem ngay</string>
-    <string name="home_hero_my_list">Danh sách</string>
-    <string name="home_hero_add_to_my_list">Thêm vào danh sách</string>
-    <string name="home_hero_added_to_my_list">Đã thêm vào danh sách</string>
 
     <!-- Category Detail Screen -->
     <string name="category_detail_error_title">Đã xảy ra lỗi</string>
@@ -135,9 +131,12 @@
     <!-- Archive & Download -->
     <string name="archive_continue_watching">Xem tiếp</string>
     <string name="archive_downloads">Tải xuống</string>
-    <string name="archive_favorite_movies">Phim yêu thích</string>
-    <string name="archive_history">Lịch sử xem</string>
-    <string name="archive_history_subtitle">10 phim bạn xem gần nhất sẽ hiển thị tại đây</string>
+    <string name="archive_saved_title">Đã lưu</string>
+    <string name="archive_saved_empty_title">Chưa có phim đã lưu</string>
+    <string name="archive_saved_empty_subtitle">Bấm Lưu ở trang chi tiết phim để xem lại tại đây</string>
+    <string name="archive_unsave_title">Bỏ lưu phim</string>
+    <string name="archive_unsave_message">Bạn có chắc muốn bỏ lưu phim này không?</string>
+    <string name="archive_unsave_confirm">Bỏ lưu</string>
     <string name="download_title">Tải xuống</string>
     <string name="download_cancel_cd">Hủy tải xuống</string>
     <string name="download_delete_confirm">Bạn có chắc muốn xóa bản tải xuống này không?</string>

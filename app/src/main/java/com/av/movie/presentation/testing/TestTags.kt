@@ -8,8 +8,6 @@ object TestTags {
     // Home Screen
     const val HOME_SCREEN = "home_screen"
     const val HOME_CAROUSEL = "home_carousel"
-    const val HOME_HERO_PLAY_BUTTON = "home_hero_play_button"
-    const val HOME_HERO_MY_LIST_BUTTON = "home_hero_my_list_button"
     const val HOME_CATEGORIES_GRID = "home_categories_grid"
     fun homeCategoryItem(genreId: Int) = "home_category_item_$genreId"
     fun homeSection(categoryKey: String) = "home_section_${normalize(categoryKey)}"
@@ -79,7 +77,7 @@ object TestTags {
     const val EXPLORE_SEARCHED_MOVIES_LIST = "explore_searched_movies_list"
     fun exploreSearchedMovieItem(movieId: Int) = "explore_searched_movie_item_$movieId"
 
-    // Archive (Favourite) Screen
+    // Archive (Saved) Screen
     const val ARCHIVE_SCREEN = "archive_screen"
     const val ARCHIVE_CONTINUE_WATCHING_SECTION = "archive_continue_watching_section"
     const val ARCHIVE_CONTINUE_WATCHING_TITLE = "archive_continue_watching_title"
@@ -87,6 +85,12 @@ object TestTags {
     fun archiveContinueWatchingItem(movieId: Int) = "archive_continue_watching_item_$movieId"
     fun archiveContinueWatchingProgress(movieId: Int) =
         "archive_continue_watching_progress_$movieId"
+    const val ARCHIVE_SAVED_TITLE = "archive_saved_title"
+    const val ARCHIVE_SAVED_GRID = "archive_saved_grid"
+    const val ARCHIVE_SAVED_EMPTY_STATE = "archive_saved_empty_state"
+    const val ARCHIVE_UNSAVE_SHEET = "archive_unsave_sheet"
+    const val ARCHIVE_UNSAVE_CONFIRM_BUTTON = "archive_unsave_confirm_button"
+    const val ARCHIVE_UNSAVE_CANCEL_BUTTON = "archive_unsave_cancel_button"
 
     private fun normalize(value: String): String =
         value.lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_')

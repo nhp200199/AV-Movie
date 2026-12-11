@@ -1,6 +1,8 @@
 package com.av.movie.presentation.components
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -32,18 +34,28 @@ import com.av.movie.dataTest.GLADIATOR_II
 import com.av.movie.domain.model.Movie
 import com.av.movie.presentation.testing.TestTags
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MovieItem(
     movie: Movie,
     modifier: Modifier = Modifier,
     isBackdrop: Boolean = false,
     titleColor: Color = Color.White,
-    onNavigateToMovieDetail: (Movie) -> Unit = {}
+    onNavigateToMovieDetail: (Movie) -> Unit = {},
+    onLongClick: ((Movie) -> Unit)? = null
 ) {
+    val clickModifier = if (onLongClick != null) {
+        Modifier.combinedClickable(
+            onClick = { onNavigateToMovieDetail(movie) },
+            onLongClick = { onLongClick(movie) }
+        )
+    } else {
+        Modifier.clickable { onNavigateToMovieDetail(movie) }
+    }
     Column(
         modifier = modifier
             .testTag(TestTags.movieItem(movie.id))
-            .clickable { onNavigateToMovieDetail(movie) },
+            .then(clickModifier),
     ) {
         val placeholderRes = if (isBackdrop) {
             R.drawable.placeholder_movie_backdrop
