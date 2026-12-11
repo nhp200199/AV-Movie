@@ -1,6 +1,7 @@
 package com.av.movie.presentation.screen.main
 
 import android.util.Log
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -13,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.BottomNavigation
 import androidx.compose.material.BottomNavigationItem
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.Lifecycle
@@ -70,18 +71,23 @@ import com.av.movie.ui.theme.Cyan90
 import com.av.movie.core.utils.sharedViewModel
 import com.google.accompanist.systemuicontroller.rememberSystemUiController
 
+sealed interface TopLevelIcon {
+    data class Vector(val imageVector: ImageVector) : TopLevelIcon
+    data class Drawable(@DrawableRes val resId: Int) : TopLevelIcon
+}
+
 data class TopLevelRoute<T: Any>(
     val tagKey: String,
     @StringRes val labelRes: Int,
     val route: T,
-    val icon: ImageVector
+    val icon: TopLevelIcon
 )
 
 val topLevelScreens = listOf(
-    TopLevelRoute("Home", R.string.nav_home, NestedHome, Icons.Filled.Home),
-    TopLevelRoute("Explore", R.string.nav_explore, ExploreNested, Icons.Filled.Search),
-    TopLevelRoute("Favourites", R.string.nav_favourites, Favourites, Icons.Filled.Favorite),
-    TopLevelRoute("Setting", R.string.nav_setting, Setting, Icons.Filled.Settings)
+    TopLevelRoute("Home", R.string.nav_home, NestedHome, TopLevelIcon.Vector(Icons.Filled.Home)),
+    TopLevelRoute("Explore", R.string.nav_explore, ExploreNested, TopLevelIcon.Vector(Icons.Filled.Search)),
+    TopLevelRoute("Saved", R.string.nav_saved, Favourites, TopLevelIcon.Drawable(R.drawable.ic_bookmark_filled)),
+    TopLevelRoute("Setting", R.string.nav_setting, Setting, TopLevelIcon.Vector(Icons.Filled.Settings))
 )
 
 @Composable
@@ -188,12 +194,25 @@ fun MainScreen(
                             } else {
                                 Modifier
                             }
-                            Icon(
-                                topLevelRoute.icon,
-                                contentDescription = stringResource(topLevelRoute.labelRes),
-                                tint = if (isSelected) selectedIconTint else unselectedIconTint,
-                                modifier = modifier
-                            )
+                            when (val icon = topLevelRoute.icon) {
+                                is TopLevelIcon.Vector -> {
+                                    Icon(
+                                        imageVector = icon.imageVector,
+                                        contentDescription = stringResource(topLevelRoute.labelRes),
+                                        tint = if (isSelected) selectedIconTint else unselectedIconTint,
+                                        modifier = modifier
+                                    )
+                                }
+
+                                is TopLevelIcon.Drawable -> {
+                                    Icon(
+                                        painter = painterResource(id = icon.resId),
+                                        contentDescription = stringResource(topLevelRoute.labelRes),
+                                        tint = if (isSelected) selectedIconTint else unselectedIconTint,
+                                        modifier = modifier
+                                    )
+                                }
+                            }
                         },
                         selectedContentColor = selectedIconTint,
                         unselectedContentColor = unselectedIconTint
@@ -242,7 +261,8 @@ fun MainScreen(
                 composable<Favourites> {
                     Box(modifier = contentTopPadding) {
                         ArchiveScreenVM(
-                            onNavigateToContinueWatching = onNavigateToContinueWatching
+                            onNavigateToContinueWatching = onNavigateToContinueWatching,
+                            onNavigateToMovieDetail = onNavigateMovieDetail
                         )
                     }
                 }

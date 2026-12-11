@@ -40,6 +40,7 @@ class TestTagsTest {
         assertEquals("setting_feedback_item", TestTags.SETTING_FEEDBACK_ITEM)
         assertEquals("setting_app_version_item", TestTags.SETTING_APP_VERSION_ITEM)
         assertEquals("nav_tab_setting", TestTags.navTab("Setting"))
+        assertEquals("nav_tab_saved", TestTags.navTab("Saved"))
         assertEquals("explore_screen", TestTags.EXPLORE_SCREEN)
         assertEquals("explore_search_bar", TestTags.EXPLORE_SEARCH_BAR)
         assertEquals("explore_searched_movies_section", TestTags.EXPLORE_SEARCHED_MOVIES_SECTION)
@@ -55,5 +56,10 @@ class TestTagsTest {
             "archive_continue_watching_progress_550",
             TestTags.archiveContinueWatchingProgress(550)
         )
+        assertEquals("archive_saved_title", TestTags.ARCHIVE_SAVED_TITLE)
+        assertEquals("archive_saved_empty_state", TestTags.ARCHIVE_SAVED_EMPTY_STATE)
+        assertEquals("archive_unsave_sheet", TestTags.ARCHIVE_UNSAVE_SHEET)
+        assertEquals("archive_unsave_confirm_button", TestTags.ARCHIVE_UNSAVE_CONFIRM_BUTTON)
+        assertEquals("archive_unsave_cancel_button", TestTags.ARCHIVE_UNSAVE_CANCEL_BUTTON)
     }
 }

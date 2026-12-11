@@ -1,8 +1,10 @@
 package com.av.movie.presentation.screen.archive
 
 import com.av.movie.domain.model.AppLanguage
+import com.av.movie.domain.model.SavedMovie
 import com.av.movie.domain.model.WatchProgress
 import com.av.movie.domain.repository.LanguageRepository
+import com.av.movie.domain.repository.SavedMovieRepository
 import com.av.movie.domain.repository.WatchProgressRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -30,6 +32,7 @@ class ArchiveViewModelTest {
         try {
             val viewModel = ArchiveViewModel(
                 watchProgressRepository = repository,
+                savedMovieRepository = FakeSavedMovieRepository(),
                 languageRepository = languageRepository,
                 coroutineScopeOverride = testScope
             )
@@ -81,6 +84,57 @@ class ArchiveViewModelTest {
             testScope.cancel()
         }
     }
+
+    @Test
+    fun savedMovies_emitsEmptyThenSortedDescendingAndUnsavesMovie() = runBlocking {
+        val watchProgressRepository = FakeWatchProgressRepository()
+        val savedMovieRepository = FakeSavedMovieRepository()
+        val languageRepository = FakeLanguageRepository(AppLanguage.ENGLISH)
+        val testScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        try {
+            val viewModel = ArchiveViewModel(
+                watchProgressRepository = watchProgressRepository,
+                savedMovieRepository = savedMovieRepository,
+                languageRepository = languageRepository,
+                coroutineScopeOverride = testScope
+            )
+
+            val collectorJob = testScope.launch {
+                viewModel.savedMovies.collect {}
+            }
+
+            assertTrue(viewModel.savedMovies.value.isEmpty())
+
+            savedMovieRepository.saveMovie(savedMovie(movieId = 1, savedAtMillis = 1_000L))
+            savedMovieRepository.saveMovie(savedMovie(movieId = 2, savedAtMillis = 3_000L))
+            savedMovieRepository.saveMovie(savedMovie(movieId = 3, savedAtMillis = 2_000L))
+
+            val initial = viewModel.savedMovies.first { it.size == 3 }
+            assertEquals(listOf(2, 3, 1), initial.map { it.movieId })
+
+            viewModel.unsaveMovie(3)
+
+            val afterUnsave = viewModel.savedMovies.first { it.size == 2 }
+            assertEquals(listOf(2, 1), afterUnsave.map { it.movieId })
+
+            collectorJob.cancel()
+        } finally {
+            testScope.cancel()
+        }
+    }
+
+    private fun savedMovie(
+        movieId: Int,
+        savedAtMillis: Long
+    ) = SavedMovie(
+        movieId = movieId,
+        title = "Movie $movieId",
+        posterPath = "/poster_$movieId.jpg",
+        backdropPath = "/backdrop_$movieId.jpg",
+        voteAverage = 7.5,
+        releaseDate = "2024-05-01",
+        savedAtMillis = savedAtMillis
+    )
 
     private fun progress(
         movieId: Int,
@@ -136,6 +190,26 @@ class ArchiveViewModelTest {
         }
 
         override suspend fun deleteProgress(movieId: Int) {
+            items.value = items.value - movieId
+        }
+    }
+
+    private class FakeSavedMovieRepository : SavedMovieRepository {
+        private val items = MutableStateFlow<Map<Int, SavedMovie>>(emptyMap())
+
+        override fun observeSavedMovies(): Flow<List<SavedMovie>> =
+            items.map { map ->
+                map.values.sortedByDescending { it.savedAtMillis }
+            }
+
+        override fun observeIsSaved(movieId: Int): Flow<Boolean> =
+            items.map { it.containsKey(movieId) }
+
+        override suspend fun saveMovie(movie: SavedMovie) {
+            items.value = items.value + (movie.movieId to movie)
+        }
+
+        override suspend fun unsaveMovie(movieId: Int) {
             items.value = items.value - movieId
         }
     }

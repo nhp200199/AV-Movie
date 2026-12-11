@@ -6,7 +6,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -34,13 +33,7 @@ import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -93,7 +86,6 @@ import com.av.movie.presentation.components.PrefetchLazyListImages
 import com.av.movie.presentation.components.rememberThumbnailImageRequest
 import com.av.movie.presentation.testing.TestTags
 import com.av.movie.ui.theme.AVMovieTheme
-import com.av.movie.ui.theme.Blue90
 import com.av.movie.ui.theme.BrandGradient
 import com.av.movie.ui.theme.Grey10
 import com.av.movie.ui.theme.White
@@ -438,10 +430,8 @@ fun PopularMovie(
     movie: Movie,
     onNavigateToMovieDetail: (Movie) -> Unit,
     modifier: Modifier = Modifier,
-    interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
-    onMyListClick: (Movie) -> Unit = {}
+    interactionSource: MutableInteractionSource = remember { MutableInteractionSource() }
 ) {
-    var isInMyList by remember(movie.id, movie.isFavorite) { mutableStateOf(movie.isFavorite) }
     val isDarkTheme = isSystemInDarkTheme()
     val bottomScrimColor = if (isDarkTheme) {
         MaterialTheme.colorScheme.background
@@ -510,93 +500,6 @@ fun PopularMovie(
                 fontWeight = FontWeight.Bold,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            HomeHeroActions(
-                isFavorite = isInMyList,
-                onPlayClick = { onNavigateToMovieDetail(movie) },
-                onMyListClick = {
-                    isInMyList = !isInMyList
-                    onMyListClick(movie)
-                }
-            )
-        }
-    }
-}
-
-@Composable
-private fun HomeHeroActions(
-    isFavorite: Boolean,
-    onPlayClick: () -> Unit,
-    onMyListClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center,
-            modifier = Modifier
-                .testTag(TestTags.HOME_HERO_PLAY_BUTTON)
-                .height(40.dp)
-                .clip(CircleShape)
-                .background(brush = BrandGradient)
-                .clickable(onClick = onPlayClick)
-                .padding(horizontal = 20.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(18.dp)
-                    .background(color = White, shape = CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.PlayArrow,
-                    contentDescription = null,
-                    tint = Blue90,
-                    modifier = Modifier.size(13.dp)
-                )
-            }
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = stringResource(R.string.home_hero_play),
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = White
-            )
-        }
-
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center,
-            modifier = Modifier
-                .testTag(TestTags.HOME_HERO_MY_LIST_BUTTON)
-                .height(40.dp)
-                .clip(CircleShape)
-                .background(color = Color.Black.copy(alpha = 0.25f))
-                .border(width = 1.5.dp, color = White, shape = CircleShape)
-                .clickable(onClick = onMyListClick)
-                .padding(horizontal = 20.dp)
-        ) {
-            Icon(
-                imageVector = if (isFavorite) Icons.Filled.Check else Icons.Filled.Add,
-                contentDescription = stringResource(
-                    if (isFavorite) R.string.home_hero_added_to_my_list else R.string.home_hero_add_to_my_list
-                ),
-                tint = White,
-                modifier = Modifier.size(18.dp)
-            )
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(
-                text = stringResource(R.string.home_hero_my_list),
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = White
             )
         }
     }
