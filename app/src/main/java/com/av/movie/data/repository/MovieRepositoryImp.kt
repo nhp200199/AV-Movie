@@ -52,7 +52,7 @@ class MovieRepositoryImp @Inject constructor(
             language = currentLanguageCode
         ).map { paging ->
             MoviePage(
-                movies = paging.results.map(moviePreviewMapper::map),
+                movies = paging.results.orEmpty().map(moviePreviewMapper::map),
                 page = paging.page,
                 totalPages = paging.totalPages
             )
@@ -86,7 +86,7 @@ class MovieRepositoryImp @Inject constructor(
         apiCall: suspend () -> ResultData<PagingDTO<MoviePreviewDTO>, String>
     ): ResultData<List<Movie>, String> {
         return apiCall().map { paging ->
-            paging.results.map(moviePreviewMapper::map)
+            paging.results.orEmpty().map(moviePreviewMapper::map)
         }
     }
 }
