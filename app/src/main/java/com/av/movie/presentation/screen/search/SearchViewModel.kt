@@ -7,6 +7,7 @@ import com.av.movie.dataTest.ALL_GENRES
 import com.av.movie.domain.model.AvailableSearchFilters
 import com.av.movie.domain.model.Movie
 import com.av.movie.domain.model.SearchMovieFilter
+import com.av.movie.domain.model.SearchedMovie
 import com.av.movie.domain.repository.LanguageRepository
 import com.av.movie.domain.repository.MovieRepository
 import com.av.movie.domain.repository.SearchHistoryRepository
@@ -179,7 +180,17 @@ class SearchViewModel @Inject constructor(
             if (trimmed.isNotEmpty()) {
                 searchHistoryRepository.saveQuery(trimmed)
             }
-            searchHistoryRepository.saveSearchedMovie(movieId = movie.id)
+            searchHistoryRepository.saveSearchedMovie(
+                SearchedMovie(
+                    movieId = movie.id,
+                    title = movie.title,
+                    posterPath = movie.posterPath,
+                    backdropPath = movie.backdropPath,
+                    voteAverage = movie.voteAverage,
+                    releaseDate = movie.releaseDate,
+                    selectedAtMillis = System.currentTimeMillis()
+                )
+            )
         }
     }
 
