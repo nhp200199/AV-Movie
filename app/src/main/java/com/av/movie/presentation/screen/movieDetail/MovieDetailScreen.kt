@@ -9,6 +9,7 @@ import androidx.compose.foundation.gestures.rememberScrollableState
 import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -438,7 +439,7 @@ fun MovieDetailScreen(
                 selectedTabIndex = pagerState.currentPage,
                 onTabSelected = { index ->
                     coroutineScope.launch {
-                        pagerState.animateScrollToPage(index)
+                        pagerState.scrollToPage(index)
                     }
                 },
                 modifier = Modifier.scrollable(
@@ -457,20 +458,19 @@ fun MovieDetailScreen(
             ) { pageIndex ->
                 when (uiState) {
                     is MovieDetailUiState.Loading -> {
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier.fillMaxSize()
-                        ) {
+                        ScrollableTabContainer(modifier = Modifier.fillMaxSize()) {
                             CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                         }
                     }
 
                     is MovieDetailUiState.Error -> {
-                        DataErrorStateView(
-                            errorType = uiState.errorType,
-                            onRetry = onRetry,
-                            modifier = Modifier.fillMaxSize()
-                        )
+                        ScrollableTabContainer(modifier = Modifier.fillMaxSize()) {
+                            DataErrorStateView(
+                                errorType = uiState.errorType,
+                                onRetry = onRetry,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
                     }
 
                     is MovieDetailUiState.Success,
@@ -814,12 +814,14 @@ fun VideoSection(
 ) {
     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     if (data.isEmpty()) {
-        DataStateView(
-            iconRes = R.drawable.ic_state_empty,
-            title = stringResource(R.string.movie_detail_empty_trailers),
-            description = stringResource(R.string.movie_detail_empty_trailers_description),
-            modifier = modifier
-        )
+        ScrollableTabContainer(modifier = modifier) {
+            DataStateView(
+                iconRes = R.drawable.ic_state_empty,
+                title = stringResource(R.string.movie_detail_empty_trailers),
+                description = stringResource(R.string.movie_detail_empty_trailers_description),
+                modifier = Modifier.fillMaxSize()
+            )
+        }
         return
     }
 
@@ -855,12 +857,14 @@ fun MoreLikeThisSection(
 ) {
     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     if (recommendations.isEmpty()) {
-        DataStateView(
-            iconRes = R.drawable.ic_state_empty,
-            title = stringResource(R.string.movie_detail_empty_similar),
-            description = stringResource(R.string.movie_detail_empty_similar_description),
-            modifier = modifier
-        )
+        ScrollableTabContainer(modifier = modifier) {
+            DataStateView(
+                iconRes = R.drawable.ic_state_empty,
+                title = stringResource(R.string.movie_detail_empty_similar),
+                description = stringResource(R.string.movie_detail_empty_similar_description),
+                modifier = Modifier.fillMaxSize()
+            )
+        }
         return
     }
 
@@ -1207,6 +1211,26 @@ fun TrailerItem(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun ScrollableTabContainer(
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit
+) {
+    val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    LazyColumn(
+        modifier = modifier,
+        contentPadding = PaddingValues(bottom = navBarBottom)
+    ) {
+        item(key = "scrollable_tab_content") {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.fillParentMaxSize(),
+                content = content
+            )
         }
     }
 }
