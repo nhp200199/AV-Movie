@@ -2,6 +2,10 @@ package com.av.movie.presentation.screen.search
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.av.movie.core.network.DataErrorType
+import com.av.movie.core.network.INetworkManager
+import com.av.movie.core.network.networkReconnections
+import com.av.movie.core.network.toDataErrorType
 import com.av.movie.data.model.ResultData
 import com.av.movie.dataTest.ALL_GENRES
 import com.av.movie.domain.model.AvailableSearchFilters
@@ -13,6 +17,7 @@ import com.av.movie.domain.repository.MovieRepository
 import com.av.movie.domain.repository.SearchHistoryRepository
 import com.av.movie.domain.usecase.FilterAndSortSearchMoviesUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,12 +41,33 @@ data class SearchUiState(
 )
 
 @HiltViewModel
-class SearchViewModel @Inject constructor(
+class SearchViewModel internal constructor(
     private val movieRepository: MovieRepository,
     private val searchHistoryRepository: SearchHistoryRepository,
     private val filterAndSortSearchMoviesUseCase: FilterAndSortSearchMoviesUseCase,
-    private val languageRepository: LanguageRepository
+    private val languageRepository: LanguageRepository,
+    private val networkManager: INetworkManager,
+    private val coroutineScopeOverride: CoroutineScope? = null
 ) : ViewModel() {
+
+    @Inject
+    constructor(
+        movieRepository: MovieRepository,
+        searchHistoryRepository: SearchHistoryRepository,
+        filterAndSortSearchMoviesUseCase: FilterAndSortSearchMoviesUseCase,
+        languageRepository: LanguageRepository,
+        networkManager: INetworkManager
+    ) : this(
+        movieRepository = movieRepository,
+        searchHistoryRepository = searchHistoryRepository,
+        filterAndSortSearchMoviesUseCase = filterAndSortSearchMoviesUseCase,
+        languageRepository = languageRepository,
+        networkManager = networkManager,
+        coroutineScopeOverride = null
+    )
+
+    private val scope: CoroutineScope
+        get() = coroutineScopeOverride ?: viewModelScope
 
     private val _query = MutableStateFlow("")
     val query: StateFlow<String> = _query.asStateFlow()
@@ -54,6 +80,8 @@ class SearchViewModel @Inject constructor(
     private var debounceJob: Job? = null
     private var searchJob: Job? = null
     private var lastCompletedQuery: String? = null
+    private var hasLoadedGenres: Boolean = false
+    private var genresFailedWithNetwork: Boolean = false
 
     val uiState: StateFlow<SearchUiState> = combine(
         combine(
@@ -103,20 +131,47 @@ class SearchViewModel @Inject constructor(
             filterRevision = inputs.filterRevision
         )
     }.stateIn(
-        scope = viewModelScope,
+        scope = scope,
         started = SharingStarted.Eagerly,
         initialValue = SearchUiState()
     )
 
     init {
         loadGenres()
+        scope.launch {
+            networkManager.observeIsNetworkConnected()
+                .networkReconnections()
+                .collect {
+                    if (!hasLoadedGenres && genresFailedWithNetwork) {
+                        loadGenres()
+                    }
+                    val trimmed = _query.value.trim()
+                    val currentError = _rawSearchState.value as? SearchResultState.Error
+                    if (
+                        trimmed.isNotEmpty() &&
+                        lastCompletedQuery == null &&
+                        currentError?.errorType == DataErrorType.NETWORK
+                    ) {
+                        debounceJob?.cancel()
+                        executeSearch(trimmed, forceRefresh = true)
+                    }
+                }
+        }
     }
 
     private fun loadGenres() {
-        viewModelScope.launch {
-            val result = movieRepository.getMovieGenres()
-            if (result is ResultData.Success && result.data.isNotEmpty()) {
-                _genreNameById.value = _genreNameById.value + result.data.associate { it.id to it.name }
+        scope.launch {
+            when (val result = movieRepository.getMovieGenres()) {
+                is ResultData.Success -> {
+                    hasLoadedGenres = true
+                    genresFailedWithNetwork = false
+                    if (result.data.isNotEmpty()) {
+                        _genreNameById.value = _genreNameById.value + result.data.associate { it.id to it.name }
+                    }
+                }
+                else -> {
+                    genresFailedWithNetwork = result.toDataErrorType() == DataErrorType.NETWORK
+                }
             }
         }
     }
@@ -135,7 +190,7 @@ class SearchViewModel @Inject constructor(
             return
         }
 
-        debounceJob = viewModelScope.launch {
+        debounceJob = scope.launch {
             delay(SEARCH_DEBOUNCE_MS)
             executeSearch(trimmed, forceRefresh = false)
         }
@@ -146,7 +201,7 @@ class SearchViewModel @Inject constructor(
         if (trimmed.isEmpty()) return
 
         debounceJob?.cancel()
-        viewModelScope.launch {
+        scope.launch {
             searchHistoryRepository.saveQuery(trimmed)
         }
         executeSearch(trimmed, forceRefresh = false)
@@ -158,14 +213,14 @@ class SearchViewModel @Inject constructor(
 
         debounceJob?.cancel()
         _query.value = trimmed
-        viewModelScope.launch {
+        scope.launch {
             searchHistoryRepository.saveQuery(trimmed)
         }
         executeSearch(trimmed, forceRefresh = true)
     }
 
     fun onRemoveRecentSearch(keyword: String) {
-        viewModelScope.launch {
+        scope.launch {
             searchHistoryRepository.removeQuery(keyword)
         }
     }
@@ -176,7 +231,7 @@ class SearchViewModel @Inject constructor(
 
     fun onMovieClick(movie: Movie) {
         val trimmed = _query.value.trim()
-        viewModelScope.launch {
+        scope.launch {
             if (trimmed.isNotEmpty()) {
                 searchHistoryRepository.saveQuery(trimmed)
             }
@@ -224,7 +279,7 @@ class SearchViewModel @Inject constructor(
         _filterRevision.value = 0
         _rawSearchState.value = SearchResultState.Loading
 
-        searchJob = viewModelScope.launch {
+        searchJob = scope.launch {
             when (val result = movieRepository.searchMovie(query)) {
                 is ResultData.Success -> {
                     lastCompletedQuery = query
@@ -232,7 +287,9 @@ class SearchViewModel @Inject constructor(
                 }
                 else -> {
                     lastCompletedQuery = null
-                    _rawSearchState.value = SearchResultState.Error
+                    _rawSearchState.value = SearchResultState.Error(
+                        errorType = result.toDataErrorType() ?: DataErrorType.API
+                    )
                 }
             }
         }

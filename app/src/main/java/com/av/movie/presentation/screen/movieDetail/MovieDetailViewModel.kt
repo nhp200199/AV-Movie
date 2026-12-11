@@ -2,6 +2,10 @@ package com.av.movie.presentation.screen.movieDetail
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.av.movie.core.network.DataErrorType
+import com.av.movie.core.network.INetworkManager
+import com.av.movie.core.network.networkReconnections
+import com.av.movie.core.network.toDataErrorType
 import com.av.movie.core.utils.extractYouTubeVideoId
 import com.av.movie.data.model.ResultData
 import com.av.movie.domain.model.Movie
@@ -31,14 +35,18 @@ sealed class MovieDetailUiState(val data: FullDetailMovie?) {
     data object Initial : MovieDetailUiState(null)
     class Loading(d: FullDetailMovie? = null) : MovieDetailUiState(d)
     class Success(successData: FullDetailMovie) : MovieDetailUiState(successData)
-    class Error(d: FullDetailMovie? = null) : MovieDetailUiState(d)
+    class Error(
+        d: FullDetailMovie? = null,
+        val errorType: DataErrorType = DataErrorType.API
+    ) : MovieDetailUiState(d)
 }
 
 data class ReviewSourcesUiState(
     val isLoading: Boolean = false,
     val sources: List<ReviewSource> = emptyList(),
     val selectedSourceId: String? = null,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    val errorType: DataErrorType? = null
 ) {
     val selectedSource: ReviewSource?
         get() = sources.firstOrNull { it.id == selectedSourceId } ?: sources.firstOrNull()
@@ -63,7 +71,8 @@ fun resolveReviewSourcesOnSuccess(
         isLoading = false,
         sources = sources,
         selectedSourceId = nextSelectedId,
-        errorMessage = null
+        errorMessage = null,
+        errorType = null
     )
 }
 
@@ -86,6 +95,7 @@ class MovieDetailViewModel internal constructor(
     private val reviewRepository: ReviewRepository,
     private val watchProgressRepository: WatchProgressRepository,
     private val savedMovieRepository: SavedMovieRepository,
+    private val networkManager: INetworkManager,
     private val clock: () -> Long = System::currentTimeMillis,
     private val coroutineScopeOverride: CoroutineScope? = null
 ) : ViewModel() {
@@ -95,12 +105,14 @@ class MovieDetailViewModel internal constructor(
         getFullDetailMovieUseCase: GetFullDetailMovieUseCase,
         reviewRepository: ReviewRepository,
         watchProgressRepository: WatchProgressRepository,
-        savedMovieRepository: SavedMovieRepository
+        savedMovieRepository: SavedMovieRepository,
+        networkManager: INetworkManager
     ) : this(
         getFullDetailMovieUseCase = getFullDetailMovieUseCase,
         reviewRepository = reviewRepository,
         watchProgressRepository = watchProgressRepository,
         savedMovieRepository = savedMovieRepository,
+        networkManager = networkManager,
         clock = System::currentTimeMillis,
         coroutineScopeOverride = null
     )
@@ -145,8 +157,32 @@ class MovieDetailViewModel internal constructor(
 
     private var loadedMovieId: Int? = null
     private var currentMovie: Movie? = null
+    private var hasLoadedDetailForCurrentMovie: Boolean = false
+    private var hasLoadedReviewsForCurrentMovie: Boolean = false
     private var loadJob: Job? = null
     private var reviewLoadJob: Job? = null
+
+    init {
+        scope.launch {
+            networkManager.observeIsNetworkConnected()
+                .networkReconnections()
+                .collect {
+                    val movie = currentMovie ?: return@collect
+                    val detailError = _detailMovieState.value as? MovieDetailUiState.Error
+                    if (!hasLoadedDetailForCurrentMovie && detailError?.errorType == DataErrorType.NETWORK) {
+                        fetchMovieDetail(movie)
+                    }
+                    val currentReviewState = _reviewSourcesState.value
+                    if (
+                        !hasLoadedReviewsForCurrentMovie &&
+                        !currentReviewState.isLoading &&
+                        currentReviewState.errorType == DataErrorType.NETWORK
+                    ) {
+                        loadReviewSources(movie = movie, preserveSelection = true)
+                    }
+                }
+        }
+    }
 
     fun loadMovieDetail(movie: Movie, forceRefresh: Boolean = false) {
         val isSameMovie = loadedMovieId == movie.id
@@ -154,34 +190,16 @@ class MovieDetailViewModel internal constructor(
             return
         }
 
+        if (!isSameMovie) {
+            hasLoadedDetailForCurrentMovie = false
+            hasLoadedReviewsForCurrentMovie = false
+        }
+
         loadedMovieId = movie.id
         selectedMovieId.value = movie.id
         currentMovie = movie
 
-        val previewData = movie.toPreviewFullDetail()
-        _detailMovieState.value = MovieDetailUiState.Loading(previewData)
-
-        loadJob?.cancel()
-        loadJob = scope.launch {
-            when (val result = getFullDetailMovieUseCase(movie.id)) {
-                is ResultData.Success -> {
-                    val fetched = result.data
-                    val mergedDetail = fetched.movieDetail.copy(
-                        genres = fetched.movieDetail.genres.ifEmpty { previewData.movieDetail.genres },
-                        overview = fetched.movieDetail.overview.ifBlank { previewData.movieDetail.overview },
-                        posterPath = fetched.movieDetail.posterPath.ifBlank { previewData.movieDetail.posterPath },
-                        backdropPath = fetched.movieDetail.backdropPath.ifBlank { previewData.movieDetail.backdropPath }
-                    )
-                    _detailMovieState.value = MovieDetailUiState.Success(
-                        fetched.copy(movieDetail = mergedDetail)
-                    )
-                }
-
-                else -> {
-                    _detailMovieState.value = MovieDetailUiState.Error(previewData)
-                }
-            }
-        }
+        fetchMovieDetail(movie)
 
         val shouldLoadReviews = forceRefresh || !isSameMovie ||
             (_reviewSourcesState.value.sources.isEmpty() && !_reviewSourcesState.value.isLoading)
@@ -226,12 +244,43 @@ class MovieDetailViewModel internal constructor(
         }
     }
 
+    private fun fetchMovieDetail(movie: Movie) {
+        val previewData = movie.toPreviewFullDetail()
+        _detailMovieState.value = MovieDetailUiState.Loading(previewData)
+
+        loadJob?.cancel()
+        loadJob = scope.launch {
+            when (val result = getFullDetailMovieUseCase(movie.id)) {
+                is ResultData.Success -> {
+                    val fetched = result.data
+                    val mergedDetail = fetched.movieDetail.copy(
+                        genres = fetched.movieDetail.genres.ifEmpty { previewData.movieDetail.genres },
+                        overview = fetched.movieDetail.overview.ifBlank { previewData.movieDetail.overview },
+                        posterPath = fetched.movieDetail.posterPath.ifBlank { previewData.movieDetail.posterPath },
+                        backdropPath = fetched.movieDetail.backdropPath.ifBlank { previewData.movieDetail.backdropPath }
+                    )
+                    hasLoadedDetailForCurrentMovie = true
+                    _detailMovieState.value = MovieDetailUiState.Success(
+                        fetched.copy(movieDetail = mergedDetail)
+                    )
+                }
+
+                else -> {
+                    _detailMovieState.value = MovieDetailUiState.Error(
+                        d = previewData,
+                        errorType = result.toDataErrorType() ?: DataErrorType.API
+                    )
+                }
+            }
+        }
+    }
+
     private fun loadReviewSources(
         movie: Movie,
         preserveSelection: Boolean
     ) {
         _reviewSourcesState.value = if (preserveSelection) {
-            _reviewSourcesState.value.copy(isLoading = true, errorMessage = null)
+            _reviewSourcesState.value.copy(isLoading = true, errorMessage = null, errorType = null)
         } else {
             ReviewSourcesUiState(isLoading = true)
         }
@@ -240,6 +289,7 @@ class MovieDetailViewModel internal constructor(
         reviewLoadJob = scope.launch {
             when (val result = reviewRepository.getReviewSources(movie.id, movie.title)) {
                 is ResultData.Success -> {
+                    hasLoadedReviewsForCurrentMovie = true
                     _reviewSourcesState.value = resolveReviewSourcesOnSuccess(
                         sources = result.data,
                         previousSelectedId = _reviewSourcesState.value.selectedSourceId,
@@ -249,18 +299,35 @@ class MovieDetailViewModel internal constructor(
 
                 is ResultData.ApiError -> {
                     _reviewSourcesState.value = if (preserveSelection) {
-                        _reviewSourcesState.value.copy(isLoading = false, errorMessage = result.body)
+                        _reviewSourcesState.value.copy(
+                            isLoading = false,
+                            errorMessage = result.body,
+                            errorType = DataErrorType.API
+                        )
                     } else {
-                        ReviewSourcesUiState(isLoading = false, errorMessage = result.body)
+                        ReviewSourcesUiState(
+                            isLoading = false,
+                            errorMessage = result.body,
+                            errorType = DataErrorType.API
+                        )
                     }
                 }
 
                 is ResultData.OperationError -> {
                     val errorMsg = result.exception.message ?: "Failed to load review sources"
+                    val errorType = result.exception.toDataErrorType()
                     _reviewSourcesState.value = if (preserveSelection) {
-                        _reviewSourcesState.value.copy(isLoading = false, errorMessage = errorMsg)
+                        _reviewSourcesState.value.copy(
+                            isLoading = false,
+                            errorMessage = errorMsg,
+                            errorType = errorType
+                        )
                     } else {
-                        ReviewSourcesUiState(isLoading = false, errorMessage = errorMsg)
+                        ReviewSourcesUiState(
+                            isLoading = false,
+                            errorMessage = errorMsg,
+                            errorType = errorType
+                        )
                     }
                 }
             }

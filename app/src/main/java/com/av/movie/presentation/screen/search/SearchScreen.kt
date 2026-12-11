@@ -70,7 +70,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -78,11 +77,14 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.av.avmovie.R
+import com.av.movie.core.network.DataErrorType
 import com.av.movie.core.utils.getFullPosterPath
 import com.av.movie.dataTest.MODEL_POPULAR_MOVIES
 import com.av.movie.domain.model.Movie
 import com.av.movie.domain.model.SearchMovieFilter
 import com.av.movie.domain.model.SearchSortOption
+import com.av.movie.presentation.components.DataErrorStateView
+import com.av.movie.presentation.components.DataStateView
 import com.av.movie.presentation.components.MovieItem
 import com.av.movie.presentation.components.PrefetchLazyGridImages
 import com.av.movie.ui.theme.AVMovieTheme
@@ -492,7 +494,7 @@ private fun ActiveFilterChipsRow(
 private sealed interface SearchBodyTransitionState {
     data object Idle : SearchBodyTransitionState
     data object Loading : SearchBodyTransitionState
-    data object Error : SearchBodyTransitionState
+    data class Error(val errorType: DataErrorType) : SearchBodyTransitionState
     data object NotFound : SearchBodyTransitionState
     data class MovieGrid(
         val movies: List<Movie>,
@@ -511,7 +513,7 @@ private fun SearchResultBody(
     val transitionState = when (resultState) {
         SearchResultState.Idle -> SearchBodyTransitionState.Idle
         SearchResultState.Loading -> SearchBodyTransitionState.Loading
-        SearchResultState.Error -> SearchBodyTransitionState.Error
+        is SearchResultState.Error -> SearchBodyTransitionState.Error(resultState.errorType)
         is SearchResultState.Success -> if (resultState.movies.isEmpty()) {
             SearchBodyTransitionState.NotFound
         } else {
@@ -542,20 +544,19 @@ private fun SearchResultBody(
                 }
             }
 
-            SearchBodyTransitionState.Error -> {
-                SearchMessageState(
-                    title = stringResource(R.string.search_error_title),
-                    subtitle = stringResource(R.string.search_error_subtitle),
-                    actionLabel = stringResource(R.string.common_retry),
-                    onActionClick = onRetry,
+            is SearchBodyTransitionState.Error -> {
+                DataErrorStateView(
+                    errorType = state.errorType,
+                    onRetry = onRetry,
                     modifier = Modifier.fillMaxSize()
                 )
             }
 
             SearchBodyTransitionState.NotFound -> {
-                SearchMessageState(
+                DataStateView(
+                    iconRes = R.drawable.ic_state_search_empty,
                     title = stringResource(R.string.search_not_found_title),
-                    subtitle = stringResource(R.string.search_not_found_subtitle),
+                    description = stringResource(R.string.search_not_found_subtitle),
                     modifier = Modifier.fillMaxSize()
                 )
             }
@@ -606,55 +607,6 @@ private fun SearchMovieGrid(
                 titleColor = MaterialTheme.colorScheme.onBackground,
                 onNavigateToMovieDetail = onMovieClick
             )
-        }
-    }
-}
-
-@Composable
-private fun SearchMessageState(
-    title: String,
-    subtitle: String,
-    modifier: Modifier = Modifier,
-    actionLabel: String? = null,
-    onActionClick: (() -> Unit)? = null
-) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-        modifier = modifier.padding(horizontal = 32.dp)
-    ) {
-        Text(
-            text = title,
-            fontSize = 22.sp,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary,
-            textAlign = TextAlign.Center
-        )
-        Spacer(modifier = Modifier.height(12.dp))
-        Text(
-            text = subtitle,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
-
-        if (actionLabel != null && onActionClick != null) {
-            Spacer(modifier = Modifier.height(20.dp))
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .background(LocalAVMovieColors.current.accentGradient)
-                    .clickable(onClick = onActionClick)
-                    .padding(horizontal = 24.dp, vertical = 10.dp)
-            ) {
-                Text(
-                    text = actionLabel,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = White
-                )
-            }
         }
     }
 }

@@ -5,12 +5,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -21,8 +18,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -30,16 +25,15 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -50,15 +44,17 @@ import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.av.avmovie.R
+import com.av.movie.core.network.toDataErrorType
 import com.av.movie.core.utils.getFullPosterPath
 import com.av.movie.dataTest.MODEL_POPULAR_MOVIES
 import com.av.movie.domain.model.Movie
+import com.av.movie.presentation.components.DataErrorStateView
+import com.av.movie.presentation.components.DataStateView
 import com.av.movie.presentation.components.MovieItem
 import com.av.movie.presentation.components.PrefetchLazyGridImages
 import com.av.movie.presentation.testing.TestTags
 import com.av.movie.ui.theme.AVMovieTheme
 import com.av.movie.ui.theme.LocalAVMovieColors
-import com.av.movie.ui.theme.White
 import com.google.accompanist.systemuicontroller.rememberSystemUiController
 import kotlinx.coroutines.flow.flowOf
 
@@ -73,6 +69,19 @@ fun CategoryDetailScreenVM(
     val isDarkTheme = LocalAVMovieColors.current.isDark
     val backgroundColor = MaterialTheme.colorScheme.background
     val systemUiController = rememberSystemUiController()
+
+    LaunchedEffect(viewmodel, flowState) {
+        viewmodel.networkReconnected.collect {
+            if (
+                shouldAutoRetryPagingOnReconnect(
+                    refreshState = flowState.loadState.refresh,
+                    appendState = flowState.loadState.append
+                )
+            ) {
+                flowState.retry()
+            }
+        }
+    }
 
     SideEffect {
         systemUiController.setStatusBarColor(
@@ -159,7 +168,7 @@ fun PaginatedCategoryWrapper(
     Box(
         modifier = modifier
     ) {
-        when (pagingState.loadState.refresh) {
+        when (val refreshState = pagingState.loadState.refresh) {
             is LoadState.Loading -> {
                 CircularProgressIndicator(
                     color = MaterialTheme.colorScheme.primary,
@@ -168,16 +177,25 @@ fun PaginatedCategoryWrapper(
             }
 
             is LoadState.Error -> {
-                InitialLoadErrorContainer(
+                DataErrorStateView(
+                    errorType = refreshState.error.toDataErrorType(),
                     onRetry = { pagingState.retry() },
-                    modifier = Modifier.align(Alignment.Center)
+                    retryButtonTestTag = TestTags.CATEGORY_DETAIL_RETRY_BUTTON,
+                    modifier = Modifier.fillMaxSize()
                 )
             }
 
             is LoadState.NotLoading -> {
                 if (pagingState.itemCount == 0) {
-                    EmptyCategoryContainer(
-                        modifier = Modifier.align(Alignment.Center)
+                    DataStateView(
+                        iconRes = R.drawable.ic_state_empty,
+                        title = stringResource(R.string.category_detail_empty_title),
+                        description = stringResource(R.string.category_detail_empty_message),
+                        onRetry = { pagingState.refresh() },
+                        retryButtonTestTag = TestTags.CATEGORY_DETAIL_RETRY_BUTTON,
+                        modifier = Modifier
+                            .testTag(TestTags.CATEGORY_DETAIL_EMPTY_STATE)
+                            .fillMaxSize()
                     )
                 } else {
                     PaginatedCategory(
@@ -188,68 +206,6 @@ fun PaginatedCategoryWrapper(
                 }
             }
         }
-    }
-}
-
-@Composable
-fun InitialLoadErrorContainer(
-    onRetry: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier.padding(horizontal = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(
-            text = stringResource(R.string.category_detail_error_title),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-            textAlign = TextAlign.Center
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = stringResource(R.string.category_detail_error_message),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-        Button(
-            onClick = onRetry,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = White
-            ),
-            modifier = Modifier.testTag(TestTags.CATEGORY_DETAIL_RETRY_BUTTON)
-        ) {
-            Text(text = stringResource(R.string.common_retry))
-        }
-    }
-}
-
-@Composable
-private fun EmptyCategoryContainer(
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier
-            .testTag(TestTags.CATEGORY_DETAIL_EMPTY_STATE)
-            .padding(horizontal = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(
-            text = stringResource(R.string.category_detail_empty_title),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-            textAlign = TextAlign.Center
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = stringResource(R.string.category_detail_empty_message),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
     }
 }
 
@@ -301,34 +257,6 @@ fun PaginatedCategory(
                             .padding(16.dp)
                             .wrapContentWidth(Alignment.CenterHorizontally)
                     )
-                }
-            }
-
-            is LoadState.Error -> {
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 8.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = stringResource(R.string.category_detail_load_more_error),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        TextButton(
-                            onClick = { pagingState.retry() },
-                            modifier = Modifier.testTag(TestTags.CATEGORY_DETAIL_RETRY_BUTTON)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.common_retry),
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                    }
                 }
             }
 

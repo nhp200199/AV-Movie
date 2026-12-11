@@ -2,6 +2,10 @@ package com.av.movie.presentation.screen.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.av.movie.core.network.DataErrorType
+import com.av.movie.core.network.INetworkManager
+import com.av.movie.core.network.networkReconnections
+import com.av.movie.core.network.toDataErrorType
 import com.av.movie.data.model.ResultData
 import com.av.movie.domain.model.AppLanguage
 import com.av.movie.domain.model.Genre
@@ -25,27 +29,35 @@ data class HomeData(
     val popularMovies: List<Movie> = emptyList(),
     val genres: List<Genre> = emptyList(),
     val topRatedMovies: List<Movie> = emptyList()
-)
+) {
+    val isEmpty: Boolean
+        get() = nowPlayingMovies.isEmpty() &&
+            popularMovies.isEmpty() &&
+            genres.isEmpty() &&
+            topRatedMovies.isEmpty()
+}
 
 sealed class HomeUiState {
     data object Initial : HomeUiState()
     data object Loading : HomeUiState()
     data class Success(val data: HomeData) : HomeUiState()
-    data object Error : HomeUiState()
+    data class Error(val errorType: DataErrorType = DataErrorType.API) : HomeUiState()
 }
 
 @HiltViewModel
 class HomeViewModel internal constructor(
     private val movieRepository: MovieRepository,
     private val languageRepository: LanguageRepository,
+    private val networkManager: INetworkManager,
     private val coroutineScopeOverride: CoroutineScope?
 ) : ViewModel() {
 
     @Inject
     constructor(
         movieRepository: MovieRepository,
-        languageRepository: LanguageRepository
-    ) : this(movieRepository, languageRepository, null)
+        languageRepository: LanguageRepository,
+        networkManager: INetworkManager
+    ) : this(movieRepository, languageRepository, networkManager, null)
 
     private val scope: CoroutineScope
         get() = coroutineScopeOverride ?: viewModelScope
@@ -65,15 +77,28 @@ class HomeViewModel internal constructor(
         )
 
     private var loadedLanguage: AppLanguage? = null
+    private var hasLoadedForCurrentLanguage: Boolean = false
     private var loadJob: Job? = null
 
     init {
         scope.launch {
             languageRepository.currentLanguage.collect { language ->
                 if (loadedLanguage != null && language != loadedLanguage) {
+                    hasLoadedForCurrentLanguage = false
                     getInitialData()
                 }
             }
+        }
+
+        scope.launch {
+            networkManager.observeIsNetworkConnected()
+                .networkReconnections()
+                .collect {
+                    val currentError = _uiState.value as? HomeUiState.Error
+                    if (!hasLoadedForCurrentLanguage && currentError?.errorType == DataErrorType.NETWORK) {
+                        getInitialData()
+                    }
+                }
         }
     }
 
@@ -100,8 +125,14 @@ class HomeViewModel internal constructor(
                 topRatedMoviesResult
             )
 
-            if (listOfResults.any { it !is ResultData.Success }) {
-                _uiState.value = HomeUiState.Error
+            val failedErrorTypes = listOfResults.mapNotNull { it.toDataErrorType() }
+            if (failedErrorTypes.isNotEmpty()) {
+                val errorType = if (DataErrorType.NETWORK in failedErrorTypes) {
+                    DataErrorType.NETWORK
+                } else {
+                    DataErrorType.API
+                }
+                _uiState.value = HomeUiState.Error(errorType)
                 return@launch
             }
 
@@ -110,6 +141,7 @@ class HomeViewModel internal constructor(
             val genres = (genreResult as ResultData.Success).data
             val topRatedMovies = (topRatedMoviesResult as ResultData.Success).data
 
+            hasLoadedForCurrentLanguage = true
             _uiState.value = HomeUiState.Success(
                 HomeData(
                     nowPlayingMovies = nowPlayingMovies,

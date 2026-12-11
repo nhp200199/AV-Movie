@@ -1,5 +1,8 @@
 package com.av.movie.presentation.screen.movieDetail
 
+import com.av.movie.core.network.DataErrorType
+import com.av.movie.core.network.INetworkManager
+import com.av.movie.core.network.NoNetworkConnectionException
 import com.av.movie.data.model.ResultData
 import com.av.movie.domain.model.Cast
 import com.av.movie.domain.model.Genre
@@ -153,19 +156,167 @@ class MovieDetailViewModelTest {
         }
     }
 
+    @Test
+    fun initialDetailAndReviewNetworkErrors_autoRetryAndClearErrorOnReconnect() = runBlocking {
+        var detailCalls = 0
+        var reviewCalls = 0
+        val detailRetryGate = CompletableDeferred<ResultData<MovieDetail, String>>()
+        val reviewRetryGate = CompletableDeferred<ResultData<List<ReviewSource>, String>>()
+        val movieRepo = FakeMovieRepository(
+            detailResponse = { id ->
+                detailCalls++
+                if (detailCalls == 1) {
+                    ResultData.OperationError(NoNetworkConnectionException())
+                } else {
+                    detailRetryGate.await()
+                }
+            }
+        )
+        val reviewRepo = FakeReviewRepository(
+            responseHandler = {
+                reviewCalls++
+                if (reviewCalls == 1) {
+                    ResultData.OperationError(NoNetworkConnectionException())
+                } else {
+                    reviewRetryGate.await()
+                }
+            }
+        )
+        val networkManager = FakeNetworkManager(initialConnected = false)
+        val testScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+
+        try {
+            val viewModel = createViewModel(
+                movieRepo = movieRepo,
+                reviewRepo = reviewRepo,
+                networkManager = networkManager,
+                testScope = testScope
+            )
+
+            viewModel.loadMovieDetail(sampleMovie(id = 558449))
+            val errorState = viewModel.detailMovieState.first {
+                it is MovieDetailUiState.Error
+            } as MovieDetailUiState.Error
+            assertEquals(DataErrorType.NETWORK, errorState.errorType)
+            assertEquals(DataErrorType.NETWORK, viewModel.reviewSourcesState.value.errorType)
+            assertEquals(1, detailCalls)
+            assertEquals(1, reviewCalls)
+
+            // Network reconnects -> error states cleared immediately to Loading & auto-retried
+            networkManager.setConnected(true)
+            assertTrue(viewModel.detailMovieState.value is MovieDetailUiState.Loading)
+            assertTrue(viewModel.reviewSourcesState.value.isLoading)
+            assertEquals(null, viewModel.reviewSourcesState.value.errorMessage)
+            assertEquals(null, viewModel.reviewSourcesState.value.errorType)
+            assertEquals(2, detailCalls)
+            assertEquals(2, reviewCalls)
+
+            detailRetryGate.complete(ResultData.Success(sampleMovieDetail(558449)))
+            reviewRetryGate.complete(
+                ResultData.Success(
+                    listOf(
+                        ReviewSource(
+                            id = "rev_1",
+                            title = "Review",
+                            channelName = "Channel",
+                            youtubeUrl = "https://youtube.com/watch?v=abc",
+                            videoId = "abc"
+                        )
+                    )
+                )
+            )
+            assertTrue(viewModel.detailMovieState.first { it is MovieDetailUiState.Success } is MovieDetailUiState.Success)
+            assertEquals(1, viewModel.reviewSourcesState.value.sources.size)
+
+            // Subsequent disconnect + reconnect after success does NOT trigger redundant calls
+            networkManager.setConnected(false)
+            networkManager.setConnected(true)
+            assertEquals(2, detailCalls)
+            assertEquals(2, reviewCalls)
+        } finally {
+            testScope.cancel()
+        }
+    }
+
+    @Test
+    fun initialApiError_doesNotAutoRetryOnReconnect() = runBlocking {
+        var detailCalls = 0
+        val movieRepo = FakeMovieRepository(
+            detailResponse = {
+                detailCalls++
+                ResultData.ApiError("404 not found")
+            }
+        )
+        val networkManager = FakeNetworkManager(initialConnected = false)
+        val testScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+
+        try {
+            val viewModel = createViewModel(
+                movieRepo = movieRepo,
+                networkManager = networkManager,
+                testScope = testScope
+            )
+
+            viewModel.loadMovieDetail(sampleMovie(id = 404))
+            val errorState = viewModel.detailMovieState.first {
+                it is MovieDetailUiState.Error
+            } as MovieDetailUiState.Error
+            assertEquals(DataErrorType.API, errorState.errorType)
+            assertEquals(1, detailCalls)
+
+            networkManager.setConnected(true)
+            assertEquals(1, detailCalls)
+            assertTrue(viewModel.detailMovieState.value is MovieDetailUiState.Error)
+        } finally {
+            testScope.cancel()
+        }
+    }
+
     private fun createViewModel(
         movieRepo: MovieRepository = FakeMovieRepository(),
+        reviewRepo: ReviewRepository = FakeReviewRepository(),
         savedRepo: SavedMovieRepository = FakeSavedMovieRepository(),
+        networkManager: INetworkManager = FakeNetworkManager(initialConnected = true),
         clock: () -> Long = { 1_000L },
         testScope: CoroutineScope
     ): MovieDetailViewModel = MovieDetailViewModel(
         getFullDetailMovieUseCase = GetFullDetailMovieUseCase(movieRepo),
-        reviewRepository = FakeReviewRepository(),
+        reviewRepository = reviewRepo,
         watchProgressRepository = FakeWatchProgressRepository(),
         savedMovieRepository = savedRepo,
+        networkManager = networkManager,
         clock = clock,
         coroutineScopeOverride = testScope
     )
+
+    private fun sampleMovieDetail(id: Int) = MovieDetail(
+        adult = false,
+        backdropPath = "/detail_backdrop.jpg",
+        genres = listOf(Genre(28, "Action")),
+        id = id,
+        originalLanguage = "en",
+        originalTitle = "Gladiator II Detail",
+        overview = "Detail overview",
+        popularity = 200.0,
+        posterPath = "/detail_poster.jpg",
+        releaseDate = "2024-11-15",
+        title = "Gladiator II Detail",
+        video = false,
+        voteAverage = 8.2,
+        voteCount = 250,
+        duration = 148,
+        isFavorite = false,
+        country = "US"
+    )
+
+    private class FakeNetworkManager(initialConnected: Boolean) : INetworkManager {
+        private val connected = MutableStateFlow(initialConnected)
+        override fun isNetworkConnected(): Boolean = connected.value
+        override fun observeIsNetworkConnected(): Flow<Boolean> = connected
+        fun setConnected(isConnected: Boolean) {
+            connected.value = isConnected
+        }
+    }
 
     private fun sampleMovie(
         id: Int,
@@ -264,11 +415,15 @@ class MovieDetailViewModelTest {
             ResultData.Success(emptyList())
     }
 
-    private class FakeReviewRepository : ReviewRepository {
+    private class FakeReviewRepository(
+        private val responseHandler: suspend () -> ResultData<List<ReviewSource>, String> = {
+            ResultData.Success(emptyList())
+        }
+    ) : ReviewRepository {
         override suspend fun getReviewSources(
             movieId: Int,
             movieTitle: String
-        ): ResultData<List<ReviewSource>, String> = ResultData.Success(emptyList())
+        ): ResultData<List<ReviewSource>, String> = responseHandler()
     }
 
     private class FakeWatchProgressRepository : WatchProgressRepository {

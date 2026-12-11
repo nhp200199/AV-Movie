@@ -88,7 +88,6 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.toLowerCase
 import androidx.compose.ui.text.withStyle
@@ -120,6 +119,8 @@ import com.av.movie.domain.model.ReviewSource
 import com.av.movie.domain.model.Video
 import com.av.movie.domain.model.WatchProgress
 import com.av.movie.domain.usecase.FullDetailMovie
+import com.av.movie.presentation.components.DataErrorStateView
+import com.av.movie.presentation.components.DataStateView
 import com.av.movie.presentation.components.MovieAction
 import com.av.movie.presentation.components.MovieInfo
 import com.av.movie.presentation.components.MovieItem
@@ -289,9 +290,10 @@ fun MovieDetailScreen(
         ) {
             when (uiState) {
                 is MovieDetailUiState.Error -> {
-                    DetailErrorSection(
+                    DataErrorStateView(
+                        errorType = uiState.errorType,
                         onRetry = onRetry,
-                        modifier = Modifier.align(Alignment.Center)
+                        modifier = Modifier.fillMaxSize()
                     )
                 }
 
@@ -464,7 +466,8 @@ fun MovieDetailScreen(
                     }
 
                     is MovieDetailUiState.Error -> {
-                        DetailErrorSection(
+                        DataErrorStateView(
+                            errorType = uiState.errorType,
                             onRetry = onRetry,
                             modifier = Modifier.fillMaxSize()
                         )
@@ -811,7 +814,12 @@ fun VideoSection(
 ) {
     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     if (data.isEmpty()) {
-        EmptyTabMessage(text = stringResource(R.string.movie_detail_empty_trailers), modifier = modifier)
+        DataStateView(
+            iconRes = R.drawable.ic_state_empty,
+            title = stringResource(R.string.movie_detail_empty_trailers),
+            description = stringResource(R.string.movie_detail_empty_trailers_description),
+            modifier = modifier
+        )
         return
     }
 
@@ -847,7 +855,12 @@ fun MoreLikeThisSection(
 ) {
     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     if (recommendations.isEmpty()) {
-        EmptyTabMessage(text = stringResource(R.string.movie_detail_empty_similar), modifier = modifier)
+        DataStateView(
+            iconRes = R.drawable.ic_state_empty,
+            title = stringResource(R.string.movie_detail_empty_similar),
+            description = stringResource(R.string.movie_detail_empty_similar_description),
+            modifier = modifier
+        )
         return
     }
 
@@ -1194,59 +1207,6 @@ fun TrailerItem(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun EmptyTabMessage(
-    text: String,
-    modifier: Modifier = Modifier
-) {
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = modifier.padding(24.dp)
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
-    }
-}
-
-@Composable
-private fun DetailErrorSection(
-    onRetry: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-        modifier = modifier.padding(24.dp)
-    ) {
-        Text(
-            text = stringResource(R.string.movie_detail_error_message),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-            textAlign = TextAlign.Center
-        )
-        Spacer(modifier = Modifier.height(12.dp))
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .clip(CircleShape)
-                .background(LocalAVMovieColors.current.accentGradient)
-                .clickable(onClick = onRetry)
-                .padding(horizontal = 24.dp, vertical = 10.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.common_retry),
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold,
-                color = White
-            )
         }
     }
 }

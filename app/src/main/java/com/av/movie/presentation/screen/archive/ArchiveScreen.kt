@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -27,7 +26,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -46,7 +44,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -61,6 +58,7 @@ import com.av.movie.domain.model.AppLanguage
 import com.av.movie.domain.model.Movie
 import com.av.movie.domain.model.SavedMovie
 import com.av.movie.domain.model.WatchProgress
+import com.av.movie.presentation.components.DataStateView
 import com.av.movie.presentation.components.MovieItem
 import com.av.movie.presentation.components.PrefetchLazyGridImages
 import com.av.movie.presentation.components.PrefetchLazyListImages
@@ -141,23 +139,55 @@ private fun ArchiveContentGrid(
     onSavedMovieLongClick: (SavedMovie) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    if (savedMovies.isEmpty()) {
+        Column(
+            modifier = modifier.testTag(TestTags.ARCHIVE_SAVED_GRID)
+        ) {
+            if (continueWatchingItems.isNotEmpty()) {
+                ContinueWatchingSection(
+                    items = continueWatchingItems,
+                    currentLanguage = currentLanguage,
+                    onItemClick = onNavigateToContinueWatching
+                )
+            }
+
+            Text(
+                text = stringResource(R.string.archive_saved_title),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier
+                    .testTag(TestTags.ARCHIVE_SAVED_TITLE)
+                    .padding(start = 16.dp, end = 16.dp, top = 16.dp)
+            )
+
+            DataStateView(
+                iconRes = R.drawable.ic_bookmark_outline,
+                title = stringResource(R.string.archive_saved_empty_title),
+                description = stringResource(R.string.archive_saved_empty_subtitle),
+                modifier = Modifier
+                    .testTag(TestTags.ARCHIVE_SAVED_EMPTY_STATE)
+                    .fillMaxWidth()
+                    .weight(1f)
+            )
+        }
+        return
+    }
+
     val gridState = rememberLazyGridState()
     val headerCount = (if (continueWatchingItems.isNotEmpty()) 1 else 0) + 1
 
-    if (savedMovies.isNotEmpty()) {
-        PrefetchLazyGridImages(
-            gridState = gridState,
-            itemCount = headerCount + savedMovies.size,
-            imageUrlAt = { gridIdx ->
-                val movieIdx = gridIdx - headerCount
-                if (movieIdx in savedMovies.indices) {
-                    getFullPosterPath(savedMovies[movieIdx].posterPath)
-                } else {
-                    ""
-                }
+    PrefetchLazyGridImages(
+        gridState = gridState,
+        itemCount = headerCount + savedMovies.size,
+        imageUrlAt = { gridIdx ->
+            val movieIdx = gridIdx - headerCount
+            if (movieIdx in savedMovies.indices) {
+                getFullPosterPath(savedMovies[movieIdx].posterPath)
+            } else {
+                ""
             }
-        )
-    }
+        }
+    )
 
     LazyVerticalGrid(
         state = gridState,
@@ -195,38 +225,24 @@ private fun ArchiveContentGrid(
             )
         }
 
-        if (savedMovies.isEmpty()) {
-            item(
-                key = "saved_empty",
-                span = { GridItemSpan(maxLineSpan) },
-                contentType = "saved_empty"
-            ) {
-                SavedMoviesEmptyState(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 32.dp, vertical = 48.dp)
-                )
+        items(
+            count = savedMovies.size,
+            key = { savedMovies[it].movieId },
+            contentType = { "saved_movie_poster" }
+        ) { idx ->
+            val savedMovie = savedMovies[idx]
+            val itemPadding = if (idx % 2 == 0) {
+                PaddingValues(start = 16.dp, end = 8.dp)
+            } else {
+                PaddingValues(start = 8.dp, end = 16.dp)
             }
-        } else {
-            items(
-                count = savedMovies.size,
-                key = { savedMovies[it].movieId },
-                contentType = { "saved_movie_poster" }
-            ) { idx ->
-                val savedMovie = savedMovies[idx]
-                val itemPadding = if (idx % 2 == 0) {
-                    PaddingValues(start = 16.dp, end = 8.dp)
-                } else {
-                    PaddingValues(start = 8.dp, end = 16.dp)
-                }
-                MovieItem(
-                    movie = savedMovie.toMovie(),
-                    titleColor = MaterialTheme.colorScheme.onBackground,
-                    onNavigateToMovieDetail = onNavigateToMovieDetail,
-                    onLongClick = { onSavedMovieLongClick(savedMovie) },
-                    modifier = Modifier.padding(itemPadding)
-                )
-            }
+            MovieItem(
+                movie = savedMovie.toMovie(),
+                titleColor = MaterialTheme.colorScheme.onBackground,
+                onNavigateToMovieDetail = onNavigateToMovieDetail,
+                onLongClick = { onSavedMovieLongClick(savedMovie) },
+                modifier = Modifier.padding(itemPadding)
+            )
         }
     }
 }
@@ -283,50 +299,6 @@ fun ContinueWatchingSection(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun SavedMoviesEmptyState(
-    modifier: Modifier = Modifier
-) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-        modifier = modifier.testTag(TestTags.ARCHIVE_SAVED_EMPTY_STATE)
-    ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(64.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
-        ) {
-            Icon(
-                painter = painterResource(id = R.drawable.ic_bookmark_outline),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(30.dp)
-            )
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Text(
-            text = stringResource(R.string.archive_saved_empty_title),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-            textAlign = TextAlign.Center
-        )
-
-        Spacer(modifier = Modifier.height(6.dp))
-
-        Text(
-            text = stringResource(R.string.archive_saved_empty_subtitle),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
     }
 }
 

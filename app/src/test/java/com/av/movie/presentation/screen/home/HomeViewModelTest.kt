@@ -1,5 +1,8 @@
 package com.av.movie.presentation.screen.home
 
+import com.av.movie.core.network.DataErrorType
+import com.av.movie.core.network.INetworkManager
+import com.av.movie.core.network.NoNetworkConnectionException
 import com.av.movie.data.model.ResultData
 import com.av.movie.domain.model.AppLanguage
 import com.av.movie.domain.model.Cast
@@ -10,10 +13,12 @@ import com.av.movie.domain.model.MoviePage
 import com.av.movie.domain.model.Video
 import com.av.movie.domain.repository.LanguageRepository
 import com.av.movie.domain.repository.MovieRepository
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -29,12 +34,14 @@ class HomeViewModelTest {
     fun languageChange_reloadsHomeDataImmediatelyAfterInitialLoad() = runBlocking {
         val languageRepository = FakeLanguageRepository(AppLanguage.VIETNAMESE)
         val movieRepository = FakeLanguageAwareMovieRepository(languageRepository)
+        val networkManager = FakeNetworkManager(initialConnected = true)
         val testScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
 
         try {
             val viewModel = HomeViewModel(
                 movieRepository = movieRepository,
                 languageRepository = languageRepository,
+                networkManager = networkManager,
                 coroutineScopeOverride = testScope
             )
 
@@ -70,6 +77,98 @@ class HomeViewModelTest {
         }
     }
 
+    @Test
+    fun initialLoadNetworkError_autoRetriesAndClearsErrorOnReconnect() = runBlocking {
+        val languageRepository = FakeLanguageRepository(AppLanguage.VIETNAMESE)
+        val retryGate = CompletableDeferred<ResultData<List<Movie>, String>>()
+        val movieRepository = FakeLanguageAwareMovieRepository(
+            languageRepository = languageRepository,
+            popularOverride = { attempt ->
+                if (attempt == 1) {
+                    ResultData.OperationError(NoNetworkConnectionException())
+                } else {
+                    retryGate.await()
+                }
+            }
+        )
+        val networkManager = FakeNetworkManager(initialConnected = false)
+        val testScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+
+        try {
+            val viewModel = HomeViewModel(
+                movieRepository = movieRepository,
+                languageRepository = languageRepository,
+                networkManager = networkManager,
+                coroutineScopeOverride = testScope
+            )
+
+            viewModel.getInitialData()
+            val errorState = viewModel.uiState.first { it is HomeUiState.Error } as HomeUiState.Error
+            assertEquals(DataErrorType.NETWORK, errorState.errorType)
+            assertEquals(1, movieRepository.loadCount)
+
+            // Network reconnects -> error state is immediately cleared to Loading and auto-retry runs
+            networkManager.setConnected(true)
+            val loadingState = viewModel.uiState.first { it is HomeUiState.Loading }
+            assertTrue(loadingState is HomeUiState.Loading)
+            assertEquals(2, movieRepository.loadCount)
+
+            retryGate.complete(ResultData.Success(listOf(movieRepository.localizedMovie(10))))
+            val successState = viewModel.uiState.first { it is HomeUiState.Success } as HomeUiState.Success
+            assertEquals("Phim VI", successState.data.popularMovies.first().title)
+
+            // Subsequent disconnect + reconnect after success does NOT trigger redundant reload
+            networkManager.setConnected(false)
+            networkManager.setConnected(true)
+            assertEquals(2, movieRepository.loadCount)
+        } finally {
+            testScope.cancel()
+        }
+    }
+
+    @Test
+    fun initialLoadApiError_doesNotAutoRetryOnReconnect() = runBlocking {
+        val languageRepository = FakeLanguageRepository(AppLanguage.VIETNAMESE)
+        val movieRepository = FakeLanguageAwareMovieRepository(
+            languageRepository = languageRepository,
+            popularOverride = { ResultData.ApiError("Server 500") }
+        )
+        val networkManager = FakeNetworkManager(initialConnected = false)
+        val testScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+
+        try {
+            val viewModel = HomeViewModel(
+                movieRepository = movieRepository,
+                languageRepository = languageRepository,
+                networkManager = networkManager,
+                coroutineScopeOverride = testScope
+            )
+
+            viewModel.getInitialData()
+            val errorState = viewModel.uiState.first { it is HomeUiState.Error } as HomeUiState.Error
+            assertEquals(DataErrorType.API, errorState.errorType)
+            assertEquals(1, movieRepository.loadCount)
+
+            networkManager.setConnected(true)
+            assertEquals(1, movieRepository.loadCount)
+            assertEquals(HomeUiState.Error(DataErrorType.API), viewModel.uiState.value)
+        } finally {
+            testScope.cancel()
+        }
+    }
+
+    private class FakeNetworkManager(initialConnected: Boolean) : INetworkManager {
+        private val connected = MutableStateFlow(initialConnected)
+
+        override fun isNetworkConnected(): Boolean = connected.value
+
+        override fun observeIsNetworkConnected(): Flow<Boolean> = connected
+
+        fun setConnected(isConnected: Boolean) {
+            connected.value = isConnected
+        }
+    }
+
     private class FakeLanguageRepository(initial: AppLanguage) : LanguageRepository {
         private val _currentLanguage = MutableStateFlow(initial)
         override val currentLanguage: StateFlow<AppLanguage> = _currentLanguage.asStateFlow()
@@ -80,13 +179,14 @@ class HomeViewModelTest {
     }
 
     private class FakeLanguageAwareMovieRepository(
-        private val languageRepository: LanguageRepository
+        private val languageRepository: LanguageRepository,
+        private val popularOverride: (suspend (Int) -> ResultData<List<Movie>, String>)? = null
     ) : MovieRepository {
         val requestedLanguages = mutableListOf<String>()
         var loadCount: Int = 0
             private set
 
-        private fun localizedMovie(id: Int): Movie {
+        fun localizedMovie(id: Int): Movie {
             val lang = languageRepository.currentLanguage.value
             val title = if (lang == AppLanguage.VIETNAMESE) "Phim VI" else "Movie EN"
             return Movie(
@@ -114,6 +214,7 @@ class HomeViewModelTest {
         override suspend fun getPopularMovies(page: Int): ResultData<List<Movie>, String> {
             loadCount++
             requestedLanguages += languageRepository.currentLanguage.value.code
+            popularOverride?.let { return it(loadCount) }
             return ResultData.Success(listOf(localizedMovie(10)))
         }
 

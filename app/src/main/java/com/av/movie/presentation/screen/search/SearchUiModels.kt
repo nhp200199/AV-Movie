@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.av.avmovie.R
+import com.av.movie.core.network.DataErrorType
 import com.av.movie.domain.model.AvailableSearchFilters
 import com.av.movie.domain.model.Movie
 import com.av.movie.domain.model.SearchMovieFilter
@@ -14,7 +15,7 @@ sealed class SearchResultState {
     data object Idle : SearchResultState()
     data object Loading : SearchResultState()
     data class Success(val movies: List<Movie>) : SearchResultState()
-    data object Error : SearchResultState()
+    data class Error(val errorType: DataErrorType = DataErrorType.API) : SearchResultState()
 }
 
 sealed class ActiveFilterChip {

@@ -33,6 +33,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -70,14 +71,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import coil3.compose.AsyncImage
 import com.av.avmovie.R
+import com.av.movie.core.network.DataErrorType
 import com.av.movie.core.utils.getFullBackdropPath
 import com.av.movie.core.utils.getFullPosterPath
-import com.av.movie.dataTest.ALL_GENRES
 import com.av.movie.dataTest.GLADIATOR_II
 import com.av.movie.dataTest.MODEL_POPULAR_MOVIES
 import com.av.movie.domain.model.Category
 import com.av.movie.domain.model.Genre
 import com.av.movie.domain.model.Movie
+import com.av.movie.presentation.components.DataErrorStateView
+import com.av.movie.presentation.components.DataStateView
 import com.av.movie.presentation.components.GenreItem
 import com.av.movie.presentation.components.MovieItem
 import com.av.movie.presentation.components.PrefetchCircularImages
@@ -122,7 +125,8 @@ fun HomeScreenVM(
         uiState = uiState,
         onNavigateToCategoryDetail = onNavigateToCategoryDetail,
         onNavigateToGenreDetail = onNavigateToGenreDetail,
-        onNavigateToMovieDetail = onNavigateToMovieDetail
+        onNavigateToMovieDetail = onNavigateToMovieDetail,
+        onRetry = viewModel::getInitialData
     )
 }
 
@@ -132,59 +136,109 @@ fun HomeScreen(
     onNavigateToCategoryDetail: (category: Category) -> Unit,
     onNavigateToMovieDetail: (Movie) -> Unit,
     modifier: Modifier = Modifier,
-    onNavigateToGenreDetail: (Genre) -> Unit = {}
+    onNavigateToGenreDetail: (Genre) -> Unit = {},
+    onRetry: () -> Unit = {}
 ) {
     val backgroundColor = MaterialTheme.colorScheme.background
 
-    LazyColumn(
-        contentPadding = PaddingValues(bottom = 24.dp),
+    Box(
         modifier = modifier
             .testTag(TestTags.HOME_SCREEN)
             .fillMaxSize()
             .background(backgroundColor)
     ) {
-        item(key = "carousel", contentType = "carousel") {
-            MovieCarousel(
-                modifier = Modifier
-                    .testTag(TestTags.HOME_CAROUSEL)
-                    .fillMaxWidth(),
-                movies = (uiState as? HomeUiState.Success)?.data?.nowPlayingMovies ?: MODEL_POPULAR_MOVIES,
-                onNavigateToMovieDetail = onNavigateToMovieDetail
-            )
-        }
+        when (uiState) {
+            HomeUiState.Initial,
+            HomeUiState.Loading -> {
+                CircularProgressIndicator(
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.align(Alignment.Center)
+                )
+            }
 
-        item(key = "popular", contentType = "movie_row") {
-            Spacer(modifier = Modifier.height(8.dp))
-            MovieCategorySection(
-                title = stringResource(R.string.home_section_popular),
-                category = Category.POPULAR,
-                movies = (uiState as? HomeUiState.Success)?.data?.popularMovies ?: MODEL_POPULAR_MOVIES,
-                onNavigateToCategoryDetail = onNavigateToCategoryDetail,
-                onNavigateToMovieDetail = onNavigateToMovieDetail
-            )
-        }
+            is HomeUiState.Error -> {
+                DataErrorStateView(
+                    errorType = uiState.errorType,
+                    onRetry = onRetry,
+                    retryButtonTestTag = TestTags.HOME_RETRY_BUTTON,
+                    modifier = Modifier
+                        .testTag(TestTags.HOME_ERROR_STATE)
+                        .fillMaxSize()
+                )
+            }
 
-        item(key = "genres", contentType = "genres") {
-            Spacer(modifier = Modifier.height(24.dp))
-            Genres(
-                genres = (uiState as? HomeUiState.Success)?.data?.genres ?: ALL_GENRES,
-                onGenreClick = onNavigateToGenreDetail,
-                modifier = Modifier
-                    .testTag(TestTags.HOME_CATEGORIES_GRID)
-                    .fillMaxWidth()
-            )
-        }
+            is HomeUiState.Success -> {
+                val homeData = uiState.data
+                if (homeData.isEmpty) {
+                    DataStateView(
+                        iconRes = R.drawable.ic_state_empty,
+                        title = stringResource(R.string.home_empty_title),
+                        description = stringResource(R.string.home_empty_description),
+                        onRetry = onRetry,
+                        retryButtonTestTag = TestTags.HOME_RETRY_BUTTON,
+                        modifier = Modifier
+                            .testTag(TestTags.HOME_EMPTY_STATE)
+                            .fillMaxSize()
+                    )
+                } else {
+                    LazyColumn(
+                        contentPadding = PaddingValues(bottom = 24.dp),
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        if (homeData.nowPlayingMovies.isNotEmpty()) {
+                            item(key = "carousel", contentType = "carousel") {
+                                MovieCarousel(
+                                    modifier = Modifier
+                                        .testTag(TestTags.HOME_CAROUSEL)
+                                        .fillMaxWidth(),
+                                    movies = homeData.nowPlayingMovies,
+                                    onNavigateToMovieDetail = onNavigateToMovieDetail
+                                )
+                            }
+                        }
 
-        item(key = "top_rated", contentType = "movie_row") {
-            Spacer(modifier = Modifier.height(24.dp))
-            MovieCategorySection(
-                title = stringResource(Category.TOP_RATED.titleRes()),
-                category = Category.TOP_RATED,
-                movies = (uiState as? HomeUiState.Success)?.data?.topRatedMovies ?: MODEL_POPULAR_MOVIES,
-                isBackdrop = true,
-                onNavigateToCategoryDetail = onNavigateToCategoryDetail,
-                onNavigateToMovieDetail = onNavigateToMovieDetail
-            )
+                        if (homeData.popularMovies.isNotEmpty()) {
+                            item(key = "popular", contentType = "movie_row") {
+                                Spacer(modifier = Modifier.height(8.dp))
+                                MovieCategorySection(
+                                    title = stringResource(R.string.home_section_popular),
+                                    category = Category.POPULAR,
+                                    movies = homeData.popularMovies,
+                                    onNavigateToCategoryDetail = onNavigateToCategoryDetail,
+                                    onNavigateToMovieDetail = onNavigateToMovieDetail
+                                )
+                            }
+                        }
+
+                        if (homeData.genres.isNotEmpty()) {
+                            item(key = "genres", contentType = "genres") {
+                                Spacer(modifier = Modifier.height(24.dp))
+                                Genres(
+                                    genres = homeData.genres,
+                                    onGenreClick = onNavigateToGenreDetail,
+                                    modifier = Modifier
+                                        .testTag(TestTags.HOME_CATEGORIES_GRID)
+                                        .fillMaxWidth()
+                                )
+                            }
+                        }
+
+                        if (homeData.topRatedMovies.isNotEmpty()) {
+                            item(key = "top_rated", contentType = "movie_row") {
+                                Spacer(modifier = Modifier.height(24.dp))
+                                MovieCategorySection(
+                                    title = stringResource(Category.TOP_RATED.titleRes()),
+                                    category = Category.TOP_RATED,
+                                    movies = homeData.topRatedMovies,
+                                    isBackdrop = true,
+                                    onNavigateToCategoryDetail = onNavigateToCategoryDetail,
+                                    onNavigateToMovieDetail = onNavigateToMovieDetail
+                                )
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -622,6 +676,18 @@ fun PopularMoviePreview() {
             modifier = Modifier.fillMaxWidth(),
             movie = GLADIATOR_II,
             onNavigateToMovieDetail = {}
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun HomeScreenNetworkErrorPreview() {
+    AVMovieTheme(darkTheme = false) {
+        HomeScreen(
+            uiState = HomeUiState.Error(DataErrorType.NETWORK),
+            onNavigateToMovieDetail = {},
+            onNavigateToCategoryDetail = {}
         )
     }
 }
