@@ -9,11 +9,15 @@ object TestTags {
     const val HOME_SCREEN = "home_screen"
     const val HOME_CAROUSEL = "home_carousel"
     const val HOME_CATEGORIES_GRID = "home_categories_grid"
+    const val HOME_ERROR_STATE = "home_error_state"
+    const val HOME_EMPTY_STATE = "home_empty_state"
+    const val HOME_RETRY_BUTTON = "home_retry_button"
     fun homeCategoryItem(genreId: Int) = "home_category_item_$genreId"
     fun homeSection(categoryKey: String) = "home_section_${normalize(categoryKey)}"
     fun homeSeeAll(categoryKey: String) = "home_see_all_${normalize(categoryKey)}"
 
-    // Shared Movie Components
+    // Shared State & Movie Components
+    const val DATA_STATE_RETRY_BUTTON = "data_state_retry_button"
     fun movieItem(movieId: Int) = "movie_item_$movieId"
     const val MOVIE_RATING_BADGE = "movie_rating_badge"
 

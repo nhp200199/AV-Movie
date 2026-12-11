@@ -66,5 +66,9 @@ class TestTagsTest {
         assertEquals("archive_unsave_sheet", TestTags.ARCHIVE_UNSAVE_SHEET)
         assertEquals("archive_unsave_confirm_button", TestTags.ARCHIVE_UNSAVE_CONFIRM_BUTTON)
         assertEquals("archive_unsave_cancel_button", TestTags.ARCHIVE_UNSAVE_CANCEL_BUTTON)
+        assertEquals("home_error_state", TestTags.HOME_ERROR_STATE)
+        assertEquals("home_empty_state", TestTags.HOME_EMPTY_STATE)
+        assertEquals("home_retry_button", TestTags.HOME_RETRY_BUTTON)
+        assertEquals("data_state_retry_button", TestTags.DATA_STATE_RETRY_BUTTON)
     }
 }

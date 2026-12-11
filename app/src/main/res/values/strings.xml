@@ -13,6 +13,12 @@
     <string name="common_checked">Selected</string>
     <string name="common_all">All</string>
 
+    <!-- Data States -->
+    <string name="state_network_error_title">No internet connection</string>
+    <string name="state_network_error_description">Please check your Wi-Fi or mobile data and try again.</string>
+    <string name="state_api_error_title">Something went wrong</string>
+    <string name="state_api_error_description">Unable to load data right now. Please try again later.</string>
+
     <!-- Bottom Navigation -->
     <string name="nav_home">Home</string>
     <string name="nav_explore">Explore</string>
@@ -40,6 +46,8 @@
     <string name="home_category_top_rated_title">Top Rated</string>
     <string name="home_section_categories">Categories</string>
     <string name="home_see_all">See all</string>
+    <string name="home_empty_title">No movies available</string>
+    <string name="home_empty_description">There are no movies to display right now. Please try again later.</string>
 
     <!-- Category Detail Screen -->
     <string name="category_detail_error_title">Something went wrong</string>
@@ -67,7 +75,9 @@
     <string name="movie_detail_duration_format">%1$dh %2$dm</string>
     <string name="movie_detail_casts">Casts</string>
     <string name="movie_detail_empty_trailers">No trailers available</string>
+    <string name="movie_detail_empty_trailers_description">This movie does not have any official trailers yet.</string>
     <string name="movie_detail_empty_similar">No similar movies found</string>
+    <string name="movie_detail_empty_similar_description">We couldn\'t find any similar movies for this title.</string>
     <string name="movie_detail_error_message">Could not load movie details</string>
     <string name="movie_detail_play_trailer">Play trailer</string>
     <string name="movie_detail_trailer_default_subtitle">Trailer</string>

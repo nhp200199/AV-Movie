@@ -13,6 +13,12 @@
     <string name="common_checked">Đã chọn</string>
     <string name="common_all">Tất cả</string>
 
+    <!-- Data States -->
+    <string name="state_network_error_title">Không có kết nối mạng</string>
+    <string name="state_network_error_description">Vui lòng kiểm tra Wi-Fi hoặc dữ liệu di động và thử lại.</string>
+    <string name="state_api_error_title">Đã xảy ra lỗi</string>
+    <string name="state_api_error_description">Không thể tải dữ liệu lúc này. Vui lòng thử lại sau.</string>
+
     <!-- Bottom Navigation -->
     <string name="nav_home">Trang chủ</string>
     <string name="nav_explore">Khám phá</string>
@@ -40,6 +46,8 @@
     <string name="home_category_top_rated_title">Đánh giá cao</string>
     <string name="home_section_categories">Thể loại</string>
     <string name="home_see_all">Xem tất cả</string>
+    <string name="home_empty_title">Chưa có dữ liệu phim</string>
+    <string name="home_empty_description">Hiện chưa có phim nào để hiển thị. Vui lòng thử lại sau.</string>
 
     <!-- Category Detail Screen -->
     <string name="category_detail_error_title">Đã xảy ra lỗi</string>
@@ -67,7 +75,9 @@
     <string name="movie_detail_duration_format">%1$dg %2$dp</string>
     <string name="movie_detail_casts">Diễn viên</string>
     <string name="movie_detail_empty_trailers">Chưa có trailer</string>
+    <string name="movie_detail_empty_trailers_description">Phim này hiện chưa có trailer chính thức nào.</string>
     <string name="movie_detail_empty_similar">Chưa có phim tương tự</string>
+    <string name="movie_detail_empty_similar_description">Hiện chưa tìm thấy phim tương tự cho tác phẩm này.</string>
     <string name="movie_detail_error_message">Không thể tải thông tin phim</string>
     <string name="movie_detail_play_trailer">Phát trailer</string>
     <string name="movie_detail_trailer_default_subtitle">Trailer</string>
