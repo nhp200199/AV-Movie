@@ -24,10 +24,15 @@
     <string name="setting_language_label">Ngôn ngữ</string>
     <string name="setting_language_description">Ngôn ngữ hiển thị</string>
     <string name="setting_language_picker_title">Chọn ngôn ngữ</string>
+    <string name="setting_theme_label">Giao diện</string>
+    <string name="setting_theme_picker_title">Chọn giao diện</string>
     <string name="setting_feedback_label">Góp ý</string>
     <string name="setting_app_version_label">Phiên bản ứng dụng</string>
     <string name="language_vietnamese">Tiếng Việt</string>
     <string name="language_english">English</string>
+    <string name="theme_light">Sáng</string>
+    <string name="theme_dark">Tối</string>
+    <string name="theme_system">Theo hệ thống</string>
 
     <!-- Home Screen -->
     <string name="home_section_popular">Phổ biến</string>

@@ -55,10 +55,10 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.av.avmovie.R
 import com.av.movie.domain.model.AppLanguage
+import com.av.movie.domain.model.AppThemeMode
 import com.av.movie.presentation.testing.TestTags
 import com.av.movie.ui.theme.AVMovieTheme
-import com.av.movie.ui.theme.BrandGradient
-import com.av.movie.ui.theme.BrandPrimary
+import com.av.movie.ui.theme.LocalAVMovieColors
 import com.av.movie.ui.theme.UrbanistFontFamily
 
 @Composable
@@ -68,11 +68,14 @@ fun SettingScreenVM(
     viewModel: SettingViewModel = hiltViewModel()
 ) {
     val currentLanguage by viewModel.currentLanguage.collectAsStateWithLifecycle()
+    val currentThemeMode by viewModel.currentThemeMode.collectAsStateWithLifecycle()
 
     SettingScreen(
         currentLanguage = currentLanguage,
+        currentThemeMode = currentThemeMode,
         appVersion = viewModel.appVersion,
         onLanguageSelected = viewModel::onLanguageSelected,
+        onThemeModeSelected = viewModel::onThemeModeSelected,
         onFeedbackClick = onFeedbackClick,
         modifier = modifier
     )
@@ -82,12 +85,15 @@ fun SettingScreenVM(
 @Composable
 fun SettingScreen(
     currentLanguage: AppLanguage,
+    currentThemeMode: AppThemeMode,
     appVersion: String,
     onLanguageSelected: (AppLanguage) -> Unit,
+    onThemeModeSelected: (AppThemeMode) -> Unit,
     modifier: Modifier = Modifier,
     onFeedbackClick: () -> Unit = {}
 ) {
     var showLanguageSheet by remember { mutableStateOf(false) }
+    var showThemeSheet by remember { mutableStateOf(false) }
 
     Column(
         modifier = modifier
@@ -130,6 +136,21 @@ fun SettingScreen(
                     onClick = { showLanguageSheet = true },
                     modifier = Modifier.testTag(TestTags.SETTING_LANGUAGE_ITEM)
                 )
+
+                HorizontalDivider(
+                    thickness = 1.dp,
+                    color = MaterialTheme.colorScheme.outline,
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
+
+                SettingRowItem(
+                    iconRes = R.drawable.ic_settings_theme,
+                    title = stringResource(R.string.setting_theme_label),
+                    trailingValue = stringResource(currentThemeMode.labelRes()),
+                    showChevron = true,
+                    onClick = { showThemeSheet = true },
+                    modifier = Modifier.testTag(TestTags.SETTING_THEME_ITEM)
+                )
             }
 
             SettingsSectionCard(
@@ -169,6 +190,14 @@ fun SettingScreen(
             onDismiss = { showLanguageSheet = false }
         )
     }
+
+    if (showThemeSheet) {
+        ThemePickerBottomSheet(
+            currentThemeMode = currentThemeMode,
+            onSelectThemeMode = onThemeModeSelected,
+            onDismiss = { showThemeSheet = false }
+        )
+    }
 }
 
 @Composable
@@ -180,7 +209,7 @@ private fun SettingsSectionCard(
     Surface(
         shape = shape,
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, BrandGradient),
+        border = BorderStroke(1.dp, LocalAVMovieColors.current.accentGradient),
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
@@ -285,10 +314,75 @@ private fun LanguagePickerBottomSheet(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ThemePickerBottomSheet(
+    currentThemeMode: AppThemeMode,
+    onSelectThemeMode: (AppThemeMode) -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        modifier = modifier.testTag(TestTags.SETTING_THEME_SHEET)
+    ) {
+        ThemePickerSheetContent(
+            currentThemeMode = currentThemeMode,
+            onSelectThemeMode = { themeMode ->
+                onSelectThemeMode(themeMode)
+                onDismiss()
+            }
+        )
+    }
+}
+
 @Composable
 internal fun LanguagePickerSheetContent(
     currentLanguage: AppLanguage,
     onSelectLanguage: (AppLanguage) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    SettingsPickerSheetContent(
+        titleRes = R.string.setting_language_picker_title,
+        options = AppLanguage.entries,
+        selectedOption = currentLanguage,
+        labelResFor = { it.labelRes() },
+        tagFor = { TestTags.settingLanguageOption(it.code) },
+        onSelectOption = onSelectLanguage,
+        modifier = modifier
+    )
+}
+
+@Composable
+internal fun ThemePickerSheetContent(
+    currentThemeMode: AppThemeMode,
+    onSelectThemeMode: (AppThemeMode) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    SettingsPickerSheetContent(
+        titleRes = R.string.setting_theme_picker_title,
+        options = AppThemeMode.entries,
+        selectedOption = currentThemeMode,
+        labelResFor = { it.labelRes() },
+        tagFor = { TestTags.settingThemeOption(it.code) },
+        onSelectOption = onSelectThemeMode,
+        modifier = modifier
+    )
+}
+
+@Composable
+private fun <T> SettingsPickerSheetContent(
+    @StringRes titleRes: Int,
+    options: List<T>,
+    selectedOption: T,
+    labelResFor: (T) -> Int,
+    tagFor: (T) -> String,
+    onSelectOption: (T) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -297,7 +391,7 @@ internal fun LanguagePickerSheetContent(
             .navigationBarsPadding()
     ) {
         Text(
-            text = stringResource(R.string.setting_language_picker_title),
+            text = stringResource(titleRes),
             fontFamily = UrbanistFontFamily,
             fontSize = 19.sp,
             fontWeight = FontWeight.Bold,
@@ -318,11 +412,12 @@ internal fun LanguagePickerSheetContent(
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp, vertical = 16.dp)
         ) {
-            AppLanguage.entries.forEach { language ->
-                LanguagePickerItem(
-                    language = language,
-                    isSelected = language == currentLanguage,
-                    onClick = { onSelectLanguage(language) }
+            options.forEach { option ->
+                SettingsPickerOptionRow(
+                    label = stringResource(labelResFor(option)),
+                    isSelected = option == selectedOption,
+                    onClick = { onSelectOption(option) },
+                    modifier = Modifier.testTag(tagFor(option))
                 )
             }
         }
@@ -330,49 +425,49 @@ internal fun LanguagePickerSheetContent(
 }
 
 @Composable
-private fun LanguagePickerItem(
-    language: AppLanguage,
+private fun SettingsPickerOptionRow(
+    label: String,
     isSelected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val shape = RoundedCornerShape(12.dp)
+    val accentColor = MaterialTheme.colorScheme.primary
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
         modifier = modifier
-            .testTag(TestTags.settingLanguageOption(language.code))
             .fillMaxWidth()
             .clip(shape)
             .background(
                 color = if (isSelected) {
-                    BrandPrimary.copy(alpha = 0.12f)
+                    accentColor.copy(alpha = 0.12f)
                 } else {
                     MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
                 }
             )
             .border(
                 width = if (isSelected) 1.5.dp else 1.dp,
-                color = if (isSelected) BrandPrimary else MaterialTheme.colorScheme.outline,
+                color = if (isSelected) accentColor else MaterialTheme.colorScheme.outline,
                 shape = shape
             )
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 14.dp)
     ) {
         Text(
-            text = stringResource(language.labelRes()),
+            text = label,
             fontFamily = UrbanistFontFamily,
             fontSize = 16.sp,
             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-            color = if (isSelected) BrandPrimary else MaterialTheme.colorScheme.onSurface
+            color = if (isSelected) accentColor else MaterialTheme.colorScheme.onSurface
         )
 
         if (isSelected) {
             Icon(
                 imageVector = Icons.Filled.CheckCircle,
                 contentDescription = stringResource(R.string.common_checked),
-                tint = BrandPrimary,
+                tint = accentColor,
                 modifier = Modifier.size(22.dp)
             )
         }
@@ -385,14 +480,23 @@ private fun AppLanguage.labelRes(): Int = when (this) {
     AppLanguage.ENGLISH -> R.string.language_english
 }
 
+@StringRes
+private fun AppThemeMode.labelRes(): Int = when (this) {
+    AppThemeMode.LIGHT -> R.string.theme_light
+    AppThemeMode.DARK -> R.string.theme_dark
+    AppThemeMode.SYSTEM -> R.string.theme_system
+}
+
 @Preview(showBackground = true)
 @Composable
 private fun SettingScreenLightPreview() {
     AVMovieTheme(darkTheme = false) {
         SettingScreen(
             currentLanguage = AppLanguage.VIETNAMESE,
+            currentThemeMode = AppThemeMode.LIGHT,
             appVersion = "1.0",
-            onLanguageSelected = {}
+            onLanguageSelected = {},
+            onThemeModeSelected = {}
         )
     }
 }
@@ -403,8 +507,10 @@ private fun SettingScreenDarkPreview() {
     AVMovieTheme(darkTheme = true) {
         SettingScreen(
             currentLanguage = AppLanguage.ENGLISH,
+            currentThemeMode = AppThemeMode.DARK,
             appVersion = "1.0",
-            onLanguageSelected = {}
+            onLanguageSelected = {},
+            onThemeModeSelected = {}
         )
     }
 }
@@ -427,6 +533,28 @@ private fun LanguagePickerSheetDarkPreview() {
         LanguagePickerSheetContent(
             currentLanguage = AppLanguage.ENGLISH,
             onSelectLanguage = {}
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ThemePickerSheetLightPreview() {
+    AVMovieTheme(darkTheme = false) {
+        ThemePickerSheetContent(
+            currentThemeMode = AppThemeMode.LIGHT,
+            onSelectThemeMode = {}
+        )
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF1F222A)
+@Composable
+private fun ThemePickerSheetDarkPreview() {
+    AVMovieTheme(darkTheme = true) {
+        ThemePickerSheetContent(
+            currentThemeMode = AppThemeMode.DARK,
+            onSelectThemeMode = {}
         )
     }
 }
