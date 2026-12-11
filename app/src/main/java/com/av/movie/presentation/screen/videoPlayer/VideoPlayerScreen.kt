@@ -66,9 +66,8 @@ import com.av.movie.core.utils.openVideoOnYouTube
 import com.av.movie.domain.usecase.PlaybackState
 import com.av.movie.presentation.testing.TestTags
 import com.av.movie.ui.theme.AVMovieTheme
-import com.av.movie.ui.theme.BrandGradient
-import com.av.movie.ui.theme.BrandPrimary
 import com.av.movie.ui.theme.DarkSurface
+import com.av.movie.ui.theme.LocalAVMovieColors
 import com.av.movie.ui.theme.White
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.PlayerConstants
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.YouTubePlayer
@@ -218,7 +217,7 @@ fun VideoPlayerScreen(
 
             if ((!isInitialPositionReady || !isPlayerReady) && playerError == null) {
                 CircularProgressIndicator(
-                    color = BrandPrimary,
+                    color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.align(Alignment.Center)
                 )
             }
@@ -410,7 +409,7 @@ private fun VideoPlayerErrorOverlay(
                 modifier = Modifier
                     .testTag(TestTags.VIDEO_PLAYER_RETRY_BUTTON)
                     .clip(CircleShape)
-                    .background(BrandGradient)
+                    .background(LocalAVMovieColors.current.accentGradient)
                     .clickable(onClick = onRetry)
                     .padding(horizontal = 18.dp, vertical = 10.dp)
             ) {

@@ -26,7 +26,6 @@ import com.av.movie.core.utils.formatDate
 import com.av.movie.dataTest.GLADIATOR_II
 import com.av.movie.presentation.testing.TestTags
 import com.av.movie.ui.theme.AVMovieTheme
-import com.av.movie.ui.theme.BrandPrimary
 
 @Composable
 fun MovieInfo(
@@ -56,10 +55,11 @@ fun MovieInfo(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.testTag(TestTags.MOVIE_DETAIL_RATING_CHIP)
         ) {
+            val accentColor = MaterialTheme.colorScheme.primary
             Icon(
                 imageVector = Icons.Filled.Star,
                 contentDescription = stringResource(R.string.movie_info_rating_cd),
-                tint = BrandPrimary,
+                tint = accentColor,
                 modifier = Modifier.size(18.dp)
             )
             Spacer(modifier = Modifier.width(6.dp))
@@ -67,7 +67,7 @@ fun MovieInfo(
                 text = formatMovieRating(avgRating),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = BrandPrimary
+                color = accentColor
             )
             if (releaseYear.isNotEmpty()) {
                 Spacer(modifier = Modifier.width(12.dp))

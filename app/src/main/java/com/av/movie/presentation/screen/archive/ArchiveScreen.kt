@@ -67,7 +67,6 @@ import com.av.movie.presentation.components.PrefetchLazyListImages
 import com.av.movie.presentation.components.rememberThumbnailImageRequest
 import com.av.movie.presentation.testing.TestTags
 import com.av.movie.ui.theme.AVMovieTheme
-import com.av.movie.ui.theme.BrandPrimary
 import com.av.movie.ui.theme.White
 
 @Composable
@@ -301,12 +300,12 @@ private fun SavedMoviesEmptyState(
             modifier = Modifier
                 .size(64.dp)
                 .clip(CircleShape)
-                .background(BrandPrimary.copy(alpha = 0.12f))
+                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
         ) {
             Icon(
                 painter = painterResource(id = R.drawable.ic_bookmark_outline),
                 contentDescription = null,
-                tint = BrandPrimary,
+                tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(30.dp)
             )
         }
@@ -460,7 +459,7 @@ private fun UnsaveMovieSheetContent(
                 onClick = onConfirmUnsave,
                 shape = CircleShape,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = BrandPrimary,
+                    containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = White
                 ),
                 modifier = Modifier

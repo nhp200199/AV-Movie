@@ -31,13 +31,18 @@ val DarkTextMuted = Color(0xFF9E9E9E)
 // ==========================================
 // Light Mode Palette (Dựa trên Movix Light Theme)
 // ==========================================
+val LightBrandPrimary = Color(0xFFE21221)
+val LightBrandSecondary = Color(0xFFFF4D5A)
+val LightBrandTint = Color(0xFFFFE5DE)
+val LightBrandShadow = Color(0x40E21221)
+
 val LightBackground = Color(0xFFFFFFFF)
-val LightSurface = Color(0xFFFAFAFA)
+val LightSurface = Color(0xFFFFFFFF)
 val LightSurfaceSecondary = Color(0xFFF5F5F5)
 val LightDivider = Color(0xFFEEEEEE)
 val LightTextPrimary = Color(0xFF212121)
-val LightTextSecondary = Color(0xFF424242)
-val LightTextMuted = Color(0xFF616161)
+val LightTextSecondary = Color(0xFF616161)
+val LightTextMuted = Color(0xFF9E9E9E)
 
 // ==========================================
 // Status & Feedback Colors

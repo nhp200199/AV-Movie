@@ -56,7 +56,6 @@ import com.av.movie.presentation.components.PrefetchLazyListImages
 import com.av.movie.presentation.components.rememberThumbnailImageRequest
 import com.av.movie.presentation.testing.TestTags
 import com.av.movie.ui.theme.AVMovieTheme
-import com.av.movie.ui.theme.BrandPrimary
 
 @Composable
 fun ExploreScreenVM(
@@ -125,7 +124,7 @@ fun ExploreScreen(
                         .fillMaxWidth()
                         .weight(1f)
                 ) {
-                    CircularProgressIndicator(color = BrandPrimary)
+                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                 }
             }
 

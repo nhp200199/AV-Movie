@@ -6,8 +6,8 @@ import androidx.annotation.StringRes
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -28,7 +29,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -66,8 +67,7 @@ import com.av.movie.presentation.screen.explore.ExploreViewModel
 import com.av.movie.presentation.screen.home.HomeScreenVM
 import com.av.movie.presentation.screen.setting.SettingScreenVM
 import com.av.movie.presentation.testing.TestTags
-import com.av.movie.ui.theme.Blue90
-import com.av.movie.ui.theme.Cyan90
+import com.av.movie.ui.theme.LocalAVMovieColors
 import com.av.movie.core.utils.sharedViewModel
 import com.google.accompanist.systemuicontroller.rememberSystemUiController
 
@@ -100,7 +100,8 @@ fun MainScreen(
     onNavigateToContinueWatching: (WatchProgress) -> Unit = {}
 ) {
     val systemUiController = rememberSystemUiController()
-    val isDarkTheme = isSystemInDarkTheme()
+    val extendedColors = LocalAVMovieColors.current
+    val isDarkTheme = extendedColors.isDark
     val navHostController = rememberNavController()
     val navBackStackEntry by navHostController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
@@ -108,7 +109,7 @@ fun MainScreen(
     val scaffoldBackgroundColor = MaterialTheme.colorScheme.background
     val bottomBarSurfaceColor = MaterialTheme.colorScheme.surface
     val selectedIconTint = MaterialTheme.colorScheme.onSurface
-    val unselectedIconTint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
+    val unselectedIconTint = extendedColors.textMuted
 
     val applySystemBars by rememberUpdatedState {
         systemUiController.setStatusBarColor(
@@ -141,82 +142,85 @@ fun MainScreen(
     Scaffold(
         containerColor = scaffoldBackgroundColor,
         bottomBar = {
-            BottomNavigation(
-                backgroundColor = bottomBarSurfaceColor,
+            Column(
                 modifier = Modifier
-                    .testTag(TestTags.MAIN_BOTTOM_BAR)
                     .background(bottomBarSurfaceColor)
                     .navigationBarsPadding()
             ) {
-                val currentRoute = currentDestination?.route
+                HorizontalDivider(
+                    thickness = 1.dp,
+                    color = MaterialTheme.colorScheme.outline
+                )
+                BottomNavigation(
+                    backgroundColor = bottomBarSurfaceColor,
+                    elevation = 0.dp,
+                    modifier = Modifier.testTag(TestTags.MAIN_BOTTOM_BAR)
+                ) {
+                    val currentRoute = currentDestination?.route
 
-                Log.d("TAG", "MainScreen: $currentRoute")
+                    Log.d("TAG", "MainScreen: $currentRoute")
 
-                topLevelScreens.forEach { topLevelRoute ->
-                    val isSelected
-                        = currentDestination?.hierarchy?.any { it.hasRoute(topLevelRoute.route::class) }
-                            ?: false
-                    BottomNavigationItem(
-                        modifier = Modifier.testTag(TestTags.navTab(topLevelRoute.tagKey)),
-                        selected = isSelected,
-                        onClick = {
-                            navHostController.navigate(topLevelRoute.route) {
-                                // Pop up to the start destination of the graph to
-                                // avoid building up a large stack of destinations
-                                // on the back stack as users select items
-                                popUpTo(navHostController.graph.findStartDestination().id) {
-                                    saveState = true
-                                }
-                                // Avoid multiple copies of the same destination when
-                                // re-selecting the same item
-                                launchSingleTop = true
-                                // Restore state when reselecting a previously selected item
-                                restoreState = true
-                            }
-                        },
-                        icon = {
-                            val modifier = if (isSelected) {
-                                val brush = Brush.verticalGradient(
-                                    listOf(
-                                        Cyan90,
-                                        Blue90,
-                                    )
-                                )
-
-                                Modifier
-                                    .graphicsLayer(alpha = 0.99f)
-                                    .drawWithCache {
-                                        onDrawWithContent {
-                                            drawContent()
-                                            drawRect(brush, blendMode = BlendMode.SrcAtop)
-                                        }
+                    topLevelScreens.forEach { topLevelRoute ->
+                        val isSelected =
+                            currentDestination?.hierarchy?.any { it.hasRoute(topLevelRoute.route::class) }
+                                ?: false
+                        BottomNavigationItem(
+                            modifier = Modifier.testTag(TestTags.navTab(topLevelRoute.tagKey)),
+                            selected = isSelected,
+                            onClick = {
+                                navHostController.navigate(topLevelRoute.route) {
+                                    // Pop up to the start destination of the graph to
+                                    // avoid building up a large stack of destinations
+                                    // on the back stack as users select items
+                                    popUpTo(navHostController.graph.findStartDestination().id) {
+                                        saveState = true
                                     }
-                            } else {
-                                Modifier
-                            }
-                            when (val icon = topLevelRoute.icon) {
-                                is TopLevelIcon.Vector -> {
-                                    Icon(
-                                        imageVector = icon.imageVector,
-                                        contentDescription = stringResource(topLevelRoute.labelRes),
-                                        tint = if (isSelected) selectedIconTint else unselectedIconTint,
-                                        modifier = modifier
-                                    )
+                                    // Avoid multiple copies of the same destination when
+                                    // re-selecting the same item
+                                    launchSingleTop = true
+                                    // Restore state when reselecting a previously selected item
+                                    restoreState = true
                                 }
+                            },
+                            icon = {
+                                val modifier = if (isSelected) {
+                                    val brush = extendedColors.accentVerticalGradient
 
-                                is TopLevelIcon.Drawable -> {
-                                    Icon(
-                                        painter = painterResource(id = icon.resId),
-                                        contentDescription = stringResource(topLevelRoute.labelRes),
-                                        tint = if (isSelected) selectedIconTint else unselectedIconTint,
-                                        modifier = modifier
-                                    )
+                                    Modifier
+                                        .graphicsLayer(alpha = 0.99f)
+                                        .drawWithCache {
+                                            onDrawWithContent {
+                                                drawContent()
+                                                drawRect(brush, blendMode = BlendMode.SrcAtop)
+                                            }
+                                        }
+                                } else {
+                                    Modifier
                                 }
-                            }
-                        },
-                        selectedContentColor = selectedIconTint,
-                        unselectedContentColor = unselectedIconTint
-                    )
+                                when (val icon = topLevelRoute.icon) {
+                                    is TopLevelIcon.Vector -> {
+                                        Icon(
+                                            imageVector = icon.imageVector,
+                                            contentDescription = stringResource(topLevelRoute.labelRes),
+                                            tint = if (isSelected) selectedIconTint else unselectedIconTint,
+                                            modifier = modifier
+                                        )
+                                    }
+
+                                    is TopLevelIcon.Drawable -> {
+                                        Icon(
+                                            painter = painterResource(id = icon.resId),
+                                            contentDescription = stringResource(topLevelRoute.labelRes),
+                                            tint = if (isSelected) selectedIconTint else unselectedIconTint,
+                                            modifier = modifier
+                                        )
+                                    }
+                                }
+                            },
+                            selectedContentColor = selectedIconTint,
+                            unselectedContentColor = unselectedIconTint
+                        )
+                    }
                 }
             }
         }

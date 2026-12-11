@@ -5,7 +5,6 @@ package com.av.movie.presentation.screen.downloadMovie
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -70,7 +69,7 @@ import com.av.movie.presentation.components.GradientButton
 import com.av.movie.presentation.components.GradientIcon
 import com.av.movie.presentation.components.GradientText
 import com.av.movie.presentation.components.rememberThumbnailImageRequest
-import com.av.movie.ui.theme.Blue90
+import com.av.movie.ui.theme.LocalAVMovieColors
 import com.av.movie.ui.theme.White
 import com.google.accompanist.systemuicontroller.rememberSystemUiController
 import kotlinx.coroutines.launch
@@ -81,7 +80,7 @@ fun DownloadMovieScreen(
     modifier: Modifier = Modifier,
     onNavigateUp: () -> Unit = {}
 ) {
-    val isDarkTheme = isSystemInDarkTheme()
+    val isDarkTheme = LocalAVMovieColors.current.isDark
     val backgroundColor = MaterialTheme.colorScheme.background
     if (!LocalInspectionMode.current) {
         val systemUiController = rememberSystemUiController()
@@ -361,7 +360,7 @@ fun DownloadProgress(
                     .height(12.dp),
                 strokeCap = StrokeCap.Round,
                 //TODO: make custom view to be able to use gradient color
-                color = Blue90
+                color = MaterialTheme.colorScheme.primary
             )
 
             Spacer(modifier = Modifier.width(8.dp))

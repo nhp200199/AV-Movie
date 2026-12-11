@@ -12,7 +12,6 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -87,8 +86,7 @@ import com.av.movie.domain.model.SearchSortOption
 import com.av.movie.presentation.components.MovieItem
 import com.av.movie.presentation.components.PrefetchLazyGridImages
 import com.av.movie.ui.theme.AVMovieTheme
-import com.av.movie.ui.theme.BrandGradient
-import com.av.movie.ui.theme.BrandPrimary
+import com.av.movie.ui.theme.LocalAVMovieColors
 import com.av.movie.ui.theme.White
 import com.google.accompanist.systemuicontroller.rememberSystemUiController
 
@@ -101,7 +99,7 @@ fun SearchScreenVM(
     val query by viewModel.query.collectAsStateWithLifecycle()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    val isDarkTheme = isSystemInDarkTheme()
+    val isDarkTheme = LocalAVMovieColors.current.isDark
     val backgroundColor = MaterialTheme.colorScheme.background
     val systemUiController = rememberSystemUiController()
 
@@ -279,7 +277,11 @@ private fun SearchHeader(
                 .background(MaterialTheme.colorScheme.surfaceVariant)
                 .then(
                     if (isFocused) {
-                        Modifier.border(width = 1.5.dp, color = BrandPrimary, shape = searchFieldShape)
+                        Modifier.border(
+                            width = 1.5.dp,
+                            color = MaterialTheme.colorScheme.primary,
+                            shape = searchFieldShape
+                        )
                     } else {
                         Modifier
                     }
@@ -290,7 +292,7 @@ private fun SearchHeader(
                 imageVector = Icons.Default.Search,
                 contentDescription = null,
                 tint = if (isFocused || query.isNotEmpty()) {
-                    BrandPrimary
+                    MaterialTheme.colorScheme.primary
                 } else {
                     MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                 },
@@ -317,7 +319,7 @@ private fun SearchHeader(
                     value = query,
                     onValueChange = onQueryChange,
                     singleLine = true,
-                    cursorBrush = SolidColor(BrandPrimary),
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                     textStyle = MaterialTheme.typography.bodyMedium.copy(
                         fontSize = 14.sp,
                         color = MaterialTheme.colorScheme.onSurface
@@ -368,13 +370,13 @@ private fun SearchHeader(
                     modifier = Modifier
                         .size(48.dp)
                         .clip(RoundedCornerShape(14.dp))
-                        .background(BrandPrimary.copy(alpha = 0.14f))
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f))
                         .clickable(onClick = onFilterClick)
                 ) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_filter),
                         contentDescription = stringResource(R.string.search_sort_and_filter_cd),
-                        tint = BrandPrimary,
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(22.dp)
                     )
                 }
@@ -465,7 +467,7 @@ private fun ActiveFilterChipsRow(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
-                    .background(BrandGradient)
+                    .background(LocalAVMovieColors.current.accentGradient)
                     .clickable { onRemoveChip(chip) }
                     .padding(start = 14.dp, end = 10.dp, top = 7.dp, bottom = 7.dp)
             ) {
@@ -536,7 +538,7 @@ private fun SearchResultBody(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier.fillMaxSize()
                 ) {
-                    CircularProgressIndicator(color = BrandPrimary)
+                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                 }
             }
 
@@ -642,7 +644,7 @@ private fun SearchMessageState(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
-                    .background(BrandGradient)
+                    .background(LocalAVMovieColors.current.accentGradient)
                     .clickable(onClick = onActionClick)
                     .padding(horizontal = 24.dp, vertical = 10.dp)
             ) {

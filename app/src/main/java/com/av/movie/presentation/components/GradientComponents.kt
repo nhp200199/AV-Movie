@@ -19,20 +19,14 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.av.movie.ui.theme.Blue90
-import com.av.movie.ui.theme.Cyan90
-
-private val brush = Brush.linearGradient(listOf(
-    Cyan90,
-    Blue90
-))
+import com.av.movie.ui.theme.LocalAVMovieColors
 
 @Composable
 fun GradientIcon(
     icon: ImageVector,
     contentDescription: String,
     modifier: Modifier = Modifier,
-    gradient: Brush = brush
+    gradient: Brush = LocalAVMovieColors.current.accentGradient
 ) {
     Icon(
         contentDescription = contentDescription,
@@ -52,7 +46,7 @@ fun GradientIcon(
 fun GradientText(
     text: String,
     modifier: Modifier = Modifier,
-    gradient: Brush = brush,
+    gradient: Brush = LocalAVMovieColors.current.accentGradient,
     textStyle: TextStyle = TextStyle()
 ) {
     Text(
@@ -66,7 +60,7 @@ fun GradientText(
 fun GradientButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    gradient: Brush = brush,
+    gradient: Brush = LocalAVMovieColors.current.accentGradient,
     colors: ButtonColors = ButtonDefaults.buttonColors(),
     content: @Composable RowScope.() -> Unit,
 ) {

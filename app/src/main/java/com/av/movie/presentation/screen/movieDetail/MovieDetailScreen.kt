@@ -7,7 +7,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.rememberScrollableState
 import androidx.compose.foundation.gestures.scrollable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -129,11 +128,8 @@ import com.av.movie.presentation.components.PrefetchLazyListImages
 import com.av.movie.presentation.components.rememberThumbnailImageRequest
 import com.av.movie.presentation.testing.TestTags
 import com.av.movie.ui.theme.AVMovieTheme
-import com.av.movie.ui.theme.BrandGradient
-import com.av.movie.ui.theme.BrandLightTint
-import com.av.movie.ui.theme.BrandPrimary
 import com.av.movie.ui.theme.Grey10
-import com.av.movie.ui.theme.LightGrey30
+import com.av.movie.ui.theme.LocalAVMovieColors
 import com.av.movie.ui.theme.White
 import com.google.accompanist.systemuicontroller.rememberSystemUiController
 import kotlinx.coroutines.launch
@@ -175,7 +171,7 @@ fun MovieDetailScreenVM(
     val isSaved by viewModel.isSaved.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val systemUiController = rememberSystemUiController()
-    val isDarkTheme = isSystemInDarkTheme()
+    val isDarkTheme = LocalAVMovieColors.current.isDark
     val backgroundColor = MaterialTheme.colorScheme.background
     var isToolbarCollapsed by remember { mutableStateOf(false) }
 
@@ -301,7 +297,7 @@ fun MovieDetailScreen(
 
                 else -> {
                     CircularProgressIndicator(
-                        color = BrandPrimary,
+                        color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.align(Alignment.Center)
                     )
                 }
@@ -463,7 +459,7 @@ fun MovieDetailScreen(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier.fillMaxSize()
                         ) {
-                            CircularProgressIndicator(color = BrandPrimary)
+                            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                         }
                     }
 
@@ -737,6 +733,7 @@ private fun MovieDetailTabBar(
     onTabSelected: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val accentGradient = LocalAVMovieColors.current.accentGradient
     TabRow(
         selectedTabIndex = selectedTabIndex,
         containerColor = MaterialTheme.colorScheme.background,
@@ -752,7 +749,7 @@ private fun MovieDetailTabBar(
                         .height(3.dp)
                         .padding(horizontal = 16.dp)
                         .clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp))
-                        .background(BrandGradient)
+                        .background(accentGradient)
                 )
             }
         }
@@ -770,7 +767,7 @@ private fun MovieDetailTabBar(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(vertical = 14.dp),
                     style = TextStyle(
-                        brush = if (tabSelected) BrandGradient else null,
+                        brush = if (tabSelected) accentGradient else null,
                         fontSize = 14.sp,
                         fontWeight = if (tabSelected) FontWeight.SemiBold else FontWeight.Medium
                     ),
@@ -786,20 +783,19 @@ fun GenreChip(
     name: String,
     modifier: Modifier = Modifier
 ) {
-    val isDarkTheme = isSystemInDarkTheme()
-    val chipBackground = if (isDarkTheme) LightGrey30 else BrandLightTint
+    val extendedColors = LocalAVMovieColors.current
 
     Text(
         text = name,
         modifier = modifier
             .border(
-                width = 1.dp, brush = BrandGradient, shape = RoundedCornerShape(50)
+                width = 1.dp, brush = extendedColors.accentGradient, shape = RoundedCornerShape(50)
             )
             .clip(RoundedCornerShape(50))
-            .background(color = chipBackground)
+            .background(color = extendedColors.accentSoftTint)
             .padding(horizontal = 10.dp, vertical = 5.dp),
         style = TextStyle(
-            brush = BrandGradient,
+            brush = extendedColors.accentGradient,
             fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold
         )
@@ -1096,7 +1092,7 @@ fun Overview(
                 if (shouldShowMore) {
                     withStyle(
                         style = SpanStyle(
-                            color = BrandPrimary,
+                            color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.SemiBold
                         )
                     ) {
@@ -1241,7 +1237,7 @@ private fun DetailErrorSection(
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .clip(CircleShape)
-                .background(BrandGradient)
+                .background(LocalAVMovieColors.current.accentGradient)
                 .clickable(onClick = onRetry)
                 .padding(horizontal = 24.dp, vertical = 10.dp)
         ) {
