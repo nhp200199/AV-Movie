@@ -1,6 +1,5 @@
 package com.av.movie.core.network
 
-import android.content.Context
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
@@ -12,8 +11,8 @@ class HttpClientBuilder {
         private const val SUPABASE_READ_WRITE_TIMEOUT_SEC = 30L
         private const val SUPABASE_CALL_TIMEOUT_SEC = 35L
 
-        private fun baseBuilder(context: Context): OkHttpClient.Builder {
-            val networkMonitorInterceptor = NetworkMonitorInterceptor(NetworkManager(context))
+        private fun baseBuilder(networkManager: INetworkManager): OkHttpClient.Builder {
+            val networkMonitorInterceptor = NetworkMonitorInterceptor(networkManager)
             val logging = HttpLoggingInterceptor().apply {
                 setLevel(HttpLoggingInterceptor.Level.BODY)
             }
@@ -39,13 +38,13 @@ class HttpClientBuilder {
             chain.proceed(builder.build())
         }
 
-        fun default(context: Context, bearerToken: String): OkHttpClient.Builder {
-            return baseBuilder(context)
+        fun default(networkManager: INetworkManager, bearerToken: String): OkHttpClient.Builder {
+            return baseBuilder(networkManager)
                 .addInterceptor(headerAuthInterceptor(bearerToken = bearerToken))
         }
 
-        fun supabase(context: Context, anonKey: String): OkHttpClient.Builder {
-            return baseBuilder(context)
+        fun supabase(networkManager: INetworkManager, anonKey: String): OkHttpClient.Builder {
+            return baseBuilder(networkManager)
                 .connectTimeout(SUPABASE_CONNECT_TIMEOUT_SEC, TimeUnit.SECONDS)
                 .readTimeout(SUPABASE_READ_WRITE_TIMEOUT_SEC, TimeUnit.SECONDS)
                 .writeTimeout(SUPABASE_READ_WRITE_TIMEOUT_SEC, TimeUnit.SECONDS)

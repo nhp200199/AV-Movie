@@ -3,7 +3,9 @@ package com.av.movie.di
 import android.content.Context
 import com.av.avmovie.BuildConfig
 import com.av.movie.core.network.HttpClientBuilder
+import com.av.movie.core.network.INetworkManager
 import com.av.movie.core.network.NetworkAdapterFactory
+import com.av.movie.core.network.NetworkManager
 import com.av.movie.data.api.ActorApi
 import com.av.movie.data.api.MovieApi
 import com.av.movie.data.api.MovieRecapApi
@@ -23,9 +25,14 @@ import javax.inject.Singleton
 object NetworkModule {
     @Provides
     @Singleton
-    fun retrofit(@ApplicationContext context: Context): Retrofit = Retrofit.Builder()
+    fun networkManager(@ApplicationContext context: Context): INetworkManager =
+        NetworkManager(context)
+
+    @Provides
+    @Singleton
+    fun retrofit(networkManager: INetworkManager): Retrofit = Retrofit.Builder()
         .baseUrl(normalizeBaseUrl(BuildConfig.TMDB_BASE_URL, "https://api.themoviedb.org/3/"))
-        .client(HttpClientBuilder.default(context, BuildConfig.TMDB_API_TOKEN).build())
+        .client(HttpClientBuilder.default(networkManager, BuildConfig.TMDB_API_TOKEN).build())
         .addConverterFactory(GsonConverterFactory.create())
         .addCallAdapterFactory(NetworkAdapterFactory())
         .build()
@@ -33,9 +40,9 @@ object NetworkModule {
     @Provides
     @Singleton
     @Named("supabase")
-    fun supabaseRetrofit(@ApplicationContext context: Context): Retrofit = Retrofit.Builder()
+    fun supabaseRetrofit(networkManager: INetworkManager): Retrofit = Retrofit.Builder()
         .baseUrl(normalizeBaseUrl(BuildConfig.SUPABASE_URL, "https://placeholder.supabase.co/"))
-        .client(HttpClientBuilder.supabase(context, BuildConfig.SUPABASE_ANON_KEY).build())
+        .client(HttpClientBuilder.supabase(networkManager, BuildConfig.SUPABASE_ANON_KEY).build())
         .addConverterFactory(GsonConverterFactory.create())
         .build()
 
