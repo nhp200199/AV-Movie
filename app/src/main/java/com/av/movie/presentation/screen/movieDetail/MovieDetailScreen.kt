@@ -172,6 +172,7 @@ fun MovieDetailScreenVM(
     val uiState by viewModel.detailMovieState.collectAsStateWithLifecycle()
     val reviewSourcesState by viewModel.reviewSourcesState.collectAsStateWithLifecycle()
     val watchProgress by viewModel.watchProgress.collectAsStateWithLifecycle()
+    val isSaved by viewModel.isSaved.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val systemUiController = rememberSystemUiController()
     val isDarkTheme = isSystemInDarkTheme()
@@ -195,6 +196,7 @@ fun MovieDetailScreenVM(
         uiState = uiState,
         reviewSourcesState = reviewSourcesState,
         watchProgress = watchProgress,
+        isSaved = isSaved,
         onBackClick = onBackClick,
         onPlayClick = { reviewSource ->
             val videoId = reviewSource.videoId.ifBlank {
@@ -269,6 +271,7 @@ fun MovieDetailScreen(
     modifier: Modifier = Modifier,
     reviewSourcesState: ReviewSourcesUiState = ReviewSourcesUiState(),
     watchProgress: WatchProgress? = null,
+    isSaved: Boolean = false,
     onBackClick: () -> Unit = {},
     onPlayClick: (ReviewSource) -> Unit = {},
     onSelectReviewSource: (String) -> Unit = {},
@@ -418,6 +421,7 @@ fun MovieDetailScreen(
                     movie = movie,
                     reviewSourcesState = reviewSourcesState,
                     watchProgress = watchProgress,
+                    isSaved = isSaved,
                     onPlayClick = {
                         reviewSourcesState.selectedSource?.let(onPlayClick)
                     },
@@ -592,6 +596,7 @@ private fun MovieDetailHeaderContent(
     movie: MovieDetail,
     reviewSourcesState: ReviewSourcesUiState,
     watchProgress: WatchProgress?,
+    isSaved: Boolean,
     onPlayClick: () -> Unit,
     onSaveClick: () -> Unit,
     onChangeReviewSourceClick: () -> Unit,
@@ -684,7 +689,7 @@ private fun MovieDetailHeaderContent(
             }
 
             MovieAction(
-                isSaved = movie.isFavorite,
+                isSaved = isSaved,
                 isPlayEnabled = selectedReview != null,
                 playLabel = stringResource(playLabelRes),
                 onPlayClick = onPlayClick,

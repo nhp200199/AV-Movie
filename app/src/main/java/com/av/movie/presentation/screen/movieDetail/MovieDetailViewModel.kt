@@ -6,12 +6,15 @@ import com.av.movie.core.utils.extractYouTubeVideoId
 import com.av.movie.data.model.ResultData
 import com.av.movie.domain.model.Movie
 import com.av.movie.domain.model.ReviewSource
+import com.av.movie.domain.model.SavedMovie
 import com.av.movie.domain.model.WatchProgress
 import com.av.movie.domain.repository.ReviewRepository
+import com.av.movie.domain.repository.SavedMovieRepository
 import com.av.movie.domain.repository.WatchProgressRepository
 import com.av.movie.domain.usecase.FullDetailMovie
 import com.av.movie.domain.usecase.GetFullDetailMovieUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -78,11 +81,32 @@ fun hasMatchingWatchProgress(
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
-class MovieDetailViewModel @Inject constructor(
+class MovieDetailViewModel internal constructor(
     private val getFullDetailMovieUseCase: GetFullDetailMovieUseCase,
     private val reviewRepository: ReviewRepository,
-    private val watchProgressRepository: WatchProgressRepository
+    private val watchProgressRepository: WatchProgressRepository,
+    private val savedMovieRepository: SavedMovieRepository,
+    private val clock: () -> Long = System::currentTimeMillis,
+    private val coroutineScopeOverride: CoroutineScope? = null
 ) : ViewModel() {
+
+    @Inject
+    constructor(
+        getFullDetailMovieUseCase: GetFullDetailMovieUseCase,
+        reviewRepository: ReviewRepository,
+        watchProgressRepository: WatchProgressRepository,
+        savedMovieRepository: SavedMovieRepository
+    ) : this(
+        getFullDetailMovieUseCase = getFullDetailMovieUseCase,
+        reviewRepository = reviewRepository,
+        watchProgressRepository = watchProgressRepository,
+        savedMovieRepository = savedMovieRepository,
+        clock = System::currentTimeMillis,
+        coroutineScopeOverride = null
+    )
+
+    private val scope: CoroutineScope
+        get() = coroutineScopeOverride ?: viewModelScope
 
     private val _detailMovieState = MutableStateFlow<MovieDetailUiState>(MovieDetailUiState.Initial)
     val detailMovieState = _detailMovieState.asStateFlow()
@@ -100,14 +124,27 @@ class MovieDetailViewModel @Inject constructor(
             }
         }
         .stateIn(
-            scope = viewModelScope,
+            scope = scope,
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = null
         )
 
+    val isSaved: StateFlow<Boolean> = selectedMovieId
+        .flatMapLatest { movieId ->
+            if (movieId == null || movieId <= 0) {
+                flowOf(false)
+            } else {
+                savedMovieRepository.observeIsSaved(movieId)
+            }
+        }
+        .stateIn(
+            scope = scope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = false
+        )
+
     private var loadedMovieId: Int? = null
     private var currentMovie: Movie? = null
-    private var savedOverride: Boolean? = null
     private var loadJob: Job? = null
     private var reviewLoadJob: Job? = null
 
@@ -117,18 +154,15 @@ class MovieDetailViewModel @Inject constructor(
             return
         }
 
-        if (!isSameMovie) {
-            savedOverride = null
-        }
         loadedMovieId = movie.id
         selectedMovieId.value = movie.id
         currentMovie = movie
 
-        val previewData = applySavedOverride(movie.toPreviewFullDetail())
+        val previewData = movie.toPreviewFullDetail()
         _detailMovieState.value = MovieDetailUiState.Loading(previewData)
 
         loadJob?.cancel()
-        loadJob = viewModelScope.launch {
+        loadJob = scope.launch {
             when (val result = getFullDetailMovieUseCase(movie.id)) {
                 is ResultData.Success -> {
                     val fetched = result.data
@@ -136,8 +170,7 @@ class MovieDetailViewModel @Inject constructor(
                         genres = fetched.movieDetail.genres.ifEmpty { previewData.movieDetail.genres },
                         overview = fetched.movieDetail.overview.ifBlank { previewData.movieDetail.overview },
                         posterPath = fetched.movieDetail.posterPath.ifBlank { previewData.movieDetail.posterPath },
-                        backdropPath = fetched.movieDetail.backdropPath.ifBlank { previewData.movieDetail.backdropPath },
-                        isFavorite = savedOverride ?: fetched.movieDetail.isFavorite
+                        backdropPath = fetched.movieDetail.backdropPath.ifBlank { previewData.movieDetail.backdropPath }
                     )
                     _detailMovieState.value = MovieDetailUiState.Success(
                         fetched.copy(movieDetail = mergedDetail)
@@ -145,9 +178,7 @@ class MovieDetailViewModel @Inject constructor(
                 }
 
                 else -> {
-                    _detailMovieState.value = MovieDetailUiState.Error(
-                        applySavedOverride(previewData)
-                    )
+                    _detailMovieState.value = MovieDetailUiState.Error(previewData)
                 }
             }
         }
@@ -168,18 +199,30 @@ class MovieDetailViewModel @Inject constructor(
     }
 
     fun toggleSave() {
-        val currentData = _detailMovieState.value.data ?: return
-        val nextSaved = !(savedOverride ?: currentData.movieDetail.isFavorite)
-        savedOverride = nextSaved
+        val detail = _detailMovieState.value.data?.movieDetail
+        val movie = currentMovie
+        val movieId = detail?.id ?: movie?.id ?: return
+        val currentlySaved = isSaved.value
 
-        val updatedData = currentData.copy(
-            movieDetail = currentData.movieDetail.copy(isFavorite = nextSaved)
-        )
-        _detailMovieState.value = when (_detailMovieState.value) {
-            is MovieDetailUiState.Success -> MovieDetailUiState.Success(updatedData)
-            is MovieDetailUiState.Loading -> MovieDetailUiState.Loading(updatedData)
-            is MovieDetailUiState.Error -> MovieDetailUiState.Error(updatedData)
-            MovieDetailUiState.Initial -> MovieDetailUiState.Initial
+        scope.launch {
+            if (currentlySaved) {
+                savedMovieRepository.unsaveMovie(movieId)
+            } else {
+                val savedMovie = SavedMovie(
+                    movieId = movieId,
+                    title = detail?.title?.ifBlank { movie?.title.orEmpty() }
+                        ?: movie?.title.orEmpty(),
+                    posterPath = detail?.posterPath?.ifBlank { movie?.posterPath.orEmpty() }
+                        ?: movie?.posterPath.orEmpty(),
+                    backdropPath = detail?.backdropPath?.ifBlank { movie?.backdropPath.orEmpty() }
+                        ?: movie?.backdropPath.orEmpty(),
+                    voteAverage = detail?.voteAverage ?: movie?.voteAverage ?: 0.0,
+                    releaseDate = detail?.releaseDate?.ifBlank { movie?.releaseDate.orEmpty() }
+                        ?: movie?.releaseDate.orEmpty(),
+                    savedAtMillis = clock()
+                )
+                savedMovieRepository.saveMovie(savedMovie)
+            }
         }
     }
 
@@ -194,7 +237,7 @@ class MovieDetailViewModel @Inject constructor(
         }
 
         reviewLoadJob?.cancel()
-        reviewLoadJob = viewModelScope.launch {
+        reviewLoadJob = scope.launch {
             when (val result = reviewRepository.getReviewSources(movie.id, movie.title)) {
                 is ResultData.Success -> {
                     _reviewSourcesState.value = resolveReviewSourcesOnSuccess(
@@ -222,12 +265,5 @@ class MovieDetailViewModel @Inject constructor(
                 }
             }
         }
-    }
-
-    private fun applySavedOverride(fullDetail: FullDetailMovie): FullDetailMovie {
-        val override = savedOverride ?: return fullDetail
-        return fullDetail.copy(
-            movieDetail = fullDetail.movieDetail.copy(isFavorite = override)
-        )
     }
 }
