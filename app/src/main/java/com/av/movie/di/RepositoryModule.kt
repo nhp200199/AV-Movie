@@ -7,12 +7,14 @@ import com.av.movie.data.repository.ActorRepositoryImp
 import com.av.movie.data.repository.LanguageRepositoryImp
 import com.av.movie.data.repository.MovieRepositoryImp
 import com.av.movie.data.repository.ReviewRepositoryImp
+import com.av.movie.data.repository.SavedMovieRepositoryImp
 import com.av.movie.data.repository.SearchHistoryRepositoryImp
 import com.av.movie.data.repository.WatchProgressRepositoryImp
 import com.av.movie.domain.repository.ActorRepository
 import com.av.movie.domain.repository.LanguageRepository
 import com.av.movie.domain.repository.MovieRepository
 import com.av.movie.domain.repository.ReviewRepository
+import com.av.movie.domain.repository.SavedMovieRepository
 import com.av.movie.domain.repository.SearchHistoryRepository
 import com.av.movie.domain.repository.WatchProgressRepository
 import dagger.Binds
@@ -62,6 +64,12 @@ abstract class RepositoryModule {
     abstract fun bindWatchProgressRepository(
         repository: WatchProgressRepositoryImp
     ): WatchProgressRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindSavedMovieRepository(
+        repository: SavedMovieRepositoryImp
+    ): SavedMovieRepository
 
     companion object {
         @Provides
