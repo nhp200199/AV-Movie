@@ -84,6 +84,9 @@ fun AVMovieNavGraph() {
                     navController.navigate(Download)
                 },
                 onNavigateToContinueWatching = { progress ->
+                    if (progress.movieId > 0) {
+                        navController.navigate(MovieDetail(progress.toMovie().toNavPayload()))
+                    }
                     navController.navigate(
                         VideoPlayer(
                             videoId = progress.videoId,

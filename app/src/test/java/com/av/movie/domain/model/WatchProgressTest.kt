@@ -53,6 +53,26 @@ class WatchProgressTest {
         assertEquals("Fight Club", enOnly.titleFor(AppLanguage.VIETNAMESE))
     }
 
+    @Test
+    fun toMovie_preservesMovieIdBackdropAndLocalizedTitle() {
+        val progress = createProgress(positionSeconds = 45f, durationSeconds = 300f).copy(
+            movieTitle = "Võ Sĩ Giác Đấu II",
+            movieTitleEn = "Gladiator II"
+        )
+
+        val viMovie = progress.toMovie(AppLanguage.VIETNAMESE)
+        assertEquals(550, viMovie.id)
+        assertEquals("Võ Sĩ Giác Đấu II", viMovie.title)
+        assertEquals("Gladiator II", viMovie.originalTitle)
+        assertEquals("/backdrop.jpg", viMovie.backdropPath)
+
+        val enMovie = progress.toMovie(AppLanguage.ENGLISH)
+        assertEquals(550, enMovie.id)
+        assertEquals("Gladiator II", enMovie.title)
+        assertEquals("Gladiator II", enMovie.originalTitle)
+        assertEquals("/backdrop.jpg", enMovie.backdropPath)
+    }
+
     private fun createProgress(
         positionSeconds: Float,
         durationSeconds: Float
