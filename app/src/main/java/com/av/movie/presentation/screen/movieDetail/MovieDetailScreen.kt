@@ -43,6 +43,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -52,6 +55,7 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -189,6 +193,7 @@ fun MovieDetailScreenVM(
     }
 
     val defaultTrailerSubtitle = stringResource(R.string.movie_detail_trailer_default_subtitle)
+    var pendingExternalReviewSource by remember { mutableStateOf<ReviewSource?>(null) }
 
     MovieDetailScreen(
         uiState = uiState,
@@ -233,11 +238,7 @@ fun MovieDetailScreenVM(
                     )
                 }
             } else {
-                openVideoOnYouTube(
-                    context = context,
-                    videoId = videoId,
-                    youtubeUrl = reviewSource.youtubeUrl
-                )
+                pendingExternalReviewSource = reviewSource
             }
         },
         onSelectReviewSource = viewModel::selectReviewSource,
@@ -261,6 +262,23 @@ fun MovieDetailScreenVM(
         onNavigateToMovieDetail = onNavigateToMovieDetail,
         onToolbarCollapsedChanged = { isToolbarCollapsed = it }
     )
+
+    pendingExternalReviewSource?.let { source ->
+        val videoId = source.videoId.ifBlank {
+            extractYouTubeVideoId(source.youtubeUrl).orEmpty()
+        }
+        ExternalYouTubeConfirmDialog(
+            onConfirm = {
+                pendingExternalReviewSource = null
+                openVideoOnYouTube(
+                    context = context,
+                    videoId = videoId,
+                    youtubeUrl = source.youtubeUrl
+                )
+            },
+            onDismiss = { pendingExternalReviewSource = null }
+        )
+    }
 }
 
 @Composable
@@ -681,7 +699,6 @@ private fun MovieDetailHeaderContent(
             Spacer(modifier = Modifier.height(16.dp))
 
             val playLabelRes = when {
-                selectedReview?.isEmbeddable == false -> R.string.movie_action_open_youtube
                 hasMatchingWatchProgress(selectedReview, watchProgress) ->
                     R.string.movie_action_continue_watching
                 else -> R.string.movie_action_play
@@ -1213,6 +1230,62 @@ fun TrailerItem(
             }
         }
     }
+}
+
+@Composable
+private fun ExternalYouTubeConfirmDialog(
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        modifier = modifier.testTag(TestTags.MOVIE_DETAIL_YOUTUBE_POPUP),
+        containerColor = MaterialTheme.colorScheme.surface,
+        titleContentColor = MaterialTheme.colorScheme.onSurface,
+        textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        title = {
+            Text(
+                text = stringResource(R.string.movie_detail_youtube_popup_title),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold
+            )
+        },
+        text = {
+            Text(
+                text = stringResource(R.string.movie_detail_youtube_popup_message),
+                style = MaterialTheme.typography.bodyMedium
+            )
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.testTag(TestTags.MOVIE_DETAIL_YOUTUBE_POPUP_DISMISS)
+            ) {
+                Text(
+                    text = stringResource(R.string.common_cancel),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = onConfirm,
+                shape = CircleShape,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = White
+                ),
+                modifier = Modifier.testTag(TestTags.MOVIE_DETAIL_YOUTUBE_POPUP_CONFIRM)
+            ) {
+                Text(
+                    text = stringResource(R.string.movie_action_open_youtube),
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+        }
+    )
 }
 
 @Composable

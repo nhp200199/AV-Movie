@@ -12,6 +12,7 @@ import com.av.movie.domain.model.Movie
 import com.av.movie.domain.model.ReviewSource
 import com.av.movie.domain.model.SavedMovie
 import com.av.movie.domain.model.WatchProgress
+import com.av.movie.domain.model.prioritizePlayable
 import com.av.movie.domain.repository.ReviewRepository
 import com.av.movie.domain.repository.SavedMovieRepository
 import com.av.movie.domain.repository.WatchProgressRepository
@@ -60,16 +61,25 @@ data class ReviewSourcesUiState(
 fun resolveReviewSourcesOnSuccess(
     sources: List<ReviewSource>,
     previousSelectedId: String?,
-    preserveExistingSelection: Boolean
+    preserveExistingSelection: Boolean,
+    preferredVideoId: String? = null
 ): ReviewSourcesUiState {
-    val nextSelectedId = if (preserveExistingSelection && sources.any { it.id == previousSelectedId }) {
-        previousSelectedId
-    } else {
-        sources.firstOrNull()?.id
+    val orderedSources = sources.prioritizePlayable()
+    val nextSelectedId = when {
+        preserveExistingSelection && orderedSources.any { it.id == previousSelectedId } ->
+            previousSelectedId
+
+        !preferredVideoId.isNullOrBlank() ->
+            orderedSources.firstOrNull { source ->
+                source.isEmbeddable &&
+                    source.videoId.ifBlank { extractYouTubeVideoId(source.youtubeUrl).orEmpty() } == preferredVideoId
+            }?.id ?: orderedSources.firstOrNull()?.id
+
+        else -> orderedSources.firstOrNull()?.id
     }
     return ReviewSourcesUiState(
         isLoading = false,
-        sources = sources,
+        sources = orderedSources,
         selectedSourceId = nextSelectedId,
         errorMessage = null,
         errorType = null
@@ -290,10 +300,12 @@ class MovieDetailViewModel internal constructor(
             when (val result = reviewRepository.getReviewSources(movie.id, movie.title)) {
                 is ResultData.Success -> {
                     hasLoadedReviewsForCurrentMovie = true
+                    val savedVideoId = watchProgressRepository.getProgressByMovieId(movie.id)?.videoId
                     _reviewSourcesState.value = resolveReviewSourcesOnSuccess(
                         sources = result.data,
                         previousSelectedId = _reviewSourcesState.value.selectedSourceId,
-                        preserveExistingSelection = preserveSelection
+                        preserveExistingSelection = preserveSelection,
+                        preferredVideoId = savedVideoId
                     )
                 }
 

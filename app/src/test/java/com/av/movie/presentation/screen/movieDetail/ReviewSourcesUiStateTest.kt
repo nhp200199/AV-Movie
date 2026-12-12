@@ -2,6 +2,7 @@ package com.av.movie.presentation.screen.movieDetail
 
 import com.av.movie.domain.model.ReviewSource
 import com.av.movie.domain.model.WatchProgress
+import com.av.movie.domain.model.prioritizePlayable
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -128,5 +129,44 @@ class ReviewSourcesUiStateTest {
             )
         )
         assertFalse(hasMatchingWatchProgress(null, savedProgress))
+    }
+
+    @Test
+    fun prioritizePlayable_placesEmbeddableFirstAndKeepsRelativeOrderWhenNonePlayable() {
+        val mixed = listOf(
+            sampleSources[0].copy(id = "r1", isEmbeddable = false),
+            sampleSources[1].copy(id = "r2", isEmbeddable = true),
+            sampleSources[0].copy(id = "r3", isEmbeddable = false),
+            sampleSources[1].copy(id = "r4", isEmbeddable = true)
+        )
+        assertEquals(listOf("r2", "r4", "r1", "r3"), mixed.prioritizePlayable().map { it.id })
+
+        val resolvedMixed = resolveReviewSourcesOnSuccess(
+            sources = mixed,
+            previousSelectedId = null,
+            preserveExistingSelection = false
+        )
+        assertEquals(listOf("r2", "r4", "r1", "r3"), resolvedMixed.sources.map { it.id })
+        assertEquals("r2", resolvedMixed.selectedSourceId)
+
+        val nonePlayable = listOf(
+            sampleSources[0].copy(id = "be_rank_1", isEmbeddable = false),
+            sampleSources[1].copy(id = "be_rank_2", isEmbeddable = false)
+        )
+        val resolvedNone = resolveReviewSourcesOnSuccess(
+            sources = nonePlayable,
+            previousSelectedId = null,
+            preserveExistingSelection = false
+        )
+        assertEquals(listOf("be_rank_1", "be_rank_2"), resolvedNone.sources.map { it.id })
+        assertEquals("be_rank_1", resolvedNone.selectedSourceId)
+
+        val resolvedWithProgress = resolveReviewSourcesOnSuccess(
+            sources = mixed,
+            previousSelectedId = null,
+            preserveExistingSelection = false,
+            preferredVideoId = sampleSources[1].videoId
+        )
+        assertEquals("r2", resolvedWithProgress.selectedSourceId)
     }
 }
