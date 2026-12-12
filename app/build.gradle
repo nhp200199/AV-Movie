@@ -8,6 +8,10 @@ plugins {
     alias(libs.plugins.google.devtools.ksp)
 }
 
+if (file("google-services.json").exists()) {
+    apply plugin: libs.plugins.google.services.get().pluginId
+}
+
 def localProperties = new java.util.Properties()
 def localPropertiesFile = rootProject.file("local.properties")
 if (localPropertiesFile.exists()) {
@@ -19,7 +23,7 @@ android {
     compileSdk 34
 
     defaultConfig {
-        applicationId "com.av.movie"
+        applicationId "vn.com.phucars.awesomemovies"
         minSdk 28
         targetSdk 34
         versionCode 1
@@ -119,6 +123,10 @@ dependencies {
     implementation libs.room.runtime
     implementation libs.room.ktx
     ksp libs.room.compiler
+
+    //Firebase
+    implementation platform(libs.firebase.bom)
+    implementation libs.firebase.analytics
 }
 
 kapt {
