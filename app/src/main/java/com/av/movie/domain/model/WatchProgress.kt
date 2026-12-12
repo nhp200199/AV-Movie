@@ -24,4 +24,24 @@ data class WatchProgress(
         AppLanguage.ENGLISH -> movieTitleEn.ifBlank { movieTitle }
         AppLanguage.VIETNAMESE -> movieTitle.ifBlank { movieTitleEn }
     }
+
+    fun toMovie(language: AppLanguage = AppLanguage.DEFAULT): Movie {
+        val resolvedTitle = titleFor(language)
+        return Movie(
+            adult = false,
+            backdropPath = backdropPath,
+            genreIds = emptyList(),
+            id = movieId,
+            originalLanguage = "",
+            originalTitle = movieTitleEn.ifBlank { resolvedTitle },
+            overview = "",
+            popularity = 0.0,
+            posterPath = "",
+            releaseDate = "",
+            title = resolvedTitle,
+            video = false,
+            voteAverage = 0.0,
+            voteCount = 0
+        )
+    }
 }

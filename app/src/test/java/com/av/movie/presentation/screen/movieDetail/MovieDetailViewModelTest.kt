@@ -4,6 +4,8 @@ import com.av.movie.core.network.DataErrorType
 import com.av.movie.core.network.INetworkManager
 import com.av.movie.core.network.NoNetworkConnectionException
 import com.av.movie.data.model.ResultData
+import com.av.movie.domain.analytics.AnalyticsEvent
+import com.av.movie.domain.analytics.AnalyticsTracker
 import com.av.movie.domain.model.Cast
 import com.av.movie.domain.model.Genre
 import com.av.movie.domain.model.Movie
@@ -272,11 +274,95 @@ class MovieDetailViewModelTest {
         }
     }
 
+    @Test
+    fun analytics_tracksSaveToggleReviewSourceSwitchAndEmptySources() = runBlocking {
+        val tracker = FakeAnalyticsTracker()
+        val reviewRepo = FakeReviewRepository {
+            ResultData.Success(
+                listOf(
+                    ReviewSource(
+                        id = "r1",
+                        title = "Review 1",
+                        channelName = "Channel A",
+                        youtubeUrl = "https://youtu.be/aaa111",
+                        videoId = "aaa111",
+                        isEmbeddable = true
+                    ),
+                    ReviewSource(
+                        id = "r2",
+                        title = "Review 2",
+                        channelName = "Channel B",
+                        youtubeUrl = "https://youtu.be/bbb222",
+                        videoId = "bbb222",
+                        isEmbeddable = false
+                    )
+                )
+            )
+        }
+        val testScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        try {
+            val viewModel = createViewModel(
+                reviewRepo = reviewRepo,
+                analyticsTracker = tracker,
+                testScope = testScope
+            )
+            val collector = testScope.launch { viewModel.isSaved.collect {} }
+
+            viewModel.loadMovieDetail(sampleMovie(id = 558449))
+            viewModel.detailMovieState.first { it is MovieDetailUiState.Success }
+
+            viewModel.selectReviewSource("r2")
+            viewModel.toggleSave()
+
+            assertTrue(
+                tracker.events.contains(
+                    AnalyticsEvent.ReviewSourceSwitched(
+                        movieId = 558449,
+                        channelName = "Channel B",
+                        isEmbeddable = false,
+                        position = 1
+                    )
+                )
+            )
+            assertTrue(
+                tracker.events.contains(
+                    AnalyticsEvent.MovieSaveToggled(
+                        movieId = 558449,
+                        isSaved = true,
+                        source = "movie_detail"
+                    )
+                )
+            )
+
+            // Empty review sources
+            val emptyTracker = FakeAnalyticsTracker()
+            val emptyVm = createViewModel(
+                reviewRepo = FakeReviewRepository { ResultData.Success(emptyList()) },
+                analyticsTracker = emptyTracker,
+                testScope = testScope
+            )
+            emptyVm.loadMovieDetail(sampleMovie(id = 999, title = "No Reviews"))
+            assertTrue(
+                emptyTracker.events.contains(
+                    AnalyticsEvent.ReviewSourcesEmpty(
+                        movieId = 999,
+                        movieTitle = "No Reviews"
+                    )
+                )
+            )
+
+            collector.cancel()
+        } finally {
+            testScope.cancel()
+        }
+    }
+
     private fun createViewModel(
         movieRepo: MovieRepository = FakeMovieRepository(),
         reviewRepo: ReviewRepository = FakeReviewRepository(),
         savedRepo: SavedMovieRepository = FakeSavedMovieRepository(),
         networkManager: INetworkManager = FakeNetworkManager(initialConnected = true),
+        analyticsTracker: AnalyticsTracker = FakeAnalyticsTracker(),
         clock: () -> Long = { 1_000L },
         testScope: CoroutineScope
     ): MovieDetailViewModel = MovieDetailViewModel(
@@ -285,9 +371,18 @@ class MovieDetailViewModelTest {
         watchProgressRepository = FakeWatchProgressRepository(),
         savedMovieRepository = savedRepo,
         networkManager = networkManager,
+        analyticsTracker = analyticsTracker,
         clock = clock,
         coroutineScopeOverride = testScope
     )
+
+    private class FakeAnalyticsTracker : AnalyticsTracker {
+        val events = mutableListOf<AnalyticsEvent>()
+        override fun track(event: AnalyticsEvent) {
+            events += event
+        }
+        override fun setUserProperty(name: String, value: String) = Unit
+    }
 
     private fun sampleMovieDetail(id: Int) = MovieDetail(
         adult = false,

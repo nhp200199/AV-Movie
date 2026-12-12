@@ -1,6 +1,9 @@
 package com.av.movie.domain.usecase
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -146,6 +149,86 @@ class WatchProgressSessionTrackerTest {
         blankVideo.onPlaybackStateChanged(PlaybackState.PLAYING)
         blankVideo.onCurrentSecond(20f)
         assertEquals(WatchProgressAction.None, blankVideo.resolvePersistAction(nowMillis = 1_000L))
+    }
+
+    @Test
+    fun watchSessionSummary_countsOnlyActualPlayingSecondsIgnoringPauseBufferingAndSeeks() {
+        var clockMs = 1_000L
+        val tracker = WatchProgressSessionTracker(
+            movieId = 101,
+            videoId = "vid_101",
+            movieTitle = "Title",
+            backdropPath = "/b.jpg",
+            trackProgress = true,
+            monotonicClockMillis = { clockMs }
+        )
+
+        tracker.onVideoDuration(120f)
+        tracker.onPlaybackStateChanged(PlaybackState.BUFFERING)
+        clockMs += 5_000L // buffering does not count
+
+        tracker.onPlaybackStateChanged(PlaybackState.PLAYING)
+        clockMs += 8_000L // +8s playing
+        tracker.onCurrentSecond(90f) // user seeks forward — must not inflate watchedSeconds
+
+        tracker.onPlaybackStateChanged(PlaybackState.PAUSED)
+        clockMs += 10_000L // paused does not count
+
+        tracker.onPlaybackStateChanged(PlaybackState.PLAYING)
+        clockMs += 4_000L // +4s playing (total = 12s)
+        tracker.onPauseOrStop()
+
+        val summary = tracker.consumeWatchSessionSummary()
+        assertNotNull(summary)
+        assertEquals(12L, summary!!.watchedSeconds)
+        assertEquals(120L, summary.durationSeconds)
+        assertFalse(summary.isCompleted)
+
+        // Repeated consume without new playback returns null
+        assertNull(tracker.consumeWatchSessionSummary())
+    }
+
+    @Test
+    fun watchSessionSummary_isCompletedStrictlyFollowsEndedNotPercentageThreshold() {
+        var clockMs = 0L
+        val notEndedTracker = WatchProgressSessionTracker(
+            movieId = 101,
+            videoId = "vid_101",
+            movieTitle = "Title",
+            backdropPath = "/b.jpg",
+            trackProgress = false, // trailers still emit watch session metrics
+            monotonicClockMillis = { clockMs }
+        )
+        notEndedTracker.onVideoDuration(100f)
+        notEndedTracker.onPlaybackStateChanged(PlaybackState.PLAYING)
+        notEndedTracker.onCurrentSecond(99.5f)
+        clockMs += 3_000L
+        notEndedTracker.onPauseOrStop()
+
+        val notEnded = notEndedTracker.consumeWatchSessionSummary()
+        assertNotNull(notEnded)
+        assertEquals(3L, notEnded!!.watchedSeconds)
+        assertFalse(notEnded.isCompleted)
+
+        // Seeking near end and reaching PlaybackState.ENDED marks isCompleted = true
+        val endedTracker = WatchProgressSessionTracker(
+            movieId = 101,
+            videoId = "vid_101",
+            movieTitle = "Title",
+            backdropPath = "/b.jpg",
+            trackProgress = true,
+            monotonicClockMillis = { clockMs }
+        )
+        endedTracker.onVideoDuration(100f)
+        endedTracker.onPlaybackStateChanged(PlaybackState.PLAYING)
+        endedTracker.onCurrentSecond(98f)
+        clockMs += 2_000L
+        endedTracker.onPlaybackStateChanged(PlaybackState.ENDED)
+
+        val ended = endedTracker.consumeWatchSessionSummary()
+        assertNotNull(ended)
+        assertEquals(2L, ended!!.watchedSeconds)
+        assertTrue(ended.isCompleted)
     }
 
     private fun createTracker(trackProgress: Boolean) = WatchProgressSessionTracker(

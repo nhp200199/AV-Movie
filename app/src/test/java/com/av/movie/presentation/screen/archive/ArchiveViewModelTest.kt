@@ -1,5 +1,7 @@
 package com.av.movie.presentation.screen.archive
 
+import com.av.movie.domain.analytics.AnalyticsEvent
+import com.av.movie.domain.analytics.AnalyticsTracker
 import com.av.movie.domain.model.AppLanguage
 import com.av.movie.domain.model.SavedMovie
 import com.av.movie.domain.model.WatchProgress
@@ -90,12 +92,14 @@ class ArchiveViewModelTest {
         val watchProgressRepository = FakeWatchProgressRepository()
         val savedMovieRepository = FakeSavedMovieRepository()
         val languageRepository = FakeLanguageRepository(AppLanguage.ENGLISH)
+        val tracker = FakeAnalyticsTracker()
         val testScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         try {
             val viewModel = ArchiveViewModel(
                 watchProgressRepository = watchProgressRepository,
                 savedMovieRepository = savedMovieRepository,
                 languageRepository = languageRepository,
+                analyticsTracker = tracker,
                 coroutineScopeOverride = testScope
             )
 
@@ -116,11 +120,29 @@ class ArchiveViewModelTest {
 
             val afterUnsave = viewModel.savedMovies.first { it.size == 2 }
             assertEquals(listOf(2, 1), afterUnsave.map { it.movieId })
+            assertEquals(
+                listOf(
+                    AnalyticsEvent.MovieSaveToggled(
+                        movieId = 3,
+                        isSaved = false,
+                        source = "archive_sheet"
+                    )
+                ),
+                tracker.events
+            )
 
             collectorJob.cancel()
         } finally {
             testScope.cancel()
         }
+    }
+
+    private class FakeAnalyticsTracker : AnalyticsTracker {
+        val events = mutableListOf<AnalyticsEvent>()
+        override fun track(event: AnalyticsEvent) {
+            events += event
+        }
+        override fun setUserProperty(name: String, value: String) = Unit
     }
 
     private fun savedMovie(

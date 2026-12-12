@@ -1,4 +1,3 @@
-
 package com.av.movie
 
 import android.content.Context
@@ -12,6 +11,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -21,8 +21,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.av.movie.core.localization.AppLocaleManager
 import com.av.movie.core.localization.ProvideAppLocale
+import com.av.movie.domain.analytics.AnalyticsEvent
+import com.av.movie.domain.analytics.AnalyticsTracker
+import com.av.movie.domain.analytics.AnalyticsUserProperties
 import com.av.movie.domain.repository.LanguageRepository
 import com.av.movie.domain.repository.ThemeRepository
+import com.av.movie.presentation.analytics.LocalAnalyticsTracker
 import com.av.movie.presentation.navigation.AVMovieNavGraph
 import com.av.movie.ui.theme.AVMovieTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -37,6 +41,9 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var themeRepository: ThemeRepository
 
+    @Inject
+    lateinit var analyticsTracker: AnalyticsTracker
+
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(AppLocaleManager.applyLocaleToBaseContext(newBase))
     }
@@ -44,6 +51,18 @@ class MainActivity : ComponentActivity() {
     @OptIn(ExperimentalComposeUiApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) {
+            val initialLanguage = languageRepository.currentLanguage.value.code
+            val initialThemeMode = themeRepository.currentThemeMode.value.code
+            analyticsTracker.setUserProperty(AnalyticsUserProperties.APP_LANGUAGE, initialLanguage)
+            analyticsTracker.setUserProperty(AnalyticsUserProperties.THEME_MODE, initialThemeMode)
+            analyticsTracker.track(
+                AnalyticsEvent.AppOpen(
+                    language = initialLanguage,
+                    themeMode = initialThemeMode
+                )
+            )
+        }
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
@@ -52,14 +71,16 @@ class MainActivity : ComponentActivity() {
             val currentLanguage by languageRepository.currentLanguage.collectAsStateWithLifecycle()
             val currentThemeMode by themeRepository.currentThemeMode.collectAsStateWithLifecycle()
             val isDarkTheme = currentThemeMode.resolveIsDarkTheme(isSystemInDarkTheme())
-            ProvideAppLocale(language = currentLanguage) {
-                AVMovieTheme(darkTheme = isDarkTheme) {
-                    Box(
-                        modifier = Modifier.semantics {
-                            testTagsAsResourceId = true
+            CompositionLocalProvider(LocalAnalyticsTracker provides analyticsTracker) {
+                ProvideAppLocale(language = currentLanguage) {
+                    AVMovieTheme(darkTheme = isDarkTheme) {
+                        Box(
+                            modifier = Modifier.semantics {
+                                testTagsAsResourceId = true
+                            }
+                        ) {
+                            AVMovieNavGraph()
                         }
-                    ) {
-                        AVMovieNavGraph()
                     }
                 }
             }

@@ -132,4 +132,97 @@ class MovieRecapDTO2ReviewSourcesTest {
         val nullVideosDto = emptyDto.copy(videos = null)
         assertTrue(mapper.map(nullVideosDto).isEmpty())
     }
+
+    @Test
+    fun map_prioritizesEmbeddableVideosFirstWhilePreservingBackendRank() {
+        val dto = MovieRecapResponseDTO(
+            tmdbId = 558449,
+            status = "ready",
+            resolvedLanguage = "vi",
+            nextRetryAt = null,
+            videos = listOf(
+                MovieRecapVideoDTO(
+                    rank = 1,
+                    youtubeVideoId = "nonEmbed1",
+                    youtubeUrl = "https://www.youtube.com/watch?v=nonEmbed1",
+                    title = "Rank 1 Non-Embeddable",
+                    channelTitle = "Ch1",
+                    isEmbeddable = false
+                ),
+                MovieRecapVideoDTO(
+                    rank = 4,
+                    youtubeVideoId = "embed4",
+                    youtubeUrl = "https://www.youtube.com/watch?v=embed4",
+                    title = "Rank 4 Embeddable",
+                    channelTitle = "Ch4",
+                    isEmbeddable = true
+                ),
+                MovieRecapVideoDTO(
+                    rank = 3,
+                    youtubeVideoId = "nonEmbed3",
+                    youtubeUrl = "https://www.youtube.com/watch?v=nonEmbed3",
+                    title = "Rank 3 Non-Embeddable",
+                    channelTitle = "Ch3",
+                    isEmbeddable = false
+                ),
+                MovieRecapVideoDTO(
+                    rank = 2,
+                    youtubeVideoId = "embed2",
+                    youtubeUrl = "https://www.youtube.com/watch?v=embed2",
+                    title = "Rank 2 Embeddable",
+                    channelTitle = "Ch2",
+                    isEmbeddable = true
+                )
+            )
+        )
+
+        val result = mapper.map(dto)
+
+        assertEquals(
+            listOf("embed2", "embed4", "nonEmbed1", "nonEmbed3"),
+            result.map { it.videoId }
+        )
+        assertEquals(listOf(true, true, false, false), result.map { it.isEmbeddable })
+    }
+
+    @Test
+    fun map_whenNoVideoIsEmbeddable_preservesBackendRankOrder() {
+        val dto = MovieRecapResponseDTO(
+            tmdbId = 558449,
+            status = "ready",
+            resolvedLanguage = "vi",
+            nextRetryAt = null,
+            videos = listOf(
+                MovieRecapVideoDTO(
+                    rank = 3,
+                    youtubeVideoId = "vid3",
+                    youtubeUrl = "https://www.youtube.com/watch?v=vid3",
+                    title = "Rank 3",
+                    channelTitle = "Ch3",
+                    isEmbeddable = false
+                ),
+                MovieRecapVideoDTO(
+                    rank = 1,
+                    youtubeVideoId = "vid1",
+                    youtubeUrl = "https://www.youtube.com/watch?v=vid1",
+                    title = "Rank 1",
+                    channelTitle = "Ch1",
+                    isEmbeddable = false
+                ),
+                MovieRecapVideoDTO(
+                    rank = 2,
+                    youtubeVideoId = "vid2",
+                    youtubeUrl = "https://www.youtube.com/watch?v=vid2",
+                    title = "Rank 2",
+                    channelTitle = "Ch2",
+                    isEmbeddable = false
+                )
+            )
+        )
+
+        val result = mapper.map(dto)
+
+        assertEquals(listOf("vid1", "vid2", "vid3"), result.map { it.videoId })
+        assertTrue(result.none { it.isEmbeddable })
+    }
 }

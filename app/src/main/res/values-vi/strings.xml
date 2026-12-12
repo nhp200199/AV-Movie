@@ -81,6 +81,8 @@
     <string name="movie_detail_error_message">Không thể tải thông tin phim</string>
     <string name="movie_detail_play_trailer">Phát trailer</string>
     <string name="movie_detail_trailer_default_subtitle">Trailer</string>
+    <string name="movie_detail_youtube_popup_title">Mở trên YouTube</string>
+    <string name="movie_detail_youtube_popup_message">Video này không hỗ trợ phát trực tiếp trong ứng dụng. Bạn có muốn mở và xem trên YouTube không?</string>
 
     <!-- Review Source -->
     <string name="review_source_title">Nguồn review</string>

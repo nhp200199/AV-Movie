@@ -70,5 +70,8 @@ class TestTagsTest {
         assertEquals("home_empty_state", TestTags.HOME_EMPTY_STATE)
         assertEquals("home_retry_button", TestTags.HOME_RETRY_BUTTON)
         assertEquals("data_state_retry_button", TestTags.DATA_STATE_RETRY_BUTTON)
+        assertEquals("movie_detail_youtube_popup", TestTags.MOVIE_DETAIL_YOUTUBE_POPUP)
+        assertEquals("movie_detail_youtube_popup_confirm", TestTags.MOVIE_DETAIL_YOUTUBE_POPUP_CONFIRM)
+        assertEquals("movie_detail_youtube_popup_dismiss", TestTags.MOVIE_DETAIL_YOUTUBE_POPUP_DISMISS)
     }
 }

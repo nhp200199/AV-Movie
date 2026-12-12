@@ -53,6 +53,9 @@ object TestTags {
     const val MOVIE_DETAIL_REVIEW_SECTION = "movie_detail_review_section"
     const val MOVIE_DETAIL_CHANGE_REVIEW_SOURCE_BUTTON = "movie_detail_change_review_source_button"
     const val MOVIE_DETAIL_REVIEW_PICKER_SHEET = "movie_detail_review_picker_sheet"
+    const val MOVIE_DETAIL_YOUTUBE_POPUP = "movie_detail_youtube_popup"
+    const val MOVIE_DETAIL_YOUTUBE_POPUP_CONFIRM = "movie_detail_youtube_popup_confirm"
+    const val MOVIE_DETAIL_YOUTUBE_POPUP_DISMISS = "movie_detail_youtube_popup_dismiss"
     fun movieDetailReviewSourceItem(sourceId: String) =
         "movie_detail_review_source_item_${normalize(sourceId)}"
 

@@ -3,6 +3,7 @@ package com.av.movie.data.mapper
 import com.av.movie.core.utils.buildYouTubeWatchUrl
 import com.av.movie.core.utils.extractYouTubeVideoId
 import com.av.movie.data.model.MovieRecapResponseDTO
+import com.av.movie.data.model.MovieRecapVideoDTO
 import com.av.movie.domain.model.ReviewSource
 import javax.inject.Inject
 
@@ -11,7 +12,10 @@ class MovieRecapDTO2ReviewSources @Inject constructor() :
 
     override fun map(input: MovieRecapResponseDTO): List<ReviewSource> {
         return input.videos.orEmpty()
-            .sortedBy { it.rank }
+            .sortedWith(
+                compareByDescending<MovieRecapVideoDTO> { it.isEmbeddable }
+                    .thenBy { it.rank }
+            )
             .mapNotNull { item ->
                 val resolvedVideoId = item.youtubeVideoId.trim()
                     .ifEmpty { extractYouTubeVideoId(item.youtubeUrl).orEmpty() }

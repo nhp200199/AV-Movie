@@ -8,6 +8,10 @@ import com.av.movie.core.network.networkReconnections
 import com.av.movie.core.network.toDataErrorType
 import com.av.movie.data.model.ResultData
 import com.av.movie.dataTest.ALL_GENRES
+import com.av.movie.domain.analytics.AnalyticsEvent
+import com.av.movie.domain.analytics.AnalyticsMovieSources
+import com.av.movie.domain.analytics.AnalyticsTracker
+import com.av.movie.domain.analytics.NoOpAnalyticsTracker
 import com.av.movie.domain.model.AvailableSearchFilters
 import com.av.movie.domain.model.Movie
 import com.av.movie.domain.model.SearchMovieFilter
@@ -47,6 +51,7 @@ class SearchViewModel internal constructor(
     private val filterAndSortSearchMoviesUseCase: FilterAndSortSearchMoviesUseCase,
     private val languageRepository: LanguageRepository,
     private val networkManager: INetworkManager,
+    private val analyticsTracker: AnalyticsTracker = NoOpAnalyticsTracker,
     private val coroutineScopeOverride: CoroutineScope? = null
 ) : ViewModel() {
 
@@ -56,13 +61,15 @@ class SearchViewModel internal constructor(
         searchHistoryRepository: SearchHistoryRepository,
         filterAndSortSearchMoviesUseCase: FilterAndSortSearchMoviesUseCase,
         languageRepository: LanguageRepository,
-        networkManager: INetworkManager
+        networkManager: INetworkManager,
+        analyticsTracker: AnalyticsTracker
     ) : this(
         movieRepository = movieRepository,
         searchHistoryRepository = searchHistoryRepository,
         filterAndSortSearchMoviesUseCase = filterAndSortSearchMoviesUseCase,
         languageRepository = languageRepository,
         networkManager = networkManager,
+        analyticsTracker = analyticsTracker,
         coroutineScopeOverride = null
     )
 
@@ -192,7 +199,7 @@ class SearchViewModel internal constructor(
 
         debounceJob = scope.launch {
             delay(SEARCH_DEBOUNCE_MS)
-            executeSearch(trimmed, forceRefresh = false)
+            executeSearch(trimmed, forceRefresh = false, fromRecent = false)
         }
     }
 
@@ -204,7 +211,7 @@ class SearchViewModel internal constructor(
         scope.launch {
             searchHistoryRepository.saveQuery(trimmed)
         }
-        executeSearch(trimmed, forceRefresh = false)
+        executeSearch(trimmed, forceRefresh = false, fromRecent = false)
     }
 
     fun onRecentSearchClick(keyword: String) {
@@ -216,7 +223,7 @@ class SearchViewModel internal constructor(
         scope.launch {
             searchHistoryRepository.saveQuery(trimmed)
         }
-        executeSearch(trimmed, forceRefresh = true)
+        executeSearch(trimmed, forceRefresh = true, fromRecent = true)
     }
 
     fun onRemoveRecentSearch(keyword: String) {
@@ -230,6 +237,12 @@ class SearchViewModel internal constructor(
     }
 
     fun onMovieClick(movie: Movie) {
+        analyticsTracker.track(
+            AnalyticsEvent.MovieCardClick(
+                movieId = movie.id,
+                source = AnalyticsMovieSources.SEARCH_RESULT
+            )
+        )
         val trimmed = _query.value.trim()
         scope.launch {
             if (trimmed.isNotEmpty()) {
@@ -253,13 +266,24 @@ class SearchViewModel internal constructor(
         val trimmed = _query.value.trim()
         if (trimmed.isEmpty()) return
         debounceJob?.cancel()
-        executeSearch(trimmed, forceRefresh = true)
+        executeSearch(trimmed, forceRefresh = true, fromRecent = false)
     }
 
     fun onApplyFilter(filter: SearchMovieFilter) {
         if (filter == _activeFilter.value) return
         _activeFilter.value = filter
         _filterRevision.value += 1
+        if (!filter.isEmpty) {
+            analyticsTracker.track(
+                AnalyticsEvent.SearchFilterApplied(
+                    hasGenre = filter.genreIds.isNotEmpty(),
+                    hasYear = filter.releaseYear != null,
+                    hasLanguage = !filter.originalLanguage.isNullOrBlank(),
+                    hasMinRating = filter.minVoteAverage != null,
+                    sortBy = filter.sortBy?.name?.lowercase(Locale.ENGLISH) ?: "default"
+                )
+            )
+        }
     }
 
     fun onRemoveFilterChip(chip: ActiveFilterChip) {
@@ -269,7 +293,11 @@ class SearchViewModel internal constructor(
         _filterRevision.value += 1
     }
 
-    private fun executeSearch(query: String, forceRefresh: Boolean) {
+    private fun executeSearch(
+        query: String,
+        forceRefresh: Boolean,
+        fromRecent: Boolean = false
+    ) {
         if (!forceRefresh && query == lastCompletedQuery && _rawSearchState.value is SearchResultState.Success) {
             return
         }
@@ -284,6 +312,13 @@ class SearchViewModel internal constructor(
                 is ResultData.Success -> {
                     lastCompletedQuery = query
                     _rawSearchState.value = SearchResultState.Success(result.data)
+                    analyticsTracker.track(
+                        AnalyticsEvent.SearchSubmitted(
+                            query = query,
+                            resultCount = result.data.size,
+                            fromRecent = fromRecent
+                        )
+                    )
                 }
                 else -> {
                     lastCompletedQuery = null

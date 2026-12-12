@@ -81,6 +81,8 @@
     <string name="movie_detail_error_message">Could not load movie details</string>
     <string name="movie_detail_play_trailer">Play trailer</string>
     <string name="movie_detail_trailer_default_subtitle">Trailer</string>
+    <string name="movie_detail_youtube_popup_title">Watch on YouTube</string>
+    <string name="movie_detail_youtube_popup_message">This video cannot be played directly in the app. Would you like to open and watch it on YouTube?</string>
 
     <!-- Review Source -->
     <string name="review_source_title">Review Source</string>

@@ -27,6 +27,8 @@ paging3 = "3.3.6"
 android-youtube-player = "12.1.2"
 room = "2.6.1"
 ksp = "2.0.21-1.0.27"
+firebase-bom = "33.7.0"
+google-services = "4.4.2"
 
 [libraries]
 paging3 = { group = "androidx.paging", name = "paging-runtime", version.ref = "paging3" }
@@ -80,6 +82,10 @@ room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "
 room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room" }
 room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }
 
+# Firebase
+firebase-bom = { group = "com.google.firebase", name = "firebase-bom", version.ref = "firebase-bom" }
+firebase-analytics = { group = "com.google.firebase", name = "firebase-analytics" }
+
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
@@ -90,5 +96,4 @@ dagger-hilt-android = { id = "com.google.dagger.hilt.android", version.ref = "da
 kotlin-plugin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin-plugin-serialization" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 google-devtools-ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
-
-
+google-services = { id = "com.google.gms.google-services", version.ref = "google-services" }

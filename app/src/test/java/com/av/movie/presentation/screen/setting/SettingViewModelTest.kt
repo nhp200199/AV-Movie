@@ -1,6 +1,9 @@
 package com.av.movie.presentation.screen.setting
 
 import com.av.avmovie.BuildConfig
+import com.av.movie.domain.analytics.AnalyticsEvent
+import com.av.movie.domain.analytics.AnalyticsTracker
+import com.av.movie.domain.analytics.AnalyticsUserProperties
 import com.av.movie.domain.model.AppLanguage
 import com.av.movie.domain.model.AppThemeMode
 import com.av.movie.domain.repository.LanguageRepository
@@ -98,6 +101,43 @@ class SettingViewModelTest {
             appVersion = "2.4.1"
         )
         assertEquals("2.4.1", overriddenViewModel.appVersion)
+    }
+
+    @Test
+    fun analytics_tracksSettingChangedAndUpdatesUserProperties() {
+        val languageRepository = FakeLanguageRepository(AppLanguage.VIETNAMESE)
+        val themeRepository = FakeThemeRepository(AppThemeMode.LIGHT)
+        val tracker = FakeAnalyticsTracker()
+        val viewModel = SettingViewModel(
+            languageRepository = languageRepository,
+            themeRepository = themeRepository,
+            analyticsTracker = tracker
+        )
+
+        viewModel.onLanguageSelected(AppLanguage.VIETNAMESE)
+        viewModel.onLanguageSelected(AppLanguage.ENGLISH)
+        viewModel.onThemeModeSelected(AppThemeMode.DARK)
+
+        assertEquals(
+            listOf(
+                AnalyticsEvent.SettingChanged(settingKey = "language", newValue = "en"),
+                AnalyticsEvent.SettingChanged(settingKey = "theme", newValue = "dark")
+            ),
+            tracker.events
+        )
+        assertEquals("en", tracker.userProperties[AnalyticsUserProperties.APP_LANGUAGE])
+        assertEquals("dark", tracker.userProperties[AnalyticsUserProperties.THEME_MODE])
+    }
+
+    private class FakeAnalyticsTracker : AnalyticsTracker {
+        val events = mutableListOf<AnalyticsEvent>()
+        val userProperties = mutableMapOf<String, String>()
+        override fun track(event: AnalyticsEvent) {
+            events += event
+        }
+        override fun setUserProperty(name: String, value: String) {
+            userProperties[name] = value
+        }
     }
 
     private class FakeLanguageRepository(

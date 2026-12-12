@@ -18,8 +18,17 @@ sealed interface WatchProgressAction {
     data class Delete(val movieId: Int) : WatchProgressAction
 }
 
+data class WatchSessionSummary(
+    val movieId: Int,
+    val videoId: String,
+    val watchedSeconds: Long,
+    val durationSeconds: Long,
+    val isCompleted: Boolean
+)
+
 /**
- * Tracks a single video playback session and resolves whether progress should be saved or deleted.
+ * Tracks a single video playback session, accumulating actual playing seconds and resolving
+ * whether watch progress should be saved or deleted.
  *
  * Once playback reaches [PlaybackState.ENDED], [hasCompletedInSession] remains sticky for the
  * remainder of the session so replaying or seeking backward does not persist a new checkpoint.
@@ -31,7 +40,8 @@ class WatchProgressSessionTracker(
     movieTitleEn: String = "",
     private val backdropPath: String,
     initialPositionSeconds: Float = 0f,
-    private val trackProgress: Boolean
+    private val trackProgress: Boolean,
+    private val monotonicClockMillis: () -> Long = { System.currentTimeMillis() }
 ) {
     private var currentMovieTitle: String = movieTitle
     private var currentMovieTitleEn: String = movieTitleEn
@@ -39,11 +49,14 @@ class WatchProgressSessionTracker(
     private var durationSeconds: Float = 0f
     private var hasObservedPlayback: Boolean = false
     private var hasCompletedInSession: Boolean = false
+    private var hasUnreportedCompletion: Boolean = false
     private var hasPersistedDelete: Boolean = false
     private var lastPersistedPosition: Float? = null
     private var lastPersistedDuration: Float? = null
     private var lastPersistedTitle: String? = null
     private var lastPersistedTitleEn: String? = null
+    private var activePlayStartClockMillis: Long? = null
+    private var accumulatedPlayMillis: Long = 0L
 
     @Synchronized
     fun updateTitles(movieTitle: String? = null, movieTitleEn: String? = null) {
@@ -76,11 +89,16 @@ class WatchProgressSessionTracker(
     fun onPlaybackStateChanged(state: PlaybackState) {
         when (state) {
             PlaybackState.ENDED -> {
+                flushActivePlayTime()
                 hasCompletedInSession = true
+                hasUnreportedCompletion = true
                 hasObservedPlayback = true
             }
 
             PlaybackState.PLAYING -> {
+                if (activePlayStartClockMillis == null) {
+                    activePlayStartClockMillis = monotonicClockMillis()
+                }
                 hasObservedPlayback = true
             }
 
@@ -88,8 +106,38 @@ class WatchProgressSessionTracker(
             PlaybackState.PAUSED,
             PlaybackState.BUFFERING,
             PlaybackState.VIDEO_CUED,
-            PlaybackState.UNKNOWN -> Unit
+            PlaybackState.UNKNOWN -> {
+                flushActivePlayTime()
+            }
         }
+    }
+
+    @Synchronized
+    fun onPauseOrStop() {
+        flushActivePlayTime()
+    }
+
+    @Synchronized
+    fun consumeWatchSessionSummary(): WatchSessionSummary? {
+        flushActivePlayTime()
+        if (movieId <= 0 || videoId.isBlank()) {
+            accumulatedPlayMillis = 0L
+            hasUnreportedCompletion = false
+            return null
+        }
+        val watchedSeconds = accumulatedPlayMillis / 1000L
+        if (watchedSeconds <= 0L && !hasUnreportedCompletion) {
+            return null
+        }
+        accumulatedPlayMillis = 0L
+        hasUnreportedCompletion = false
+        return WatchSessionSummary(
+            movieId = movieId,
+            videoId = videoId,
+            watchedSeconds = watchedSeconds,
+            durationSeconds = durationSeconds.toLong().coerceAtLeast(0L),
+            isCompleted = hasCompletedInSession
+        )
     }
 
     @Synchronized
@@ -137,5 +185,12 @@ class WatchProgressSessionTracker(
                 lastWatchedAtMillis = nowMillis
             )
         )
+    }
+
+    private fun flushActivePlayTime() {
+        val start = activePlayStartClockMillis ?: return
+        val delta = (monotonicClockMillis() - start).coerceAtLeast(0L)
+        accumulatedPlayMillis += delta
+        activePlayStartClockMillis = null
     }
 }

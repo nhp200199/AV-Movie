@@ -76,9 +76,14 @@ import com.av.movie.core.utils.getFullBackdropPath
 import com.av.movie.core.utils.getFullPosterPath
 import com.av.movie.dataTest.GLADIATOR_II
 import com.av.movie.dataTest.MODEL_POPULAR_MOVIES
+import com.av.movie.domain.analytics.AnalyticsEvent
+import com.av.movie.domain.analytics.AnalyticsMovieSources
+import com.av.movie.domain.analytics.AnalyticsScreenNames
 import com.av.movie.domain.model.Category
 import com.av.movie.domain.model.Genre
 import com.av.movie.domain.model.Movie
+import com.av.movie.presentation.analytics.LocalAnalyticsTracker
+import com.av.movie.presentation.analytics.TrackScreenView
 import com.av.movie.presentation.components.DataErrorStateView
 import com.av.movie.presentation.components.DataStateView
 import com.av.movie.presentation.components.GenreItem
@@ -111,6 +116,7 @@ fun HomeScreenVM(
     onNavigateToMovieDetail: (Movie) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    TrackScreenView(AnalyticsScreenNames.HOME)
     LaunchedEffect(Unit) {
         if (uiState is HomeUiState.Initial || uiState is HomeUiState.Error) {
             viewModel.getInitialData()
@@ -140,6 +146,7 @@ fun HomeScreen(
     onRetry: () -> Unit = {}
 ) {
     val backgroundColor = MaterialTheme.colorScheme.background
+    val analyticsTracker = LocalAnalyticsTracker.current
 
     Box(
         modifier = modifier
@@ -192,7 +199,15 @@ fun HomeScreen(
                                         .testTag(TestTags.HOME_CAROUSEL)
                                         .fillMaxWidth(),
                                     movies = homeData.nowPlayingMovies,
-                                    onNavigateToMovieDetail = onNavigateToMovieDetail
+                                    onNavigateToMovieDetail = { movie ->
+                                        analyticsTracker.track(
+                                            AnalyticsEvent.MovieCardClick(
+                                                movieId = movie.id,
+                                                source = AnalyticsMovieSources.HOME_CAROUSEL
+                                            )
+                                        )
+                                        onNavigateToMovieDetail(movie)
+                                    }
                                 )
                             }
                         }
@@ -204,8 +219,21 @@ fun HomeScreen(
                                     title = stringResource(R.string.home_section_popular),
                                     category = Category.POPULAR,
                                     movies = homeData.popularMovies,
-                                    onNavigateToCategoryDetail = onNavigateToCategoryDetail,
-                                    onNavigateToMovieDetail = onNavigateToMovieDetail
+                                    onNavigateToCategoryDetail = { category ->
+                                        analyticsTracker.track(
+                                            AnalyticsEvent.HomeSeeAllClick(category.name.lowercase())
+                                        )
+                                        onNavigateToCategoryDetail(category)
+                                    },
+                                    onNavigateToMovieDetail = { movie ->
+                                        analyticsTracker.track(
+                                            AnalyticsEvent.MovieCardClick(
+                                                movieId = movie.id,
+                                                source = AnalyticsMovieSources.HOME_POPULAR
+                                            )
+                                        )
+                                        onNavigateToMovieDetail(movie)
+                                    }
                                 )
                             }
                         }
@@ -215,7 +243,15 @@ fun HomeScreen(
                                 Spacer(modifier = Modifier.height(24.dp))
                                 Genres(
                                     genres = homeData.genres,
-                                    onGenreClick = onNavigateToGenreDetail,
+                                    onGenreClick = { genre ->
+                                        analyticsTracker.track(
+                                            AnalyticsEvent.HomeGenreClick(
+                                                genreId = genre.id,
+                                                genreName = genre.name
+                                            )
+                                        )
+                                        onNavigateToGenreDetail(genre)
+                                    },
                                     modifier = Modifier
                                         .testTag(TestTags.HOME_CATEGORIES_GRID)
                                         .fillMaxWidth()
@@ -231,8 +267,21 @@ fun HomeScreen(
                                     category = Category.TOP_RATED,
                                     movies = homeData.topRatedMovies,
                                     isBackdrop = true,
-                                    onNavigateToCategoryDetail = onNavigateToCategoryDetail,
-                                    onNavigateToMovieDetail = onNavigateToMovieDetail
+                                    onNavigateToCategoryDetail = { category ->
+                                        analyticsTracker.track(
+                                            AnalyticsEvent.HomeSeeAllClick(category.name.lowercase())
+                                        )
+                                        onNavigateToCategoryDetail(category)
+                                    },
+                                    onNavigateToMovieDetail = { movie ->
+                                        analyticsTracker.track(
+                                            AnalyticsEvent.MovieCardClick(
+                                                movieId = movie.id,
+                                                source = AnalyticsMovieSources.HOME_TOP_RATED
+                                            )
+                                        )
+                                        onNavigateToMovieDetail(movie)
+                                    }
                                 )
                             }
                         }

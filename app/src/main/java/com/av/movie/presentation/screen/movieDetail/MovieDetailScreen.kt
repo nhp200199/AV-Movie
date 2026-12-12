@@ -9,6 +9,7 @@ import androidx.compose.foundation.gestures.rememberScrollableState
 import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -42,6 +43,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -51,6 +55,7 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -112,6 +117,9 @@ import com.av.movie.dataTest.MODEL_CASTS
 import com.av.movie.dataTest.MODEL_GLADIATOR_VIDEO
 import com.av.movie.dataTest.MODEL_MOVIE_DETAIL
 import com.av.movie.dataTest.MODEL_POPULAR_MOVIES
+import com.av.movie.domain.analytics.AnalyticsEvent
+import com.av.movie.domain.analytics.AnalyticsMovieSources
+import com.av.movie.domain.analytics.AnalyticsScreenNames
 import com.av.movie.domain.model.Cast
 import com.av.movie.domain.model.Movie
 import com.av.movie.domain.model.MovieDetail
@@ -119,6 +127,8 @@ import com.av.movie.domain.model.ReviewSource
 import com.av.movie.domain.model.Video
 import com.av.movie.domain.model.WatchProgress
 import com.av.movie.domain.usecase.FullDetailMovie
+import com.av.movie.presentation.analytics.LocalAnalyticsTracker
+import com.av.movie.presentation.analytics.TrackScreenView
 import com.av.movie.presentation.components.DataErrorStateView
 import com.av.movie.presentation.components.DataStateView
 import com.av.movie.presentation.components.MovieAction
@@ -158,10 +168,14 @@ fun MovieDetailScreenVM(
         movieTitleEn: String,
         backdropPath: String,
         startSeconds: Float,
-        trackProgress: Boolean
-    ) -> Unit = { _, _, _, _, _, _, _, _, _ -> },
+        trackProgress: Boolean,
+        entrySource: String
+    ) -> Unit = { _, _, _, _, _, _, _, _, _, _ -> },
     viewModel: MovieDetailViewModel = hiltViewModel()
 ) {
+    TrackScreenView(AnalyticsScreenNames.MOVIE_DETAIL)
+    val analyticsTracker = LocalAnalyticsTracker.current
+
     LaunchedEffect(movie.id) {
         viewModel.loadMovieDetail(movie)
     }
@@ -188,6 +202,7 @@ fun MovieDetailScreenVM(
     }
 
     val defaultTrailerSubtitle = stringResource(R.string.movie_detail_trailer_default_subtitle)
+    var pendingExternalReviewSource by remember { mutableStateOf<ReviewSource?>(null) }
 
     MovieDetailScreen(
         uiState = uiState,
@@ -228,30 +243,29 @@ fun MovieDetailScreenVM(
                         resolvedTitleEn,
                         resolvedBackdrop,
                         startSeconds,
-                        true
+                        true,
+                        "movie_detail"
                     )
                 }
             } else {
-                openVideoOnYouTube(
-                    context = context,
-                    videoId = videoId,
-                    youtubeUrl = reviewSource.youtubeUrl
-                )
+                pendingExternalReviewSource = reviewSource
             }
         },
         onSelectReviewSource = viewModel::selectReviewSource,
         onTrailerClick = { video ->
             if (isPlayableYouTubeVideo(video.site, video.key)) {
+                val resolvedMovieId = uiState.data?.movieDetail?.id ?: movie.id
                 onNavigateToVideoPlayer(
                     video.key,
                     video.name,
                     video.type.ifBlank { defaultTrailerSubtitle },
-                    -1,
+                    resolvedMovieId,
                     "",
                     "",
                     "",
                     0f,
-                    false
+                    false,
+                    "trailer"
                 )
             }
         },
@@ -260,6 +274,40 @@ fun MovieDetailScreenVM(
         onNavigateToMovieDetail = onNavigateToMovieDetail,
         onToolbarCollapsedChanged = { isToolbarCollapsed = it }
     )
+
+    pendingExternalReviewSource?.let { source ->
+        val resolvedMovieId = uiState.data?.movieDetail?.id ?: movie.id
+        val videoId = source.videoId.ifBlank {
+            extractYouTubeVideoId(source.youtubeUrl).orEmpty()
+        }
+        ExternalYouTubeConfirmDialog(
+            onConfirm = {
+                pendingExternalReviewSource = null
+                analyticsTracker.track(
+                    AnalyticsEvent.YouTubePopupAction(
+                        movieId = resolvedMovieId,
+                        videoId = videoId,
+                        action = "open_youtube"
+                    )
+                )
+                openVideoOnYouTube(
+                    context = context,
+                    videoId = videoId,
+                    youtubeUrl = source.youtubeUrl
+                )
+            },
+            onDismiss = {
+                pendingExternalReviewSource = null
+                analyticsTracker.track(
+                    AnalyticsEvent.YouTubePopupAction(
+                        movieId = resolvedMovieId,
+                        videoId = videoId,
+                        action = "cancel"
+                    )
+                )
+            }
+        )
+    }
 }
 
 @Composable
@@ -433,12 +481,21 @@ fun MovieDetailScreen(
             }
 
             // Docked 3-Tab bar below the collapsing header / pinned toolbar
+            val analyticsTracker = LocalAnalyticsTracker.current
             MovieDetailTabBar(
                 pages = pages,
                 selectedTabIndex = pagerState.currentPage,
                 onTabSelected = { index ->
+                    if (index != pagerState.currentPage) {
+                        analyticsTracker.track(
+                            AnalyticsEvent.MovieDetailTabSelected(
+                                movieId = movie.id,
+                                tab = pages[index].name.lowercase()
+                            )
+                        )
+                    }
                     coroutineScope.launch {
-                        pagerState.animateScrollToPage(index)
+                        pagerState.scrollToPage(index)
                     }
                 },
                 modifier = Modifier.scrollable(
@@ -457,20 +514,19 @@ fun MovieDetailScreen(
             ) { pageIndex ->
                 when (uiState) {
                     is MovieDetailUiState.Loading -> {
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier.fillMaxSize()
-                        ) {
+                        ScrollableTabContainer(modifier = Modifier.fillMaxSize()) {
                             CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                         }
                     }
 
                     is MovieDetailUiState.Error -> {
-                        DataErrorStateView(
-                            errorType = uiState.errorType,
-                            onRetry = onRetry,
-                            modifier = Modifier.fillMaxSize()
-                        )
+                        ScrollableTabContainer(modifier = Modifier.fillMaxSize()) {
+                            DataErrorStateView(
+                                errorType = uiState.errorType,
+                                onRetry = onRetry,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
                     }
 
                     is MovieDetailUiState.Success,
@@ -487,7 +543,15 @@ fun MovieDetailScreen(
 
                             OtherInformationScreen.MORE_LIKE_THIS -> MoreLikeThisSection(
                                 recommendations = detail.recommendations,
-                                onNavigateToMovieDetail = onNavigateToMovieDetail,
+                                onNavigateToMovieDetail = { clickedMovie ->
+                                    analyticsTracker.track(
+                                        AnalyticsEvent.MovieCardClick(
+                                            movieId = clickedMovie.id,
+                                            source = AnalyticsMovieSources.MORE_LIKE_THIS
+                                        )
+                                    )
+                                    onNavigateToMovieDetail(clickedMovie)
+                                },
                                 modifier = Modifier.fillMaxSize()
                             )
 
@@ -681,7 +745,6 @@ private fun MovieDetailHeaderContent(
             Spacer(modifier = Modifier.height(16.dp))
 
             val playLabelRes = when {
-                selectedReview?.isEmbeddable == false -> R.string.movie_action_open_youtube
                 hasMatchingWatchProgress(selectedReview, watchProgress) ->
                     R.string.movie_action_continue_watching
                 else -> R.string.movie_action_play
@@ -814,12 +877,14 @@ fun VideoSection(
 ) {
     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     if (data.isEmpty()) {
-        DataStateView(
-            iconRes = R.drawable.ic_state_empty,
-            title = stringResource(R.string.movie_detail_empty_trailers),
-            description = stringResource(R.string.movie_detail_empty_trailers_description),
-            modifier = modifier
-        )
+        ScrollableTabContainer(modifier = modifier) {
+            DataStateView(
+                iconRes = R.drawable.ic_state_empty,
+                title = stringResource(R.string.movie_detail_empty_trailers),
+                description = stringResource(R.string.movie_detail_empty_trailers_description),
+                modifier = Modifier.fillMaxSize()
+            )
+        }
         return
     }
 
@@ -855,12 +920,14 @@ fun MoreLikeThisSection(
 ) {
     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     if (recommendations.isEmpty()) {
-        DataStateView(
-            iconRes = R.drawable.ic_state_empty,
-            title = stringResource(R.string.movie_detail_empty_similar),
-            description = stringResource(R.string.movie_detail_empty_similar_description),
-            modifier = modifier
-        )
+        ScrollableTabContainer(modifier = modifier) {
+            DataStateView(
+                iconRes = R.drawable.ic_state_empty,
+                title = stringResource(R.string.movie_detail_empty_similar),
+                description = stringResource(R.string.movie_detail_empty_similar_description),
+                modifier = Modifier.fillMaxSize()
+            )
+        }
         return
     }
 
@@ -1207,6 +1274,82 @@ fun TrailerItem(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun ExternalYouTubeConfirmDialog(
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        modifier = modifier.testTag(TestTags.MOVIE_DETAIL_YOUTUBE_POPUP),
+        containerColor = MaterialTheme.colorScheme.surface,
+        titleContentColor = MaterialTheme.colorScheme.onSurface,
+        textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        title = {
+            Text(
+                text = stringResource(R.string.movie_detail_youtube_popup_title),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold
+            )
+        },
+        text = {
+            Text(
+                text = stringResource(R.string.movie_detail_youtube_popup_message),
+                style = MaterialTheme.typography.bodyMedium
+            )
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.testTag(TestTags.MOVIE_DETAIL_YOUTUBE_POPUP_DISMISS)
+            ) {
+                Text(
+                    text = stringResource(R.string.common_cancel),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = onConfirm,
+                shape = CircleShape,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = White
+                ),
+                modifier = Modifier.testTag(TestTags.MOVIE_DETAIL_YOUTUBE_POPUP_CONFIRM)
+            ) {
+                Text(
+                    text = stringResource(R.string.movie_action_open_youtube),
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+        }
+    )
+}
+
+@Composable
+private fun ScrollableTabContainer(
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit
+) {
+    val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    LazyColumn(
+        modifier = modifier,
+        contentPadding = PaddingValues(bottom = navBarBottom)
+    ) {
+        item(key = "scrollable_tab_content") {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.fillParentMaxSize(),
+                content = content
+            )
         }
     }
 }
