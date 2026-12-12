@@ -97,7 +97,8 @@ fun AVMovieNavGraph() {
                             movieTitleEn = progress.movieTitleEn,
                             backdropPath = progress.backdropPath,
                             startSeconds = progress.positionSeconds,
-                            trackProgress = true
+                            trackProgress = true,
+                            entrySource = "continue_watching"
                         )
                     )
                 }
@@ -160,7 +161,8 @@ fun AVMovieNavGraph() {
                         movieTitleEn,
                         backdropPath,
                         startSeconds,
-                        trackProgress ->
+                        trackProgress,
+                        entrySource ->
                     navController.navigate(
                         VideoPlayer(
                             videoId = videoId,
@@ -171,7 +173,8 @@ fun AVMovieNavGraph() {
                             movieTitleEn = movieTitleEn,
                             backdropPath = backdropPath,
                             startSeconds = startSeconds,
-                            trackProgress = trackProgress
+                            trackProgress = trackProgress,
+                            entrySource = entrySource
                         )
                     )
                 }
@@ -190,6 +193,7 @@ fun AVMovieNavGraph() {
                 backdropPath = route.backdropPath,
                 startSeconds = route.startSeconds,
                 trackProgress = route.trackProgress,
+                entrySource = route.entrySource,
                 onBackClick = { navController.navigateUp() }
             )
         }

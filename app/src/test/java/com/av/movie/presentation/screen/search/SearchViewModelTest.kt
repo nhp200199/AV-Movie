@@ -4,12 +4,16 @@ import com.av.movie.core.network.DataErrorType
 import com.av.movie.core.network.INetworkManager
 import com.av.movie.core.network.NoNetworkConnectionException
 import com.av.movie.data.model.ResultData
+import com.av.movie.domain.analytics.AnalyticsEvent
+import com.av.movie.domain.analytics.AnalyticsTracker
 import com.av.movie.domain.model.AppLanguage
 import com.av.movie.domain.model.Cast
 import com.av.movie.domain.model.Genre
 import com.av.movie.domain.model.Movie
 import com.av.movie.domain.model.MovieDetail
 import com.av.movie.domain.model.MoviePage
+import com.av.movie.domain.model.SearchMovieFilter
+import com.av.movie.domain.model.SearchSortOption
 import com.av.movie.domain.model.SearchedMovie
 import com.av.movie.domain.model.Video
 import com.av.movie.domain.repository.LanguageRepository
@@ -145,9 +149,71 @@ class SearchViewModelTest {
         }
     }
 
+    @Test
+    fun analytics_tracksSearchSubmittedFilterAppliedAndMovieCardClick() = runBlocking {
+        val tracker = FakeAnalyticsTracker()
+        val movieRepository = FakeSearchMovieRepository(
+            searchHandler = { _, _ ->
+                ResultData.Success(listOf(sampleMovie(10, "Avatar"), sampleMovie(20, "Avatar 2")))
+            }
+        )
+        val testScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        try {
+            val viewModel = createViewModel(
+                movieRepository = movieRepository,
+                networkManager = FakeNetworkManager(initialConnected = true),
+                analyticsTracker = tracker,
+                testScope = testScope
+            )
+
+            viewModel.onRecentSearchClick("Avatar")
+            assertTrue(
+                tracker.events.contains(
+                    AnalyticsEvent.SearchSubmitted(
+                        query = "Avatar",
+                        resultCount = 2,
+                        fromRecent = true
+                    )
+                )
+            )
+
+            viewModel.onApplyFilter(
+                SearchMovieFilter(
+                    genreIds = setOf(28),
+                    releaseYear = 2022,
+                    sortBy = SearchSortOption.POPULARITY
+                )
+            )
+            assertTrue(
+                tracker.events.contains(
+                    AnalyticsEvent.SearchFilterApplied(
+                        hasGenre = true,
+                        hasYear = true,
+                        hasLanguage = false,
+                        hasMinRating = false,
+                        sortBy = "popularity"
+                    )
+                )
+            )
+
+            viewModel.onMovieClick(sampleMovie(10, "Avatar"))
+            assertTrue(
+                tracker.events.contains(
+                    AnalyticsEvent.MovieCardClick(
+                        movieId = 10,
+                        source = "search_result"
+                    )
+                )
+            )
+        } finally {
+            testScope.cancel()
+        }
+    }
+
     private fun createViewModel(
         movieRepository: MovieRepository,
         networkManager: INetworkManager,
+        analyticsTracker: AnalyticsTracker = FakeAnalyticsTracker(),
         testScope: CoroutineScope
     ): SearchViewModel = SearchViewModel(
         movieRepository = movieRepository,
@@ -155,8 +221,17 @@ class SearchViewModelTest {
         filterAndSortSearchMoviesUseCase = FilterAndSortSearchMoviesUseCase(),
         languageRepository = FakeLanguageRepository(),
         networkManager = networkManager,
+        analyticsTracker = analyticsTracker,
         coroutineScopeOverride = testScope
     )
+
+    private class FakeAnalyticsTracker : AnalyticsTracker {
+        val events = mutableListOf<AnalyticsEvent>()
+        override fun track(event: AnalyticsEvent) {
+            events += event
+        }
+        override fun setUserProperty(name: String, value: String) = Unit
+    }
 
     private fun sampleMovie(id: Int, title: String) = Movie(
         adult = false,

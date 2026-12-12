@@ -2,6 +2,9 @@ package com.av.movie.presentation.screen.archive
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.av.movie.domain.analytics.AnalyticsEvent
+import com.av.movie.domain.analytics.AnalyticsTracker
+import com.av.movie.domain.analytics.NoOpAnalyticsTracker
 import com.av.movie.domain.model.AppLanguage
 import com.av.movie.domain.model.SavedMovie
 import com.av.movie.domain.model.WatchProgress
@@ -21,6 +24,7 @@ class ArchiveViewModel internal constructor(
     watchProgressRepository: WatchProgressRepository,
     private val savedMovieRepository: SavedMovieRepository,
     languageRepository: LanguageRepository,
+    private val analyticsTracker: AnalyticsTracker = NoOpAnalyticsTracker,
     private val coroutineScopeOverride: CoroutineScope? = null
 ) : ViewModel() {
 
@@ -28,11 +32,13 @@ class ArchiveViewModel internal constructor(
     constructor(
         watchProgressRepository: WatchProgressRepository,
         savedMovieRepository: SavedMovieRepository,
-        languageRepository: LanguageRepository
+        languageRepository: LanguageRepository,
+        analyticsTracker: AnalyticsTracker
     ) : this(
         watchProgressRepository = watchProgressRepository,
         savedMovieRepository = savedMovieRepository,
         languageRepository = languageRepository,
+        analyticsTracker = analyticsTracker,
         coroutineScopeOverride = null
     )
 
@@ -60,6 +66,13 @@ class ArchiveViewModel internal constructor(
     fun unsaveMovie(movieId: Int) {
         scope.launch {
             savedMovieRepository.unsaveMovie(movieId)
+            analyticsTracker.track(
+                AnalyticsEvent.MovieSaveToggled(
+                    movieId = movieId,
+                    isSaved = false,
+                    source = "archive_sheet"
+                )
+            )
         }
     }
 }

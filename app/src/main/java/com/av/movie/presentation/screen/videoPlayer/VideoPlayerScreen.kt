@@ -63,7 +63,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.av.avmovie.R
 import com.av.movie.core.utils.openVideoOnYouTube
+import com.av.movie.domain.analytics.AnalyticsScreenNames
 import com.av.movie.domain.usecase.PlaybackState
+import com.av.movie.presentation.analytics.TrackScreenView
 import com.av.movie.presentation.testing.TestTags
 import com.av.movie.ui.theme.AVMovieTheme
 import com.av.movie.ui.theme.DarkSurface
@@ -86,11 +88,14 @@ fun VideoPlayerScreenVM(
     backdropPath: String = "",
     startSeconds: Float = 0f,
     trackProgress: Boolean = false,
+    entrySource: String = "movie_detail",
     onBackClick: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: VideoPlayerViewModel = hiltViewModel()
 ) {
-    LaunchedEffect(movieId, videoId, trackProgress) {
+    TrackScreenView(AnalyticsScreenNames.VIDEO_PLAYER)
+
+    LaunchedEffect(movieId, videoId, trackProgress, entrySource) {
         viewModel.initSession(
             movieId = movieId,
             videoId = videoId,
@@ -98,7 +103,8 @@ fun VideoPlayerScreenVM(
             movieTitleEn = movieTitleEn,
             backdropPath = backdropPath,
             routeStartSeconds = startSeconds,
-            trackProgress = trackProgress
+            trackProgress = trackProgress,
+            entrySource = entrySource
         )
     }
 
@@ -114,6 +120,7 @@ fun VideoPlayerScreenVM(
         onVideoDuration = viewModel::onVideoDuration,
         onCurrentSecond = viewModel::onCurrentSecond,
         onPlaybackStateChanged = viewModel::onPlaybackStateChanged,
+        onPlayerError = { error -> viewModel.onPlayerError(error.name) },
         onPersistProgress = viewModel::persistProgress,
         modifier = modifier
     )
@@ -131,6 +138,7 @@ fun VideoPlayerScreen(
     onVideoDuration: (Float) -> Unit = {},
     onCurrentSecond: (Float) -> Unit = {},
     onPlaybackStateChanged: (PlaybackState) -> Unit = {},
+    onPlayerError: (PlayerConstants.PlayerError) -> Unit = {},
     onPersistProgress: () -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -207,6 +215,7 @@ fun VideoPlayerScreen(
                         },
                         onPlayerError = { error ->
                             playerError = error
+                            onPlayerError(error)
                         },
                         onVideoDuration = onVideoDuration,
                         onCurrentSecond = onCurrentSecond,

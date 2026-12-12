@@ -1,6 +1,8 @@
 package com.av.movie.presentation.screen.videoPlayer
 
 import com.av.movie.data.model.ResultData
+import com.av.movie.domain.analytics.AnalyticsEvent
+import com.av.movie.domain.analytics.AnalyticsTracker
 import com.av.movie.domain.model.AppLanguage
 import com.av.movie.domain.model.Cast
 import com.av.movie.domain.model.Genre
@@ -283,20 +285,157 @@ class VideoPlayerViewModelTest {
         }
     }
 
+    @Test
+    fun analytics_tracksPlayStartedWatchSessionAndPlayerErrorForReviewAndTrailer() = runBlocking {
+        val tracker = FakeAnalyticsTracker()
+        val repository = FakeWatchProgressRepository(
+            initial = WatchProgress(
+                movieId = 550,
+                videoId = "review_vid_1",
+                movieTitle = "Fight Club",
+                movieTitleEn = "Fight Club",
+                backdropPath = "/backdrop.jpg",
+                positionSeconds = 120f,
+                durationSeconds = 300f,
+                lastWatchedAtMillis = 1_000L
+            )
+        )
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        var monoClockMs = 10_000L
+        try {
+            val viewModel = createViewModel(
+                repository = repository,
+                analyticsTracker = tracker,
+                monotonicClockMillis = { monoClockMs },
+                scope = scope
+            )
+
+            // Resumed review video from continue_watching
+            viewModel.initSession(
+                movieId = 550,
+                videoId = "review_vid_1",
+                movieTitle = "Fight Club",
+                movieTitleEn = "Fight Club",
+                backdropPath = "/backdrop.jpg",
+                routeStartSeconds = 0f,
+                trackProgress = true,
+                entrySource = "continue_watching"
+            )
+
+            assertEquals(
+                AnalyticsEvent.VideoPlayStarted(
+                    movieId = 550,
+                    videoId = "review_vid_1",
+                    contentType = "review",
+                    entrySource = "continue_watching",
+                    isResume = true
+                ),
+                tracker.events.first()
+            )
+
+            viewModel.onVideoDuration(300f)
+            viewModel.onPlaybackStateChanged(PlaybackState.PLAYING)
+            monoClockMs += 6_000L
+            viewModel.onPlaybackStateChanged(PlaybackState.ENDED)
+
+            val sessionEvent = tracker.events.filterIsInstance<AnalyticsEvent.VideoWatchSession>().single()
+            assertEquals(6L, sessionEvent.watchedSeconds)
+            assertEquals(300L, sessionEvent.durationSeconds)
+            assertTrue(sessionEvent.isCompleted)
+            assertEquals("review", sessionEvent.contentType)
+
+            // Trailer error tracking
+            viewModel.onPlayerError("VIDEO_NOT_FOUND")
+            assertEquals(
+                AnalyticsEvent.VideoPlayError(
+                    movieId = 550,
+                    videoId = "review_vid_1",
+                    errorCode = "VIDEO_NOT_FOUND"
+                ),
+                tracker.events.last()
+            )
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun analytics_tracksTrailerPlayStartedAndWatchSessionEvenWhenTrackProgressFalse() = runBlocking {
+        val tracker = FakeAnalyticsTracker()
+        val repository = FakeWatchProgressRepository()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        var monoClockMs = 0L
+        try {
+            val viewModel = createViewModel(
+                repository = repository,
+                analyticsTracker = tracker,
+                monotonicClockMillis = { monoClockMs },
+                scope = scope
+            )
+
+            viewModel.initSession(
+                movieId = 777,
+                videoId = "trailer_vid",
+                movieTitle = "Dune",
+                movieTitleEn = "Dune",
+                backdropPath = "/b.jpg",
+                routeStartSeconds = 0f,
+                trackProgress = false,
+                entrySource = "trailer"
+            )
+
+            assertEquals(
+                AnalyticsEvent.VideoPlayStarted(
+                    movieId = 777,
+                    videoId = "trailer_vid",
+                    contentType = "trailer",
+                    entrySource = "trailer",
+                    isResume = false
+                ),
+                tracker.events.first()
+            )
+
+            viewModel.onVideoDuration(90f)
+            viewModel.onPlaybackStateChanged(PlaybackState.PLAYING)
+            monoClockMs += 4_000L
+            viewModel.persistProgress()
+
+            val sessionEvent = tracker.events.filterIsInstance<AnalyticsEvent.VideoWatchSession>().single()
+            assertEquals("trailer", sessionEvent.contentType)
+            assertEquals(4L, sessionEvent.watchedSeconds)
+            assertEquals(90L, sessionEvent.durationSeconds)
+            assertEquals(false, sessionEvent.isCompleted)
+        } finally {
+            scope.cancel()
+        }
+    }
+
     private fun createViewModel(
         repository: WatchProgressRepository,
         movieRepository: MovieRepository = FakeMovieRepository(),
         languageRepository: LanguageRepository = FakeLanguageRepository(AppLanguage.VIETNAMESE),
+        analyticsTracker: AnalyticsTracker = FakeAnalyticsTracker(),
         scope: CoroutineScope,
-        clockMillis: () -> Long = { 1_000L }
+        clockMillis: () -> Long = { 1_000L },
+        monotonicClockMillis: () -> Long = { 1_000L }
     ) = VideoPlayerViewModel(
         watchProgressRepository = repository,
         movieRepository = movieRepository,
         languageRepository = languageRepository,
+        analyticsTracker = analyticsTracker,
         applicationScope = scope,
         coroutineScopeOverride = scope,
-        clockMillis = clockMillis
+        clockMillis = clockMillis,
+        monotonicClockMillis = monotonicClockMillis
     )
+
+    private class FakeAnalyticsTracker : AnalyticsTracker {
+        val events = mutableListOf<AnalyticsEvent>()
+        override fun track(event: AnalyticsEvent) {
+            events += event
+        }
+        override fun setUserProperty(name: String, value: String) = Unit
+    }
 
     private class FakeLanguageRepository(initial: AppLanguage) : LanguageRepository {
         private val _currentLanguage = MutableStateFlow(initial)

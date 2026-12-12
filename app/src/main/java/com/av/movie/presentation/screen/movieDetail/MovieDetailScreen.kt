@@ -117,6 +117,9 @@ import com.av.movie.dataTest.MODEL_CASTS
 import com.av.movie.dataTest.MODEL_GLADIATOR_VIDEO
 import com.av.movie.dataTest.MODEL_MOVIE_DETAIL
 import com.av.movie.dataTest.MODEL_POPULAR_MOVIES
+import com.av.movie.domain.analytics.AnalyticsEvent
+import com.av.movie.domain.analytics.AnalyticsMovieSources
+import com.av.movie.domain.analytics.AnalyticsScreenNames
 import com.av.movie.domain.model.Cast
 import com.av.movie.domain.model.Movie
 import com.av.movie.domain.model.MovieDetail
@@ -124,6 +127,8 @@ import com.av.movie.domain.model.ReviewSource
 import com.av.movie.domain.model.Video
 import com.av.movie.domain.model.WatchProgress
 import com.av.movie.domain.usecase.FullDetailMovie
+import com.av.movie.presentation.analytics.LocalAnalyticsTracker
+import com.av.movie.presentation.analytics.TrackScreenView
 import com.av.movie.presentation.components.DataErrorStateView
 import com.av.movie.presentation.components.DataStateView
 import com.av.movie.presentation.components.MovieAction
@@ -163,10 +168,14 @@ fun MovieDetailScreenVM(
         movieTitleEn: String,
         backdropPath: String,
         startSeconds: Float,
-        trackProgress: Boolean
-    ) -> Unit = { _, _, _, _, _, _, _, _, _ -> },
+        trackProgress: Boolean,
+        entrySource: String
+    ) -> Unit = { _, _, _, _, _, _, _, _, _, _ -> },
     viewModel: MovieDetailViewModel = hiltViewModel()
 ) {
+    TrackScreenView(AnalyticsScreenNames.MOVIE_DETAIL)
+    val analyticsTracker = LocalAnalyticsTracker.current
+
     LaunchedEffect(movie.id) {
         viewModel.loadMovieDetail(movie)
     }
@@ -234,7 +243,8 @@ fun MovieDetailScreenVM(
                         resolvedTitleEn,
                         resolvedBackdrop,
                         startSeconds,
-                        true
+                        true,
+                        "movie_detail"
                     )
                 }
             } else {
@@ -244,16 +254,18 @@ fun MovieDetailScreenVM(
         onSelectReviewSource = viewModel::selectReviewSource,
         onTrailerClick = { video ->
             if (isPlayableYouTubeVideo(video.site, video.key)) {
+                val resolvedMovieId = uiState.data?.movieDetail?.id ?: movie.id
                 onNavigateToVideoPlayer(
                     video.key,
                     video.name,
                     video.type.ifBlank { defaultTrailerSubtitle },
-                    -1,
+                    resolvedMovieId,
                     "",
                     "",
                     "",
                     0f,
-                    false
+                    false,
+                    "trailer"
                 )
             }
         },
@@ -264,19 +276,36 @@ fun MovieDetailScreenVM(
     )
 
     pendingExternalReviewSource?.let { source ->
+        val resolvedMovieId = uiState.data?.movieDetail?.id ?: movie.id
         val videoId = source.videoId.ifBlank {
             extractYouTubeVideoId(source.youtubeUrl).orEmpty()
         }
         ExternalYouTubeConfirmDialog(
             onConfirm = {
                 pendingExternalReviewSource = null
+                analyticsTracker.track(
+                    AnalyticsEvent.YouTubePopupAction(
+                        movieId = resolvedMovieId,
+                        videoId = videoId,
+                        action = "open_youtube"
+                    )
+                )
                 openVideoOnYouTube(
                     context = context,
                     videoId = videoId,
                     youtubeUrl = source.youtubeUrl
                 )
             },
-            onDismiss = { pendingExternalReviewSource = null }
+            onDismiss = {
+                pendingExternalReviewSource = null
+                analyticsTracker.track(
+                    AnalyticsEvent.YouTubePopupAction(
+                        movieId = resolvedMovieId,
+                        videoId = videoId,
+                        action = "cancel"
+                    )
+                )
+            }
         )
     }
 }
@@ -452,10 +481,19 @@ fun MovieDetailScreen(
             }
 
             // Docked 3-Tab bar below the collapsing header / pinned toolbar
+            val analyticsTracker = LocalAnalyticsTracker.current
             MovieDetailTabBar(
                 pages = pages,
                 selectedTabIndex = pagerState.currentPage,
                 onTabSelected = { index ->
+                    if (index != pagerState.currentPage) {
+                        analyticsTracker.track(
+                            AnalyticsEvent.MovieDetailTabSelected(
+                                movieId = movie.id,
+                                tab = pages[index].name.lowercase()
+                            )
+                        )
+                    }
                     coroutineScope.launch {
                         pagerState.scrollToPage(index)
                     }
@@ -505,7 +543,15 @@ fun MovieDetailScreen(
 
                             OtherInformationScreen.MORE_LIKE_THIS -> MoreLikeThisSection(
                                 recommendations = detail.recommendations,
-                                onNavigateToMovieDetail = onNavigateToMovieDetail,
+                                onNavigateToMovieDetail = { clickedMovie ->
+                                    analyticsTracker.track(
+                                        AnalyticsEvent.MovieCardClick(
+                                            movieId = clickedMovie.id,
+                                            source = AnalyticsMovieSources.MORE_LIKE_THIS
+                                        )
+                                    )
+                                    onNavigateToMovieDetail(clickedMovie)
+                                },
                                 modifier = Modifier.fillMaxSize()
                             )
 

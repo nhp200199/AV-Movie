@@ -54,10 +54,15 @@ import coil3.compose.AsyncImage
 import com.av.avmovie.R
 import com.av.movie.core.utils.getFullBackdropPath
 import com.av.movie.core.utils.getFullPosterPath
+import com.av.movie.domain.analytics.AnalyticsEvent
+import com.av.movie.domain.analytics.AnalyticsMovieSources
+import com.av.movie.domain.analytics.AnalyticsScreenNames
 import com.av.movie.domain.model.AppLanguage
 import com.av.movie.domain.model.Movie
 import com.av.movie.domain.model.SavedMovie
 import com.av.movie.domain.model.WatchProgress
+import com.av.movie.presentation.analytics.LocalAnalyticsTracker
+import com.av.movie.presentation.analytics.TrackScreenView
 import com.av.movie.presentation.components.DataStateView
 import com.av.movie.presentation.components.MovieItem
 import com.av.movie.presentation.components.PrefetchLazyGridImages
@@ -77,12 +82,22 @@ fun ArchiveScreenVM(
     val continueWatchingItems by viewModel.continueWatching.collectAsStateWithLifecycle()
     val savedMovies by viewModel.savedMovies.collectAsStateWithLifecycle()
     val currentLanguage by viewModel.currentLanguage.collectAsStateWithLifecycle()
+    TrackScreenView(AnalyticsScreenNames.ARCHIVE)
+    val analyticsTracker = LocalAnalyticsTracker.current
     ArchiveScreen(
         continueWatchingItems = continueWatchingItems,
         savedMovies = savedMovies,
         currentLanguage = currentLanguage,
         onNavigateToContinueWatching = onNavigateToContinueWatching,
-        onNavigateToMovieDetail = onNavigateToMovieDetail,
+        onNavigateToMovieDetail = { movie ->
+            analyticsTracker.track(
+                AnalyticsEvent.MovieCardClick(
+                    movieId = movie.id,
+                    source = AnalyticsMovieSources.ARCHIVE_SAVED
+                )
+            )
+            onNavigateToMovieDetail(movie)
+        },
         onUnsaveMovie = viewModel::unsaveMovie,
         modifier = modifier
     )

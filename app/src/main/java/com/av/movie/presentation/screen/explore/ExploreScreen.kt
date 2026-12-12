@@ -44,7 +44,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.av.avmovie.R
 import com.av.movie.core.utils.getFullBackdropPath
+import com.av.movie.domain.analytics.AnalyticsEvent
+import com.av.movie.domain.analytics.AnalyticsMovieSources
+import com.av.movie.domain.analytics.AnalyticsScreenNames
 import com.av.movie.domain.model.Movie
+import com.av.movie.presentation.analytics.LocalAnalyticsTracker
+import com.av.movie.presentation.analytics.TrackScreenView
 import com.av.movie.presentation.components.PrefetchLazyListImages
 import com.av.movie.presentation.components.rememberThumbnailImageRequest
 import com.av.movie.presentation.testing.TestTags
@@ -56,11 +61,21 @@ fun ExploreScreenVM(
     onNavigateToMovieDetail: (Movie) -> Unit,
     onNavigateToSearchScreen: () -> Unit = {}
 ) {
+    TrackScreenView(AnalyticsScreenNames.EXPLORE)
+    val analyticsTracker = LocalAnalyticsTracker.current
     val uiState by vm.uiState.collectAsStateWithLifecycle()
 
     ExploreScreen(
         uiState = uiState,
-        onNavigateToMovieDetail = onNavigateToMovieDetail,
+        onNavigateToMovieDetail = { movie ->
+            analyticsTracker.track(
+                AnalyticsEvent.MovieCardClick(
+                    movieId = movie.id,
+                    source = AnalyticsMovieSources.EXPLORE_HISTORY
+                )
+            )
+            onNavigateToMovieDetail(movie)
+        },
         onNavigateToSearchScreen = onNavigateToSearchScreen
     )
 }

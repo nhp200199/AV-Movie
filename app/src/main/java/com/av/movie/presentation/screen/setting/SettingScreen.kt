@@ -54,8 +54,10 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.av.avmovie.R
+import com.av.movie.domain.analytics.AnalyticsScreenNames
 import com.av.movie.domain.model.AppLanguage
 import com.av.movie.domain.model.AppThemeMode
+import com.av.movie.presentation.analytics.TrackScreenView
 import com.av.movie.presentation.testing.TestTags
 import com.av.movie.ui.theme.AVMovieTheme
 import com.av.movie.ui.theme.LocalAVMovieColors
@@ -67,6 +69,7 @@ fun SettingScreenVM(
     onFeedbackClick: () -> Unit = {},
     viewModel: SettingViewModel = hiltViewModel()
 ) {
+    TrackScreenView(AnalyticsScreenNames.SETTING)
     val currentLanguage by viewModel.currentLanguage.collectAsStateWithLifecycle()
     val currentThemeMode by viewModel.currentThemeMode.collectAsStateWithLifecycle()
 

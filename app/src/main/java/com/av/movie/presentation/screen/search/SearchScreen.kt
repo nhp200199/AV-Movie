@@ -80,9 +80,11 @@ import com.av.avmovie.R
 import com.av.movie.core.network.DataErrorType
 import com.av.movie.core.utils.getFullPosterPath
 import com.av.movie.dataTest.MODEL_POPULAR_MOVIES
+import com.av.movie.domain.analytics.AnalyticsScreenNames
 import com.av.movie.domain.model.Movie
 import com.av.movie.domain.model.SearchMovieFilter
 import com.av.movie.domain.model.SearchSortOption
+import com.av.movie.presentation.analytics.TrackScreenView
 import com.av.movie.presentation.components.DataErrorStateView
 import com.av.movie.presentation.components.DataStateView
 import com.av.movie.presentation.components.MovieItem
@@ -98,6 +100,7 @@ fun SearchScreenVM(
     onNavigateToMovieDetail: (Movie) -> Unit,
     viewModel: SearchViewModel = hiltViewModel()
 ) {
+    TrackScreenView(AnalyticsScreenNames.SEARCH)
     val query by viewModel.query.collectAsStateWithLifecycle()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 

@@ -47,7 +47,12 @@ import com.av.avmovie.R
 import com.av.movie.core.network.toDataErrorType
 import com.av.movie.core.utils.getFullPosterPath
 import com.av.movie.dataTest.MODEL_POPULAR_MOVIES
+import com.av.movie.domain.analytics.AnalyticsEvent
+import com.av.movie.domain.analytics.AnalyticsMovieSources
+import com.av.movie.domain.analytics.AnalyticsScreenNames
 import com.av.movie.domain.model.Movie
+import com.av.movie.presentation.analytics.LocalAnalyticsTracker
+import com.av.movie.presentation.analytics.TrackScreenView
 import com.av.movie.presentation.components.DataErrorStateView
 import com.av.movie.presentation.components.DataStateView
 import com.av.movie.presentation.components.MovieItem
@@ -66,6 +71,8 @@ fun CategoryDetailScreenVM(
     viewmodel: CategoryDetailViewModel = hiltViewModel()
 ) {
     val flowState = viewmodel.flow.collectAsLazyPagingItems()
+    TrackScreenView(AnalyticsScreenNames.CATEGORY_DETAIL)
+    val analyticsTracker = LocalAnalyticsTracker.current
     val isDarkTheme = LocalAVMovieColors.current.isDark
     val backgroundColor = MaterialTheme.colorScheme.background
     val systemUiController = rememberSystemUiController()
@@ -98,7 +105,15 @@ fun CategoryDetailScreenVM(
         pagingState = flowState,
         title = title,
         onNavigatingUp = onNavigatingUp,
-        onNavigateToMovieDetail = onNavigateToMovieDetail
+        onNavigateToMovieDetail = { movie ->
+            analyticsTracker.track(
+                AnalyticsEvent.MovieCardClick(
+                    movieId = movie.id,
+                    source = AnalyticsMovieSources.CATEGORY_DETAIL
+                )
+            )
+            onNavigateToMovieDetail(movie)
+        }
     )
 }
 

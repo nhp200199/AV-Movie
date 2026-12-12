@@ -8,6 +8,9 @@ import com.av.movie.core.network.networkReconnections
 import com.av.movie.core.network.toDataErrorType
 import com.av.movie.core.utils.extractYouTubeVideoId
 import com.av.movie.data.model.ResultData
+import com.av.movie.domain.analytics.AnalyticsEvent
+import com.av.movie.domain.analytics.AnalyticsTracker
+import com.av.movie.domain.analytics.NoOpAnalyticsTracker
 import com.av.movie.domain.model.Movie
 import com.av.movie.domain.model.ReviewSource
 import com.av.movie.domain.model.SavedMovie
@@ -106,6 +109,7 @@ class MovieDetailViewModel internal constructor(
     private val watchProgressRepository: WatchProgressRepository,
     private val savedMovieRepository: SavedMovieRepository,
     private val networkManager: INetworkManager,
+    private val analyticsTracker: AnalyticsTracker = NoOpAnalyticsTracker,
     private val clock: () -> Long = System::currentTimeMillis,
     private val coroutineScopeOverride: CoroutineScope? = null
 ) : ViewModel() {
@@ -116,13 +120,15 @@ class MovieDetailViewModel internal constructor(
         reviewRepository: ReviewRepository,
         watchProgressRepository: WatchProgressRepository,
         savedMovieRepository: SavedMovieRepository,
-        networkManager: INetworkManager
+        networkManager: INetworkManager,
+        analyticsTracker: AnalyticsTracker
     ) : this(
         getFullDetailMovieUseCase = getFullDetailMovieUseCase,
         reviewRepository = reviewRepository,
         watchProgressRepository = watchProgressRepository,
         savedMovieRepository = savedMovieRepository,
         networkManager = networkManager,
+        analyticsTracker = analyticsTracker,
         clock = System::currentTimeMillis,
         coroutineScopeOverride = null
     )
@@ -223,7 +229,24 @@ class MovieDetailViewModel internal constructor(
     }
 
     fun selectReviewSource(sourceId: String) {
-        _reviewSourcesState.value = _reviewSourcesState.value.withSelectedSource(sourceId)
+        val currentState = _reviewSourcesState.value
+        val previousSelectedId = currentState.selectedSourceId
+        val updatedState = currentState.withSelectedSource(sourceId)
+        _reviewSourcesState.value = updatedState
+        if (sourceId != previousSelectedId) {
+            val position = updatedState.sources.indexOfFirst { it.id == sourceId }
+            if (position >= 0) {
+                val source = updatedState.sources[position]
+                analyticsTracker.track(
+                    AnalyticsEvent.ReviewSourceSwitched(
+                        movieId = loadedMovieId ?: currentMovie?.id ?: -1,
+                        channelName = source.channelName,
+                        isEmbeddable = source.isEmbeddable,
+                        position = position
+                    )
+                )
+            }
+        }
     }
 
     fun toggleSave() {
@@ -251,6 +274,13 @@ class MovieDetailViewModel internal constructor(
                 )
                 savedMovieRepository.saveMovie(savedMovie)
             }
+            analyticsTracker.track(
+                AnalyticsEvent.MovieSaveToggled(
+                    movieId = movieId,
+                    isSaved = !currentlySaved,
+                    source = "movie_detail"
+                )
+            )
         }
     }
 
@@ -300,6 +330,14 @@ class MovieDetailViewModel internal constructor(
             when (val result = reviewRepository.getReviewSources(movie.id, movie.title)) {
                 is ResultData.Success -> {
                     hasLoadedReviewsForCurrentMovie = true
+                    if (result.data.isEmpty()) {
+                        analyticsTracker.track(
+                            AnalyticsEvent.ReviewSourcesEmpty(
+                                movieId = movie.id,
+                                movieTitle = movie.title
+                            )
+                        )
+                    }
                     val savedVideoId = watchProgressRepository.getProgressByMovieId(movie.id)?.videoId
                     _reviewSourcesState.value = resolveReviewSourcesOnSuccess(
                         sources = result.data,

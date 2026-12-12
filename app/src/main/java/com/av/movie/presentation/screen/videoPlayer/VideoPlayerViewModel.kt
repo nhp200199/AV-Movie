@@ -1,9 +1,13 @@
 package com.av.movie.presentation.screen.videoPlayer
 
+import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.av.movie.data.model.ResultData
 import com.av.movie.di.ApplicationScope
+import com.av.movie.domain.analytics.AnalyticsEvent
+import com.av.movie.domain.analytics.AnalyticsTracker
+import com.av.movie.domain.analytics.NoOpAnalyticsTracker
 import com.av.movie.domain.model.AppLanguage
 import com.av.movie.domain.repository.LanguageRepository
 import com.av.movie.domain.repository.MovieRepository
@@ -29,9 +33,11 @@ class VideoPlayerViewModel internal constructor(
     private val watchProgressRepository: WatchProgressRepository,
     private val movieRepository: MovieRepository,
     private val languageRepository: LanguageRepository,
+    private val analyticsTracker: AnalyticsTracker = NoOpAnalyticsTracker,
     @ApplicationScope private val applicationScope: CoroutineScope,
     private val coroutineScopeOverride: CoroutineScope? = null,
-    private val clockMillis: () -> Long = { System.currentTimeMillis() }
+    private val clockMillis: () -> Long = { System.currentTimeMillis() },
+    private val monotonicClockMillis: () -> Long = { System.currentTimeMillis() }
 ) : ViewModel() {
 
     @Inject
@@ -39,13 +45,16 @@ class VideoPlayerViewModel internal constructor(
         watchProgressRepository: WatchProgressRepository,
         movieRepository: MovieRepository,
         languageRepository: LanguageRepository,
+        analyticsTracker: AnalyticsTracker,
         @ApplicationScope applicationScope: CoroutineScope
     ) : this(
         watchProgressRepository = watchProgressRepository,
         movieRepository = movieRepository,
         languageRepository = languageRepository,
+        analyticsTracker = analyticsTracker,
         applicationScope = applicationScope,
-        coroutineScopeOverride = null
+        coroutineScopeOverride = null,
+        monotonicClockMillis = { SystemClock.elapsedRealtime() }
     )
 
     private val scope: CoroutineScope
@@ -56,6 +65,9 @@ class VideoPlayerViewModel internal constructor(
 
     private var tracker: WatchProgressSessionTracker? = null
     private var initializedSessionKey: SessionKey? = null
+    private var currentContentType: String = "trailer"
+    private var currentMovieId: Int = -1
+    private var currentVideoId: String = ""
 
     fun initSession(
         movieId: Int,
@@ -64,13 +76,60 @@ class VideoPlayerViewModel internal constructor(
         movieTitleEn: String = "",
         backdropPath: String,
         routeStartSeconds: Float,
-        trackProgress: Boolean
+        trackProgress: Boolean,
+        entrySource: String = "movie_detail"
     ) {
-        val sessionKey = SessionKey(movieId = movieId, videoId = videoId, trackProgress = trackProgress)
+        val sessionKey = SessionKey(
+            movieId = movieId,
+            videoId = videoId,
+            trackProgress = trackProgress,
+            entrySource = entrySource
+        )
         if (initializedSessionKey == sessionKey) return
         initializedSessionKey = sessionKey
 
-        if (!trackProgress || movieId <= 0 || videoId.isBlank()) {
+        currentMovieId = movieId
+        currentVideoId = videoId
+        currentContentType = if (trackProgress) "review" else "trailer"
+
+        if (videoId.isBlank()) {
+            tracker = null
+            _uiState.value = VideoPlayerUiState(
+                isInitialPositionReady = true,
+                initialStartSeconds = 0f
+            )
+            return
+        }
+
+        if (!trackProgress) {
+            val resolvedStart = routeStartSeconds.coerceAtLeast(0f)
+            tracker = WatchProgressSessionTracker(
+                movieId = movieId,
+                videoId = videoId,
+                movieTitle = movieTitle,
+                movieTitleEn = movieTitleEn,
+                backdropPath = backdropPath,
+                initialPositionSeconds = resolvedStart,
+                trackProgress = false,
+                monotonicClockMillis = monotonicClockMillis
+            )
+            _uiState.value = VideoPlayerUiState(
+                isInitialPositionReady = true,
+                initialStartSeconds = resolvedStart
+            )
+            analyticsTracker.track(
+                AnalyticsEvent.VideoPlayStarted(
+                    movieId = movieId,
+                    videoId = videoId,
+                    contentType = currentContentType,
+                    entrySource = entrySource,
+                    isResume = false
+                )
+            )
+            return
+        }
+
+        if (movieId <= 0) {
             tracker = null
             _uiState.value = VideoPlayerUiState(
                 isInitialPositionReady = true,
@@ -82,12 +141,9 @@ class VideoPlayerViewModel internal constructor(
         _uiState.value = VideoPlayerUiState(isInitialPositionReady = false, initialStartSeconds = 0f)
         scope.launch {
             val saved = watchProgressRepository.getProgressByMovieId(movieId)
-            val resolvedStartSeconds = if (
-                saved != null &&
-                saved.videoId == videoId &&
-                saved.positionSeconds > 0f
-            ) {
-                saved.positionSeconds
+            val isResume = saved != null && saved.videoId == videoId && saved.positionSeconds > 0f
+            val resolvedStartSeconds = if (isResume) {
+                saved!!.positionSeconds
             } else {
                 routeStartSeconds.coerceAtLeast(0f)
             }
@@ -111,12 +167,22 @@ class VideoPlayerViewModel internal constructor(
                 movieTitleEn = initialEnTitle,
                 backdropPath = backdropPath,
                 initialPositionSeconds = resolvedStartSeconds,
-                trackProgress = true
+                trackProgress = true,
+                monotonicClockMillis = monotonicClockMillis
             )
             tracker = sessionTracker
             _uiState.value = VideoPlayerUiState(
                 isInitialPositionReady = true,
                 initialStartSeconds = resolvedStartSeconds
+            )
+            analyticsTracker.track(
+                AnalyticsEvent.VideoPlayStarted(
+                    movieId = movieId,
+                    videoId = videoId,
+                    contentType = currentContentType,
+                    entrySource = entrySource,
+                    isResume = isResume
+                )
             )
 
             // Resolve missing bilingual titles in the background without blocking playback start.
@@ -150,8 +216,32 @@ class VideoPlayerViewModel internal constructor(
         }
     }
 
+    fun onPlayerError(errorCode: String) {
+        tracker?.onPauseOrStop()
+        analyticsTracker.track(
+            AnalyticsEvent.VideoPlayError(
+                movieId = currentMovieId,
+                videoId = currentVideoId,
+                errorCode = errorCode
+            )
+        )
+    }
+
     fun persistProgress() {
         val currentTracker = tracker ?: return
+        currentTracker.consumeWatchSessionSummary()?.let { summary ->
+            analyticsTracker.track(
+                AnalyticsEvent.VideoWatchSession(
+                    movieId = summary.movieId,
+                    videoId = summary.videoId,
+                    contentType = currentContentType,
+                    watchedSeconds = summary.watchedSeconds,
+                    durationSeconds = summary.durationSeconds,
+                    isCompleted = summary.isCompleted
+                )
+            )
+        }
+
         when (val action = currentTracker.resolvePersistAction(clockMillis())) {
             is WatchProgressAction.Save -> {
                 applicationScope.launch {
@@ -207,6 +297,7 @@ class VideoPlayerViewModel internal constructor(
     private data class SessionKey(
         val movieId: Int,
         val videoId: String,
-        val trackProgress: Boolean
+        val trackProgress: Boolean,
+        val entrySource: String
     )
 }
