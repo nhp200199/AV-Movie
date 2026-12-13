@@ -57,6 +57,7 @@ import com.av.avmovie.R
 import com.av.movie.domain.analytics.AnalyticsScreenNames
 import com.av.movie.domain.model.AppLanguage
 import com.av.movie.domain.model.AppThemeMode
+import com.av.movie.domain.model.ReviewLanguageMode
 import com.av.movie.presentation.analytics.TrackScreenView
 import com.av.movie.presentation.testing.TestTags
 import com.av.movie.ui.theme.AVMovieTheme
@@ -72,14 +73,17 @@ fun SettingScreenVM(
     TrackScreenView(AnalyticsScreenNames.SETTING)
     val currentLanguage by viewModel.currentLanguage.collectAsStateWithLifecycle()
     val currentThemeMode by viewModel.currentThemeMode.collectAsStateWithLifecycle()
+    val currentReviewLanguageMode by viewModel.currentReviewLanguageMode.collectAsStateWithLifecycle()
     val canChangeTheme by viewModel.canChangeTheme.collectAsStateWithLifecycle()
 
     SettingScreen(
         currentLanguage = currentLanguage,
         currentThemeMode = currentThemeMode,
+        currentReviewLanguageMode = currentReviewLanguageMode,
         appVersion = viewModel.appVersion,
         onLanguageSelected = viewModel::onLanguageSelected,
         onThemeModeSelected = viewModel::onThemeModeSelected,
+        onReviewLanguageModeSelected = viewModel::onReviewLanguageModeSelected,
         canChangeTheme = canChangeTheme,
         showFeedback = viewModel.isFeedbackEnabled,
         onFeedbackClick = onFeedbackClick,
@@ -89,6 +93,7 @@ fun SettingScreenVM(
 
 private enum class SettingItemType {
     LANGUAGE,
+    REVIEW_LANGUAGE,
     THEME,
     FEEDBACK,
     APP_VERSION
@@ -103,11 +108,14 @@ fun SettingScreen(
     onLanguageSelected: (AppLanguage) -> Unit,
     onThemeModeSelected: (AppThemeMode) -> Unit,
     modifier: Modifier = Modifier,
+    currentReviewLanguageMode: ReviewLanguageMode = ReviewLanguageMode.DEFAULT,
+    onReviewLanguageModeSelected: (ReviewLanguageMode) -> Unit = {},
     canChangeTheme: Boolean = false,
     showFeedback: Boolean = false,
     onFeedbackClick: () -> Unit = {}
 ) {
     var showLanguageSheet by remember { mutableStateOf(false) }
+    var showReviewLanguageSheet by remember { mutableStateOf(false) }
     var showThemeSheet by remember { mutableStateOf(false) }
 
     Column(
@@ -143,14 +151,17 @@ fun SettingScreen(
             if (showFeedback) {
                 val topSectionItems = buildList {
                     add(SettingItemType.LANGUAGE)
+                    add(SettingItemType.REVIEW_LANGUAGE)
                     if (canChangeTheme) add(SettingItemType.THEME)
                 }
                 SettingItemsSectionCard(
                     items = topSectionItems,
                     currentLanguage = currentLanguage,
+                    currentReviewLanguageMode = currentReviewLanguageMode,
                     currentThemeMode = currentThemeMode,
                     appVersion = appVersion,
                     onLanguageClick = { showLanguageSheet = true },
+                    onReviewLanguageClick = { showReviewLanguageSheet = true },
                     onThemeClick = { showThemeSheet = true },
                     onFeedbackClick = onFeedbackClick,
                     modifier = Modifier.testTag(TestTags.SETTING_SECTION_LANGUAGE)
@@ -159,9 +170,11 @@ fun SettingScreen(
                 SettingItemsSectionCard(
                     items = listOf(SettingItemType.FEEDBACK, SettingItemType.APP_VERSION),
                     currentLanguage = currentLanguage,
+                    currentReviewLanguageMode = currentReviewLanguageMode,
                     currentThemeMode = currentThemeMode,
                     appVersion = appVersion,
                     onLanguageClick = { showLanguageSheet = true },
+                    onReviewLanguageClick = { showReviewLanguageSheet = true },
                     onThemeClick = { showThemeSheet = true },
                     onFeedbackClick = onFeedbackClick,
                     modifier = Modifier.testTag(TestTags.SETTING_SECTION_GENERAL)
@@ -170,15 +183,18 @@ fun SettingScreen(
                 // Release 1 combines all visible items into a single section card when Feedback is hidden.
                 val unifiedItems = buildList {
                     add(SettingItemType.LANGUAGE)
+                    add(SettingItemType.REVIEW_LANGUAGE)
                     if (canChangeTheme) add(SettingItemType.THEME)
                     add(SettingItemType.APP_VERSION)
                 }
                 SettingItemsSectionCard(
                     items = unifiedItems,
                     currentLanguage = currentLanguage,
+                    currentReviewLanguageMode = currentReviewLanguageMode,
                     currentThemeMode = currentThemeMode,
                     appVersion = appVersion,
                     onLanguageClick = { showLanguageSheet = true },
+                    onReviewLanguageClick = { showReviewLanguageSheet = true },
                     onThemeClick = { showThemeSheet = true },
                     onFeedbackClick = onFeedbackClick,
                     modifier = Modifier.testTag(TestTags.SETTING_SECTION_GENERAL)
@@ -195,6 +211,14 @@ fun SettingScreen(
         )
     }
 
+    if (showReviewLanguageSheet) {
+        ReviewLanguagePickerBottomSheet(
+            currentMode = currentReviewLanguageMode,
+            onSelectMode = onReviewLanguageModeSelected,
+            onDismiss = { showReviewLanguageSheet = false }
+        )
+    }
+
     if (showThemeSheet && canChangeTheme) {
         ThemePickerBottomSheet(
             currentThemeMode = currentThemeMode,
@@ -208,9 +232,11 @@ fun SettingScreen(
 private fun SettingItemsSectionCard(
     items: List<SettingItemType>,
     currentLanguage: AppLanguage,
+    currentReviewLanguageMode: ReviewLanguageMode,
     currentThemeMode: AppThemeMode,
     appVersion: String,
     onLanguageClick: () -> Unit,
+    onReviewLanguageClick: () -> Unit,
     onThemeClick: () -> Unit,
     onFeedbackClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -225,6 +251,15 @@ private fun SettingItemsSectionCard(
                     showChevron = true,
                     onClick = onLanguageClick,
                     modifier = Modifier.testTag(TestTags.SETTING_LANGUAGE_ITEM)
+                )
+
+                SettingItemType.REVIEW_LANGUAGE -> SettingRowItem(
+                    iconRes = R.drawable.ic_settings_review_language,
+                    title = stringResource(R.string.setting_review_language_label),
+                    trailingValue = stringResource(currentReviewLanguageMode.labelRes()),
+                    showChevron = true,
+                    onClick = onReviewLanguageClick,
+                    modifier = Modifier.testTag(TestTags.SETTING_REVIEW_LANGUAGE_ITEM)
                 )
 
                 SettingItemType.THEME -> SettingRowItem(
@@ -382,6 +417,33 @@ private fun LanguagePickerBottomSheet(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
+private fun ReviewLanguagePickerBottomSheet(
+    currentMode: ReviewLanguageMode,
+    onSelectMode: (ReviewLanguageMode) -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        modifier = modifier.testTag(TestTags.SETTING_REVIEW_LANGUAGE_SHEET)
+    ) {
+        ReviewLanguagePickerSheetContent(
+            currentMode = currentMode,
+            onSelectMode = { mode ->
+                onSelectMode(mode)
+                onDismiss()
+            }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
 private fun ThemePickerBottomSheet(
     currentThemeMode: AppThemeMode,
     onSelectThemeMode: (AppThemeMode) -> Unit,
@@ -420,6 +482,23 @@ internal fun LanguagePickerSheetContent(
         labelResFor = { it.labelRes() },
         tagFor = { TestTags.settingLanguageOption(it.code) },
         onSelectOption = onSelectLanguage,
+        modifier = modifier
+    )
+}
+
+@Composable
+internal fun ReviewLanguagePickerSheetContent(
+    currentMode: ReviewLanguageMode,
+    onSelectMode: (ReviewLanguageMode) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    SettingsPickerSheetContent(
+        titleRes = R.string.setting_review_language_picker_title,
+        options = ReviewLanguageMode.entries,
+        selectedOption = currentMode,
+        labelResFor = { it.labelRes() },
+        tagFor = { TestTags.settingReviewLanguageOption(it.code) },
+        onSelectOption = onSelectMode,
         modifier = modifier
     )
 }
@@ -551,6 +630,12 @@ private fun AppThemeMode.labelRes(): Int = when (this) {
     AppThemeMode.LIGHT -> R.string.theme_light
     AppThemeMode.DARK -> R.string.theme_dark
     AppThemeMode.SYSTEM -> R.string.theme_system
+}
+
+@StringRes
+private fun ReviewLanguageMode.labelRes(): Int = when (this) {
+    ReviewLanguageMode.APP_LANGUAGE -> R.string.review_language_app
+    ReviewLanguageMode.ALL_LANGUAGES -> R.string.review_language_all
 }
 
 @Preview(showBackground = true)

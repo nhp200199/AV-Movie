@@ -42,7 +42,9 @@ import coil3.compose.AsyncImage
 import com.av.avmovie.R
 import com.av.movie.core.utils.extractYouTubeVideoId
 import com.av.movie.core.utils.getYouTubeThumbnailUrl
+import com.av.movie.domain.model.ReviewLanguageSectionType
 import com.av.movie.domain.model.ReviewSource
+import com.av.movie.domain.model.ReviewSourceLanguageGroup
 import com.av.movie.presentation.testing.TestTags
 import com.av.movie.ui.theme.AVMovieTheme
 
@@ -53,7 +55,8 @@ fun ReviewSourcePickerBottomSheet(
     selectedSourceId: String?,
     onSelectSource: (ReviewSource) -> Unit,
     onDismiss: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    languageGroups: List<ReviewSourceLanguageGroup> = emptyList()
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
@@ -66,6 +69,7 @@ fun ReviewSourcePickerBottomSheet(
     ) {
         ReviewSourcePickerSheetContent(
             sources = sources,
+            languageGroups = languageGroups,
             selectedSourceId = selectedSourceId,
             onSelectSource = { source ->
                 onSelectSource(source)
@@ -80,8 +84,24 @@ internal fun ReviewSourcePickerSheetContent(
     sources: List<ReviewSource>,
     selectedSourceId: String?,
     onSelectSource: (ReviewSource) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    languageGroups: List<ReviewSourceLanguageGroup> = emptyList()
 ) {
+    val effectiveGroups = if (languageGroups.isNotEmpty()) {
+        languageGroups
+    } else if (sources.isNotEmpty()) {
+        listOf(
+            ReviewSourceLanguageGroup(
+                sectionType = ReviewLanguageSectionType.APP_LANGUAGE,
+                languageCode = null,
+                sources = sources
+            )
+        )
+    } else {
+        emptyList()
+    }
+    val showSectionHeaders = effectiveGroups.size > 1
+
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -107,18 +127,41 @@ internal fun ReviewSourcePickerSheetContent(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
-            items(
-                items = sources,
-                key = { it.id }
-            ) { source ->
-                ReviewSourcePickerItem(
-                    source = source,
-                    isSelected = source.id == selectedSourceId,
-                    onClick = { onSelectSource(source) }
-                )
+            effectiveGroups.forEachIndexed { groupIndex, group ->
+                if (showSectionHeaders) {
+                    item(key = "header_${group.sectionType.name}_$groupIndex") {
+                        Text(
+                            text = group.resolveHeaderTitle(),
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(
+                                top = if (groupIndex == 0) 0.dp else 8.dp
+                            )
+                        )
+                    }
+                }
+
+                items(
+                    items = group.sources,
+                    key = { it.id }
+                ) { source ->
+                    ReviewSourcePickerItem(
+                        source = source,
+                        isSelected = source.id == selectedSourceId,
+                        onClick = { onSelectSource(source) }
+                    )
+                }
             }
         }
     }
+}
+
+@Composable
+private fun ReviewSourceLanguageGroup.resolveHeaderTitle(): String = when (languageCode) {
+    "vi" -> stringResource(R.string.language_vietnamese)
+    "en" -> stringResource(R.string.language_english)
+    else -> stringResource(R.string.review_source_section_other_languages)
 }
 
 @Composable

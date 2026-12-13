@@ -18,9 +18,23 @@ object AppLocaleManager {
     const val APP_PREFS_NAME = "av_movie_prefs"
     const val KEY_APP_LANGUAGE = "app_language"
 
+    fun systemLanguageCode(): String {
+        val systemLocales = Resources.getSystem().configuration.locales
+        return if (!systemLocales.isEmpty) {
+            systemLocales[0].language
+        } else {
+            Locale.getDefault().language
+        }
+    }
+
     fun readPersistedLanguage(context: Context): AppLanguage {
         val prefs = context.getSharedPreferences(APP_PREFS_NAME, Context.MODE_PRIVATE)
-        return AppLanguage.fromCode(prefs.getString(KEY_APP_LANGUAGE, null))
+        val savedCode = prefs.getString(KEY_APP_LANGUAGE, null)
+        return if (savedCode.isNullOrBlank()) {
+            AppLanguage.fromSystemLanguage(systemLanguageCode())
+        } else {
+            AppLanguage.fromCode(savedCode)
+        }
     }
 
     fun applyLocaleToBaseContext(base: Context): Context {

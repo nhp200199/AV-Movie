@@ -56,6 +56,10 @@ object TestTags {
     const val MOVIE_DETAIL_YOUTUBE_POPUP = "movie_detail_youtube_popup"
     const val MOVIE_DETAIL_YOUTUBE_POPUP_CONFIRM = "movie_detail_youtube_popup_confirm"
     const val MOVIE_DETAIL_YOUTUBE_POPUP_DISMISS = "movie_detail_youtube_popup_dismiss"
+    const val MOVIE_DETAIL_REVIEW_OTHER_LANGUAGES_BUTTON = "movie_detail_review_other_languages_button"
+    const val MOVIE_DETAIL_ALL_LANGUAGES_POPUP = "movie_detail_all_languages_popup"
+    const val MOVIE_DETAIL_ALL_LANGUAGES_POPUP_CONFIRM = "movie_detail_all_languages_popup_confirm"
+    const val MOVIE_DETAIL_ALL_LANGUAGES_POPUP_DISMISS = "movie_detail_all_languages_popup_dismiss"
     fun movieDetailReviewSourceItem(sourceId: String) =
         "movie_detail_review_source_item_${normalize(sourceId)}"
 
@@ -72,6 +76,9 @@ object TestTags {
     const val SETTING_LANGUAGE_ITEM = "setting_language_item"
     const val SETTING_LANGUAGE_SHEET = "setting_language_sheet"
     fun settingLanguageOption(code: String) = "setting_language_option_${normalize(code)}"
+    const val SETTING_REVIEW_LANGUAGE_ITEM = "setting_review_language_item"
+    const val SETTING_REVIEW_LANGUAGE_SHEET = "setting_review_language_sheet"
+    fun settingReviewLanguageOption(code: String) = "setting_review_language_option_${normalize(code)}"
     const val SETTING_THEME_ITEM = "setting_theme_item"
     const val SETTING_THEME_SHEET = "setting_theme_sheet"
     fun settingThemeOption(code: String) = "setting_theme_option_${normalize(code)}"

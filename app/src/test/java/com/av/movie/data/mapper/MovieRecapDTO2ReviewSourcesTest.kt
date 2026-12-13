@@ -225,4 +225,38 @@ class MovieRecapDTO2ReviewSourcesTest {
         assertEquals(listOf("vid1", "vid2", "vid3"), result.map { it.videoId })
         assertTrue(result.none { it.isEmbeddable })
     }
+
+    @Test
+    fun map_preservesNormalizedLanguageWithFallbackToResolvedLanguage() {
+        val dto = MovieRecapResponseDTO(
+            tmdbId = 558449,
+            status = "ready",
+            resolvedLanguage = "en-US",
+            nextRetryAt = null,
+            videos = listOf(
+                MovieRecapVideoDTO(
+                    rank = 1,
+                    youtubeVideoId = "vidVi",
+                    youtubeUrl = "https://www.youtube.com/watch?v=vidVi",
+                    title = "VI Review",
+                    channelTitle = "Phê Phim",
+                    language = "vi-VN",
+                    isEmbeddable = true
+                ),
+                MovieRecapVideoDTO(
+                    rank = 2,
+                    youtubeVideoId = "vidFallback",
+                    youtubeUrl = "https://www.youtube.com/watch?v=vidFallback",
+                    title = "EN Review",
+                    channelTitle = "Channel EN",
+                    language = "",
+                    isEmbeddable = true
+                )
+            )
+        )
+
+        val result = mapper.map(dto)
+
+        assertEquals(listOf("vi", "en"), result.map { it.language })
+    }
 }

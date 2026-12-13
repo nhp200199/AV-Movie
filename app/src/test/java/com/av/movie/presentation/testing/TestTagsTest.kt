@@ -73,5 +73,28 @@ class TestTagsTest {
         assertEquals("movie_detail_youtube_popup", TestTags.MOVIE_DETAIL_YOUTUBE_POPUP)
         assertEquals("movie_detail_youtube_popup_confirm", TestTags.MOVIE_DETAIL_YOUTUBE_POPUP_CONFIRM)
         assertEquals("movie_detail_youtube_popup_dismiss", TestTags.MOVIE_DETAIL_YOUTUBE_POPUP_DISMISS)
+        assertEquals(
+            "movie_detail_review_other_languages_button",
+            TestTags.MOVIE_DETAIL_REVIEW_OTHER_LANGUAGES_BUTTON
+        )
+        assertEquals("movie_detail_all_languages_popup", TestTags.MOVIE_DETAIL_ALL_LANGUAGES_POPUP)
+        assertEquals(
+            "movie_detail_all_languages_popup_confirm",
+            TestTags.MOVIE_DETAIL_ALL_LANGUAGES_POPUP_CONFIRM
+        )
+        assertEquals(
+            "movie_detail_all_languages_popup_dismiss",
+            TestTags.MOVIE_DETAIL_ALL_LANGUAGES_POPUP_DISMISS
+        )
+        assertEquals("setting_review_language_item", TestTags.SETTING_REVIEW_LANGUAGE_ITEM)
+        assertEquals("setting_review_language_sheet", TestTags.SETTING_REVIEW_LANGUAGE_SHEET)
+        assertEquals(
+            "setting_review_language_option_app_language",
+            TestTags.settingReviewLanguageOption("app_language")
+        )
+        assertEquals(
+            "setting_review_language_option_all_languages",
+            TestTags.settingReviewLanguageOption("all_languages")
+        )
     }
 }

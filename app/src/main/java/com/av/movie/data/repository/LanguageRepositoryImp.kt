@@ -9,12 +9,21 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import javax.inject.Inject
 
-class LanguageRepositoryImp @Inject constructor(
-    private val prefs: SharedPreferences
+class LanguageRepositoryImp internal constructor(
+    private val prefs: SharedPreferences,
+    systemLanguageProvider: () -> String
 ) : LanguageRepository {
 
+    @Inject
+    constructor(
+        prefs: SharedPreferences
+    ) : this(
+        prefs = prefs,
+        systemLanguageProvider = AppLocaleManager::systemLanguageCode
+    )
+
     private val _currentLanguage = MutableStateFlow(
-        AppLanguage.fromCode(prefs.getString(AppLocaleManager.KEY_APP_LANGUAGE, null))
+        resolveInitialLanguage(prefs, systemLanguageProvider)
     )
     override val currentLanguage: StateFlow<AppLanguage> = _currentLanguage.asStateFlow()
 
@@ -24,5 +33,19 @@ class LanguageRepositoryImp @Inject constructor(
             .putString(AppLocaleManager.KEY_APP_LANGUAGE, language.code)
             .apply()
         _currentLanguage.value = language
+    }
+
+    private companion object {
+        fun resolveInitialLanguage(
+            prefs: SharedPreferences,
+            systemLanguageProvider: () -> String
+        ): AppLanguage {
+            val savedCode = prefs.getString(AppLocaleManager.KEY_APP_LANGUAGE, null)
+            return if (savedCode.isNullOrBlank()) {
+                AppLanguage.fromSystemLanguage(systemLanguageProvider())
+            } else {
+                AppLanguage.fromCode(savedCode)
+            }
+        }
     }
 }

@@ -10,9 +10,11 @@ import com.av.movie.domain.analytics.NoOpAnalyticsTracker
 import com.av.movie.domain.config.AppFeatureFlags
 import com.av.movie.domain.model.AppLanguage
 import com.av.movie.domain.model.AppThemeMode
+import com.av.movie.domain.model.ReviewLanguageMode
 import com.av.movie.domain.model.VipAccessState
 import com.av.movie.domain.model.VipFeature
 import com.av.movie.domain.repository.LanguageRepository
+import com.av.movie.domain.repository.ReviewLanguageRepository
 import com.av.movie.domain.repository.ThemeRepository
 import com.av.movie.domain.repository.VipRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -30,6 +32,7 @@ import javax.inject.Inject
 class SettingViewModel internal constructor(
     private val languageRepository: LanguageRepository,
     private val themeRepository: ThemeRepository,
+    private val reviewLanguageRepository: ReviewLanguageRepository = DefaultReviewLanguageRepository,
     private val vipRepository: VipRepository = DisabledVipRepository,
     appFeatureFlags: AppFeatureFlags = DefaultAppFeatureFlags,
     private val analyticsTracker: AnalyticsTracker = NoOpAnalyticsTracker,
@@ -41,12 +44,14 @@ class SettingViewModel internal constructor(
     constructor(
         languageRepository: LanguageRepository,
         themeRepository: ThemeRepository,
+        reviewLanguageRepository: ReviewLanguageRepository,
         vipRepository: VipRepository,
         appFeatureFlags: AppFeatureFlags,
         analyticsTracker: AnalyticsTracker
     ) : this(
         languageRepository = languageRepository,
         themeRepository = themeRepository,
+        reviewLanguageRepository = reviewLanguageRepository,
         vipRepository = vipRepository,
         appFeatureFlags = appFeatureFlags,
         analyticsTracker = analyticsTracker,
@@ -59,6 +64,8 @@ class SettingViewModel internal constructor(
 
     val currentLanguage: StateFlow<AppLanguage> = languageRepository.currentLanguage
     val currentThemeMode: StateFlow<AppThemeMode> = themeRepository.currentThemeMode
+    val currentReviewLanguageMode: StateFlow<ReviewLanguageMode> =
+        reviewLanguageRepository.reviewLanguageMode
     val canChangeTheme: StateFlow<Boolean> by lazy {
         vipRepository
             .observeAccess(VipFeature.THEME_SWITCHING)
@@ -93,6 +100,26 @@ class SettingViewModel internal constructor(
             )
         )
         analyticsTracker.setUserProperty(AnalyticsUserProperties.THEME_MODE, themeMode.code)
+    }
+
+    fun onReviewLanguageModeSelected(mode: ReviewLanguageMode) {
+        if (mode == currentReviewLanguageMode.value) return
+        reviewLanguageRepository.setReviewLanguageMode(mode)
+        analyticsTracker.track(
+            AnalyticsEvent.SettingChanged(
+                settingKey = "review_language",
+                newValue = mode.code
+            )
+        )
+    }
+
+    private object DefaultReviewLanguageRepository : ReviewLanguageRepository {
+        override val reviewLanguageMode: StateFlow<ReviewLanguageMode> =
+            MutableStateFlow(ReviewLanguageMode.DEFAULT).asStateFlow()
+
+        override fun setReviewLanguageMode(mode: ReviewLanguageMode) = Unit
+        override fun hasShownAllLanguagesPrompt(): Boolean = false
+        override fun markAllLanguagesPromptShown() = Unit
     }
 
     private object DisabledVipRepository : VipRepository {

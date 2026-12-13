@@ -2,6 +2,7 @@ package com.av.movie.presentation.screen.movieDetail
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -40,7 +41,8 @@ import com.av.movie.ui.theme.LocalAVMovieColors
 fun ReviewSourceSection(
     state: ReviewSourcesUiState,
     onChangeSourceClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onShowOtherLanguageReviewsClick: () -> Unit = {}
 ) {
     val selectedSource = state.selectedSource
     val shape = RoundedCornerShape(12.dp)
@@ -126,6 +128,35 @@ fun ReviewSourceSection(
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(20.dp)
                         )
+                    }
+                }
+
+                state.hasOtherLanguageSources -> {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.review_source_other_languages_prompt),
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .testTag(TestTags.MOVIE_DETAIL_REVIEW_OTHER_LANGUAGES_BUTTON)
+                                .clip(RoundedCornerShape(50))
+                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
+                                .clickable(onClick = onShowOtherLanguageReviewsClick)
+                                .padding(horizontal = 14.dp, vertical = 8.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.review_source_show_other_languages),
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
                     }
                 }
 
