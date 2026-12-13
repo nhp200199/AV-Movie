@@ -98,6 +98,7 @@
     <string name="video_player_error_not_found">Không tìm thấy video hoặc video đã bị xóa.</string>
     <string name="video_player_error_invalid_link">Liên kết video YouTube không hợp lệ.</string>
     <string name="video_player_error_generic">Không thể phát video lúc này. Vui lòng kiểm tra kết nối mạng và thử lại.</string>
+    <string name="video_player_try_another_link">Thử link khác</string>
     <string name="video_player_open_youtube">Mở trên YouTube</string>
 
     <!-- Search & Filter -->

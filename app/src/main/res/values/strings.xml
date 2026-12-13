@@ -98,6 +98,7 @@
     <string name="video_player_error_not_found">Video not found or has been removed.</string>
     <string name="video_player_error_invalid_link">Invalid YouTube video link.</string>
     <string name="video_player_error_generic">Unable to play video right now. Please check your connection and try again.</string>
+    <string name="video_player_try_another_link">Try another link</string>
     <string name="video_player_open_youtube">Open on YouTube</string>
 
     <!-- Search & Filter -->

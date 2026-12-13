@@ -162,7 +162,8 @@ fun AVMovieNavGraph() {
                         backdropPath,
                         startSeconds,
                         trackProgress,
-                        entrySource ->
+                        entrySource,
+                        fallbackSources ->
                     navController.navigate(
                         VideoPlayer(
                             videoId = videoId,
@@ -174,7 +175,8 @@ fun AVMovieNavGraph() {
                             backdropPath = backdropPath,
                             startSeconds = startSeconds,
                             trackProgress = trackProgress,
-                            entrySource = entrySource
+                            entrySource = entrySource,
+                            fallbackSourcesEncoded = encodeFallbackSources(fallbackSources)
                         )
                     )
                 }
@@ -194,6 +196,7 @@ fun AVMovieNavGraph() {
                 startSeconds = route.startSeconds,
                 trackProgress = route.trackProgress,
                 entrySource = route.entrySource,
+                fallbackSources = decodeFallbackSources(route.fallbackSourcesEncoded),
                 onBackClick = { navController.navigateUp() }
             )
         }

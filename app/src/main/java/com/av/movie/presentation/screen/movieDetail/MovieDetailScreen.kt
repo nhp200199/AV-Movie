@@ -83,6 +83,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -112,6 +113,8 @@ import com.av.movie.core.utils.getFullBackdropPath
 import com.av.movie.core.utils.getFullPosterPath
 import com.av.movie.core.utils.isPlayableYouTubeVideo
 import com.av.movie.core.utils.openVideoOnYouTube
+import com.av.movie.core.utils.resolveCountryDisplayName
+import com.av.movie.core.utils.resolveLanguageDisplayName
 import com.av.movie.core.utils.resolveMovieHeroImageUrl
 import com.av.movie.dataTest.MODEL_CASTS
 import com.av.movie.dataTest.MODEL_GLADIATOR_VIDEO
@@ -137,6 +140,7 @@ import com.av.movie.presentation.components.MovieItem
 import com.av.movie.presentation.components.PrefetchLazyGridImages
 import com.av.movie.presentation.components.PrefetchLazyListImages
 import com.av.movie.presentation.components.rememberThumbnailImageRequest
+import com.av.movie.presentation.navigation.VideoFallbackSource
 import com.av.movie.presentation.testing.TestTags
 import com.av.movie.ui.theme.AVMovieTheme
 import com.av.movie.ui.theme.Grey10
@@ -144,6 +148,7 @@ import com.av.movie.ui.theme.LocalAVMovieColors
 import com.av.movie.ui.theme.White
 import com.google.accompanist.systemuicontroller.rememberSystemUiController
 import kotlinx.coroutines.launch
+import java.util.Locale
 import kotlin.math.roundToInt
 
 enum class OtherInformationScreen(
@@ -169,8 +174,9 @@ fun MovieDetailScreenVM(
         backdropPath: String,
         startSeconds: Float,
         trackProgress: Boolean,
-        entrySource: String
-    ) -> Unit = { _, _, _, _, _, _, _, _, _, _ -> },
+        entrySource: String,
+        fallbackSources: List<VideoFallbackSource>
+    ) -> Unit = { _, _, _, _, _, _, _, _, _, _, _ -> },
     viewModel: MovieDetailViewModel = hiltViewModel()
 ) {
     TrackScreenView(AnalyticsScreenNames.MOVIE_DETAIL)
@@ -234,6 +240,30 @@ fun MovieDetailScreenVM(
                     } else {
                         0f
                     }
+                    val allSources = reviewSourcesState.sources
+                    val currentIdx = allSources.indexOfFirst { it.id == reviewSource.id }
+                    val rotatedSources = if (currentIdx >= 0) {
+                        allSources.drop(currentIdx + 1) + allSources.take(currentIdx)
+                    } else {
+                        allSources
+                    }
+                    val fallbackSources = rotatedSources
+                        .filter { it.isEmbeddable }
+                        .mapNotNull { source ->
+                            val candidateVideoId = source.videoId.ifBlank {
+                                extractYouTubeVideoId(source.youtubeUrl).orEmpty()
+                            }
+                            if (candidateVideoId.isBlank() || candidateVideoId == videoId) {
+                                null
+                            } else {
+                                VideoFallbackSource(
+                                    videoId = candidateVideoId,
+                                    title = source.title,
+                                    subtitle = source.channelName
+                                )
+                            }
+                        }
+                        .distinctBy { it.videoId }
                     onNavigateToVideoPlayer(
                         videoId,
                         reviewSource.title,
@@ -244,7 +274,8 @@ fun MovieDetailScreenVM(
                         resolvedBackdrop,
                         startSeconds,
                         true,
-                        "movie_detail"
+                        "movie_detail",
+                        fallbackSources
                     )
                 }
             } else {
@@ -265,7 +296,8 @@ fun MovieDetailScreenVM(
                     "",
                     0f,
                     false,
-                    "trailer"
+                    "trailer",
+                    emptyList()
                 )
             }
         },
@@ -972,14 +1004,23 @@ fun AboutSection(
     modifier: Modifier = Modifier
 ) {
     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val countryDisplay = movie.country.ifBlank { movie.originalLanguage.uppercase() }
+    val configuration = LocalConfiguration.current
+    val displayLocale = configuration.locales.takeIf { !it.isEmpty }?.get(0) ?: Locale.getDefault()
+    val countryDisplay = resolveCountryDisplayName(
+        countryCode = movie.countryCode,
+        fallbackCountry = movie.country,
+        displayLocale = displayLocale
+    )
     val yearDisplay = formatDate("yyyy", movie.releaseDate).ifBlank { "--" }
     val durationDisplay = if (movie.duration > 0) {
         stringResource(R.string.movie_detail_duration_format, movie.duration / 60, movie.duration % 60)
     } else {
         "--"
     }
-    val languageDisplay = movie.originalLanguage.uppercase().ifBlank { "--" }
+    val languageDisplay = resolveLanguageDisplayName(
+        languageCode = movie.originalLanguage,
+        displayLocale = displayLocale
+    )
 
     val aboutData = listOf(
         Triple("Country", R.string.movie_detail_about_country, countryDisplay),

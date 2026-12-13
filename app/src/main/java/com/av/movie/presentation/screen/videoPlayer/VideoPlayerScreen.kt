@@ -33,7 +33,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -66,6 +65,7 @@ import com.av.movie.core.utils.openVideoOnYouTube
 import com.av.movie.domain.analytics.AnalyticsScreenNames
 import com.av.movie.domain.usecase.PlaybackState
 import com.av.movie.presentation.analytics.TrackScreenView
+import com.av.movie.presentation.navigation.VideoFallbackSource
 import com.av.movie.presentation.testing.TestTags
 import com.av.movie.ui.theme.AVMovieTheme
 import com.av.movie.ui.theme.DarkSurface
@@ -89,6 +89,7 @@ fun VideoPlayerScreenVM(
     startSeconds: Float = 0f,
     trackProgress: Boolean = false,
     entrySource: String = "movie_detail",
+    fallbackSources: List<VideoFallbackSource> = emptyList(),
     onBackClick: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: VideoPlayerViewModel = hiltViewModel()
@@ -99,28 +100,37 @@ fun VideoPlayerScreenVM(
         viewModel.initSession(
             movieId = movieId,
             videoId = videoId,
+            title = title,
+            subtitle = subtitle,
             movieTitle = movieTitle,
             movieTitleEn = movieTitleEn,
             backdropPath = backdropPath,
             routeStartSeconds = startSeconds,
             trackProgress = trackProgress,
-            entrySource = entrySource
+            entrySource = entrySource,
+            fallbackSources = fallbackSources
         )
     }
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val effectiveVideoId = uiState.activeVideoId.ifBlank { videoId }
+    val effectiveTitle = uiState.activeTitle.ifBlank { title }
+    val effectiveSubtitle = uiState.activeSubtitle.ifBlank { subtitle }
 
     VideoPlayerScreen(
-        videoId = videoId,
-        title = title,
-        subtitle = subtitle,
+        videoId = effectiveVideoId,
+        title = effectiveTitle,
+        subtitle = effectiveSubtitle,
         isInitialPositionReady = uiState.isInitialPositionReady,
         initialStartSeconds = uiState.initialStartSeconds,
+        hasNextLink = uiState.hasNextLink,
+        linkRevision = uiState.linkRevision,
         onBackClick = onBackClick,
         onVideoDuration = viewModel::onVideoDuration,
         onCurrentSecond = viewModel::onCurrentSecond,
         onPlaybackStateChanged = viewModel::onPlaybackStateChanged,
         onPlayerError = { error -> viewModel.onPlayerError(error.name) },
+        onTryAnotherLink = viewModel::onTryAnotherLink,
         onPersistProgress = viewModel::persistProgress,
         modifier = modifier
     )
@@ -135,10 +145,13 @@ fun VideoPlayerScreen(
     modifier: Modifier = Modifier,
     isInitialPositionReady: Boolean = true,
     initialStartSeconds: Float = 0f,
+    hasNextLink: Boolean = false,
+    linkRevision: Int = 0,
     onVideoDuration: (Float) -> Unit = {},
     onCurrentSecond: (Float) -> Unit = {},
     onPlaybackStateChanged: (PlaybackState) -> Unit = {},
     onPlayerError: (PlayerConstants.PlayerError) -> Unit = {},
+    onTryAnotherLink: () -> Unit = {},
     onPersistProgress: () -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -178,10 +191,8 @@ fun VideoPlayerScreen(
         }
     }
 
-    var playerError by remember(videoId) { mutableStateOf<PlayerConstants.PlayerError?>(null) }
-    var isPlayerReady by remember(videoId) { mutableStateOf(false) }
-    var reloadKey by remember(videoId) { mutableIntStateOf(0) }
-    var activePlayer by remember(videoId) { mutableStateOf<YouTubePlayer?>(null) }
+    var playerError by remember(videoId, linkRevision) { mutableStateOf<PlayerConstants.PlayerError?>(null) }
+    var isPlayerReady by remember(videoId, linkRevision) { mutableStateOf(false) }
 
     Box(
         modifier = modifier
@@ -204,12 +215,11 @@ fun VideoPlayerScreen(
             }
         } else {
             if (isInitialPositionReady) {
-                key(videoId, reloadKey) {
+                key(videoId, linkRevision) {
                     YouTubePlayerContainer(
                         videoId = videoId,
                         initialStartSeconds = initialStartSeconds,
-                        onPlayerReady = { player ->
-                            activePlayer = player
+                        onPlayerReady = {
                             isPlayerReady = true
                             playerError = null
                         },
@@ -254,17 +264,12 @@ fun VideoPlayerScreen(
         if (currentError != null) {
             VideoPlayerErrorOverlay(
                 error = currentError,
+                hasNextLink = hasNextLink,
                 canOpenInYouTube = videoId.isNotBlank(),
-                onRetry = {
-                    val player = activePlayer
-                    if (player != null && videoId.isNotBlank()) {
-                        playerError = null
-                        player.loadVideo(videoId, initialStartSeconds)
-                    } else {
-                        playerError = null
-                        isPlayerReady = false
-                        reloadKey++
-                    }
+                onTryAnotherLink = {
+                    playerError = null
+                    isPlayerReady = false
+                    onTryAnotherLink()
                 },
                 onOpenYouTube = {
                     openVideoOnYouTube(context, videoId)
@@ -365,8 +370,9 @@ private fun YouTubePlayerContainer(
 @Composable
 private fun VideoPlayerErrorOverlay(
     error: PlayerConstants.PlayerError,
+    hasNextLink: Boolean,
     canOpenInYouTube: Boolean,
-    onRetry: () -> Unit,
+    onTryAnotherLink: () -> Unit,
     onOpenYouTube: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -413,21 +419,23 @@ private fun VideoPlayerErrorOverlay(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .testTag(TestTags.VIDEO_PLAYER_RETRY_BUTTON)
-                    .clip(CircleShape)
-                    .background(LocalAVMovieColors.current.accentGradient)
-                    .clickable(onClick = onRetry)
-                    .padding(horizontal = 18.dp, vertical = 10.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.common_retry),
-                    color = White,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold
-                )
+            if (hasNextLink) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .testTag(TestTags.VIDEO_PLAYER_RETRY_BUTTON)
+                        .clip(CircleShape)
+                        .background(LocalAVMovieColors.current.accentGradient)
+                        .clickable(onClick = onTryAnotherLink)
+                        .padding(horizontal = 18.dp, vertical = 10.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.video_player_try_another_link),
+                        color = White,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
 
             if (canOpenInYouTube) {
@@ -499,8 +507,9 @@ private fun VideoPlayerErrorOverlayPreview() {
         ) {
             VideoPlayerErrorOverlay(
                 error = PlayerConstants.PlayerError.VIDEO_NOT_PLAYABLE_IN_EMBEDDED_PLAYER,
+                hasNextLink = true,
                 canOpenInYouTube = true,
-                onRetry = {},
+                onTryAnotherLink = {},
                 onOpenYouTube = {},
                 modifier = Modifier.align(Alignment.Center)
             )

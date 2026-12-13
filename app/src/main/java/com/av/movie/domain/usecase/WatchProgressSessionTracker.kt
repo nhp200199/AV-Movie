@@ -79,9 +79,6 @@ class WatchProgressSessionTracker(
     fun onCurrentSecond(second: Float) {
         if (second >= 0f) {
             currentSecond = second
-            if (second > 0f) {
-                hasObservedPlayback = true
-            }
         }
     }
 
@@ -90,9 +87,10 @@ class WatchProgressSessionTracker(
         when (state) {
             PlaybackState.ENDED -> {
                 flushActivePlayTime()
-                hasCompletedInSession = true
+                if (hasObservedPlayback) {
+                    hasCompletedInSession = true
+                }
                 hasUnreportedCompletion = true
-                hasObservedPlayback = true
             }
 
             PlaybackState.PLAYING -> {
