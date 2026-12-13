@@ -30,6 +30,10 @@
     <string name="setting_language_label">Ngôn ngữ</string>
     <string name="setting_language_description">Ngôn ngữ hiển thị</string>
     <string name="setting_language_picker_title">Chọn ngôn ngữ</string>
+    <string name="setting_review_language_label">Ngôn ngữ review</string>
+    <string name="setting_review_language_picker_title">Chọn ngôn ngữ review</string>
+    <string name="review_language_app">Ngôn ngữ ứng dụng</string>
+    <string name="review_language_all">Tất cả ngôn ngữ</string>
     <string name="setting_theme_label">Giao diện</string>
     <string name="setting_theme_picker_title">Chọn giao diện</string>
     <string name="setting_feedback_label">Góp ý</string>
@@ -89,6 +93,13 @@
     <string name="review_source_loading">Đang tải nguồn review…</string>
     <string name="review_source_switch_cd">Đổi nguồn review</string>
     <string name="review_source_empty">Chưa có nguồn review</string>
+    <string name="review_source_other_languages_prompt">Chưa có nguồn review theo ngôn ngữ hiện tại.</string>
+    <string name="review_source_show_other_languages">Xem review ngôn ngữ khác</string>
+    <string name="review_source_section_other_languages">Ngôn ngữ khác</string>
+    <string name="review_source_all_languages_popup_title">Hiển thị review mọi ngôn ngữ?</string>
+    <string name="review_source_all_languages_popup_message">Bạn có muốn tự động hiển thị nguồn review ở tất cả ngôn ngữ cho các phim sau này không? Bạn có thể thay đổi lại bất cứ lúc nào trong Cài đặt.</string>
+    <string name="review_source_all_languages_popup_confirm">Tất cả ngôn ngữ</string>
+    <string name="review_source_all_languages_popup_dismiss">Để sau</string>
     <string name="review_source_picker_title">Chọn nguồn review</string>
     <string name="review_source_selected_cd">Đang chọn</string>
 

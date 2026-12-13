@@ -6,16 +6,20 @@ import com.av.movie.core.network.NoNetworkConnectionException
 import com.av.movie.data.model.ResultData
 import com.av.movie.domain.analytics.AnalyticsEvent
 import com.av.movie.domain.analytics.AnalyticsTracker
+import com.av.movie.domain.model.AppLanguage
 import com.av.movie.domain.model.Cast
 import com.av.movie.domain.model.Genre
 import com.av.movie.domain.model.Movie
 import com.av.movie.domain.model.MovieDetail
 import com.av.movie.domain.model.MoviePage
+import com.av.movie.domain.model.ReviewLanguageMode
 import com.av.movie.domain.model.ReviewSource
 import com.av.movie.domain.model.SavedMovie
 import com.av.movie.domain.model.Video
 import com.av.movie.domain.model.WatchProgress
+import com.av.movie.domain.repository.LanguageRepository
 import com.av.movie.domain.repository.MovieRepository
+import com.av.movie.domain.repository.ReviewLanguageRepository
 import com.av.movie.domain.repository.ReviewRepository
 import com.av.movie.domain.repository.SavedMovieRepository
 import com.av.movie.domain.repository.WatchProgressRepository
@@ -27,6 +31,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -357,11 +362,87 @@ class MovieDetailViewModelTest {
         }
     }
 
+    @Test
+    fun otherLanguageReviewFallback_showsOneTimePopupAndRespectsUserChoice() = runBlocking {
+        val languageRepo = FakeLanguageRepository(AppLanguage.VIETNAMESE)
+        val reviewLanguageRepo = FakeReviewLanguageRepository(ReviewLanguageMode.APP_LANGUAGE)
+        val tracker = FakeAnalyticsTracker()
+        val reviewRepo = FakeReviewRepository {
+            ResultData.Success(
+                listOf(
+                    ReviewSource(
+                        id = "en_1",
+                        title = "English Review",
+                        channelName = "EN Channel",
+                        youtubeUrl = "https://youtu.be/en111",
+                        videoId = "en111",
+                        isEmbeddable = true,
+                        language = "en"
+                    )
+                )
+            )
+        }
+        val testScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        try {
+            val viewModel = createViewModel(
+                reviewRepo = reviewRepo,
+                languageRepo = languageRepo,
+                reviewLanguageRepo = reviewLanguageRepo,
+                analyticsTracker = tracker,
+                testScope = testScope
+            )
+
+            // Movie 1: no VI review -> shows fallback prompt, no selected source yet
+            viewModel.loadMovieDetail(sampleMovie(id = 101))
+            assertTrue(viewModel.reviewSourcesState.value.sources.isEmpty())
+            assertTrue(viewModel.reviewSourcesState.value.hasOtherLanguageSources)
+            assertFalse(viewModel.showAllLanguagesSuggestionPopup.value)
+
+            // First time tapping "Show other languages" -> immediately shows EN source + opens one-time popup
+            viewModel.onShowOtherLanguageReviewsClick()
+            assertEquals(listOf("en_1"), viewModel.reviewSourcesState.value.sources.map { it.id })
+            assertFalse(viewModel.reviewSourcesState.value.hasOtherLanguageSources)
+            assertTrue(viewModel.showAllLanguagesSuggestionPopup.value)
+            assertTrue(reviewLanguageRepo.hasShownAllLanguagesPrompt())
+
+            // Dismissing popup keeps APP_LANGUAGE setting while keeping EN source visible for Movie 1
+            viewModel.onDismissAllLanguagesSuggestion()
+            assertFalse(viewModel.showAllLanguagesSuggestionPopup.value)
+            assertEquals(ReviewLanguageMode.APP_LANGUAGE, reviewLanguageRepo.reviewLanguageMode.value)
+            assertEquals(listOf("en_1"), viewModel.reviewSourcesState.value.sources.map { it.id })
+
+            // Movie 2: still APP_LANGUAGE -> shows fallback prompt again; tapping it does NOT show popup a second time
+            viewModel.loadMovieDetail(sampleMovie(id = 202))
+            assertTrue(viewModel.reviewSourcesState.value.hasOtherLanguageSources)
+            viewModel.onShowOtherLanguageReviewsClick()
+            assertEquals(listOf("en_1"), viewModel.reviewSourcesState.value.sources.map { it.id })
+            assertFalse(viewModel.showAllLanguagesSuggestionPopup.value)
+
+            // Accepting suggestion (or switching in Settings) switches mode to ALL_LANGUAGES and tracks analytics
+            viewModel.onAcceptAllLanguagesSuggestion()
+            assertEquals(ReviewLanguageMode.ALL_LANGUAGES, reviewLanguageRepo.reviewLanguageMode.value)
+            assertTrue(
+                tracker.events.contains(
+                    AnalyticsEvent.SettingChanged(settingKey = "review_language", newValue = "all_languages")
+                )
+            )
+
+            // Movie 3: in ALL_LANGUAGES mode -> immediately displays EN source without fallback prompt
+            viewModel.loadMovieDetail(sampleMovie(id = 303))
+            assertFalse(viewModel.reviewSourcesState.value.hasOtherLanguageSources)
+            assertEquals(listOf("en_1"), viewModel.reviewSourcesState.value.sources.map { it.id })
+        } finally {
+            testScope.cancel()
+        }
+    }
+
     private fun createViewModel(
         movieRepo: MovieRepository = FakeMovieRepository(),
         reviewRepo: ReviewRepository = FakeReviewRepository(),
         savedRepo: SavedMovieRepository = FakeSavedMovieRepository(),
         networkManager: INetworkManager = FakeNetworkManager(initialConnected = true),
+        languageRepo: LanguageRepository = FakeLanguageRepository(AppLanguage.VIETNAMESE),
+        reviewLanguageRepo: ReviewLanguageRepository = FakeReviewLanguageRepository(ReviewLanguageMode.APP_LANGUAGE),
         analyticsTracker: AnalyticsTracker = FakeAnalyticsTracker(),
         clock: () -> Long = { 1_000L },
         testScope: CoroutineScope
@@ -371,10 +452,33 @@ class MovieDetailViewModelTest {
         watchProgressRepository = FakeWatchProgressRepository(),
         savedMovieRepository = savedRepo,
         networkManager = networkManager,
+        languageRepository = languageRepo,
+        reviewLanguageRepository = reviewLanguageRepo,
         analyticsTracker = analyticsTracker,
         clock = clock,
         coroutineScopeOverride = testScope
     )
+
+    private class FakeLanguageRepository(initial: AppLanguage) : LanguageRepository {
+        private val _currentLanguage = MutableStateFlow(initial)
+        override val currentLanguage: StateFlow<AppLanguage> = _currentLanguage
+        override fun setLanguage(language: AppLanguage) {
+            _currentLanguage.value = language
+        }
+    }
+
+    private class FakeReviewLanguageRepository(initial: ReviewLanguageMode) : ReviewLanguageRepository {
+        private val _mode = MutableStateFlow(initial)
+        override val reviewLanguageMode: StateFlow<ReviewLanguageMode> = _mode
+        private var shown = false
+        override fun setReviewLanguageMode(mode: ReviewLanguageMode) {
+            _mode.value = mode
+        }
+        override fun hasShownAllLanguagesPrompt(): Boolean = shown
+        override fun markAllLanguagesPromptShown() {
+            shown = true
+        }
+    }
 
     private class FakeAnalyticsTracker : AnalyticsTracker {
         val events = mutableListOf<AnalyticsEvent>()

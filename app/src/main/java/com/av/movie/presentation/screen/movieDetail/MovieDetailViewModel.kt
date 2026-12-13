@@ -11,11 +11,19 @@ import com.av.movie.data.model.ResultData
 import com.av.movie.domain.analytics.AnalyticsEvent
 import com.av.movie.domain.analytics.AnalyticsTracker
 import com.av.movie.domain.analytics.NoOpAnalyticsTracker
+import com.av.movie.domain.model.AppLanguage
 import com.av.movie.domain.model.Movie
+import com.av.movie.domain.model.ReviewLanguageMode
+import com.av.movie.domain.model.ReviewLanguageSectionType
 import com.av.movie.domain.model.ReviewSource
+import com.av.movie.domain.model.ReviewSourceLanguageGroup
 import com.av.movie.domain.model.SavedMovie
 import com.av.movie.domain.model.WatchProgress
+import com.av.movie.domain.model.matchesLanguage
+import com.av.movie.domain.model.normalizeLanguageCode
 import com.av.movie.domain.model.prioritizePlayable
+import com.av.movie.domain.repository.LanguageRepository
+import com.av.movie.domain.repository.ReviewLanguageRepository
 import com.av.movie.domain.repository.ReviewRepository
 import com.av.movie.domain.repository.SavedMovieRepository
 import com.av.movie.domain.repository.WatchProgressRepository
@@ -29,6 +37,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
@@ -48,7 +58,10 @@ sealed class MovieDetailUiState(val data: FullDetailMovie?) {
 data class ReviewSourcesUiState(
     val isLoading: Boolean = false,
     val sources: List<ReviewSource> = emptyList(),
+    val languageGroups: List<ReviewSourceLanguageGroup> = emptyList(),
     val selectedSourceId: String? = null,
+    val hasOtherLanguageSources: Boolean = false,
+    val otherLanguageCount: Int = 0,
     val errorMessage: String? = null,
     val errorType: DataErrorType? = null
 ) {
@@ -65,9 +78,55 @@ fun resolveReviewSourcesOnSuccess(
     sources: List<ReviewSource>,
     previousSelectedId: String?,
     preserveExistingSelection: Boolean,
-    preferredVideoId: String? = null
+    preferredVideoId: String? = null,
+    appLanguage: AppLanguage = AppLanguage.DEFAULT,
+    reviewLanguageMode: ReviewLanguageMode = ReviewLanguageMode.ALL_LANGUAGES,
+    allowOtherLanguages: Boolean = false
 ): ReviewSourcesUiState {
-    val orderedSources = sources.prioritizePlayable()
+    val matchingSources = sources.filter { it.matchesLanguage(appLanguage) }.prioritizePlayable()
+    val otherSources = sources.filterNot { it.matchesLanguage(appLanguage) }.prioritizePlayable()
+    val includeOtherLanguages =
+        reviewLanguageMode == ReviewLanguageMode.ALL_LANGUAGES || allowOtherLanguages
+
+    if (!includeOtherLanguages && matchingSources.isEmpty() && otherSources.isNotEmpty()) {
+        return ReviewSourcesUiState(
+            isLoading = false,
+            sources = emptyList(),
+            languageGroups = emptyList(),
+            selectedSourceId = null,
+            hasOtherLanguageSources = true,
+            otherLanguageCount = otherSources.size,
+            errorMessage = null,
+            errorType = null
+        )
+    }
+
+    val groups = buildList {
+        if (matchingSources.isNotEmpty()) {
+            add(
+                ReviewSourceLanguageGroup(
+                    sectionType = ReviewLanguageSectionType.APP_LANGUAGE,
+                    languageCode = appLanguage.code,
+                    sources = matchingSources
+                )
+            )
+        }
+        if (includeOtherLanguages && otherSources.isNotEmpty()) {
+            val distinctOtherCodes = otherSources
+                .map { normalizeLanguageCode(it.language) }
+                .filter { it.isNotEmpty() }
+                .distinct()
+            add(
+                ReviewSourceLanguageGroup(
+                    sectionType = ReviewLanguageSectionType.OTHER_LANGUAGE,
+                    languageCode = distinctOtherCodes.singleOrNull(),
+                    sources = otherSources
+                )
+            )
+        }
+    }
+
+    val orderedSources = groups.flatMap { it.sources }
     val nextSelectedId = when {
         preserveExistingSelection && orderedSources.any { it.id == previousSelectedId } ->
             previousSelectedId
@@ -83,7 +142,10 @@ fun resolveReviewSourcesOnSuccess(
     return ReviewSourcesUiState(
         isLoading = false,
         sources = orderedSources,
+        languageGroups = groups,
         selectedSourceId = nextSelectedId,
+        hasOtherLanguageSources = false,
+        otherLanguageCount = 0,
         errorMessage = null,
         errorType = null
     )
@@ -109,6 +171,8 @@ class MovieDetailViewModel internal constructor(
     private val watchProgressRepository: WatchProgressRepository,
     private val savedMovieRepository: SavedMovieRepository,
     private val networkManager: INetworkManager,
+    private val languageRepository: LanguageRepository = DefaultLanguageRepository,
+    private val reviewLanguageRepository: ReviewLanguageRepository = DefaultReviewLanguageRepository,
     private val analyticsTracker: AnalyticsTracker = NoOpAnalyticsTracker,
     private val clock: () -> Long = System::currentTimeMillis,
     private val coroutineScopeOverride: CoroutineScope? = null
@@ -121,6 +185,8 @@ class MovieDetailViewModel internal constructor(
         watchProgressRepository: WatchProgressRepository,
         savedMovieRepository: SavedMovieRepository,
         networkManager: INetworkManager,
+        languageRepository: LanguageRepository,
+        reviewLanguageRepository: ReviewLanguageRepository,
         analyticsTracker: AnalyticsTracker
     ) : this(
         getFullDetailMovieUseCase = getFullDetailMovieUseCase,
@@ -128,6 +194,8 @@ class MovieDetailViewModel internal constructor(
         watchProgressRepository = watchProgressRepository,
         savedMovieRepository = savedMovieRepository,
         networkManager = networkManager,
+        languageRepository = languageRepository,
+        reviewLanguageRepository = reviewLanguageRepository,
         analyticsTracker = analyticsTracker,
         clock = System::currentTimeMillis,
         coroutineScopeOverride = null
@@ -141,6 +209,9 @@ class MovieDetailViewModel internal constructor(
 
     private val _reviewSourcesState = MutableStateFlow(ReviewSourcesUiState())
     val reviewSourcesState = _reviewSourcesState.asStateFlow()
+
+    private val _showAllLanguagesSuggestionPopup = MutableStateFlow(false)
+    val showAllLanguagesSuggestionPopup: StateFlow<Boolean> = _showAllLanguagesSuggestionPopup.asStateFlow()
 
     private val selectedMovieId = MutableStateFlow<Int?>(null)
     val watchProgress: StateFlow<WatchProgress?> = selectedMovieId
@@ -175,6 +246,9 @@ class MovieDetailViewModel internal constructor(
     private var currentMovie: Movie? = null
     private var hasLoadedDetailForCurrentMovie: Boolean = false
     private var hasLoadedReviewsForCurrentMovie: Boolean = false
+    private var rawReviewSources: List<ReviewSource> = emptyList()
+    private var lastSavedWatchVideoId: String? = null
+    private var allowOtherLanguagesForCurrentMovie: Boolean = false
     private var loadJob: Job? = null
     private var reviewLoadJob: Job? = null
 
@@ -198,6 +272,19 @@ class MovieDetailViewModel internal constructor(
                     }
                 }
         }
+
+        scope.launch {
+            combine(
+                languageRepository.currentLanguage,
+                reviewLanguageRepository.reviewLanguageMode
+            ) { _, _ -> Unit }
+                .drop(1)
+                .collect {
+                    if (hasLoadedReviewsForCurrentMovie) {
+                        recomputeReviewSources(preserveSelection = true)
+                    }
+                }
+        }
     }
 
     fun loadMovieDetail(movie: Movie, forceRefresh: Boolean = false) {
@@ -209,6 +296,10 @@ class MovieDetailViewModel internal constructor(
         if (!isSameMovie) {
             hasLoadedDetailForCurrentMovie = false
             hasLoadedReviewsForCurrentMovie = false
+            rawReviewSources = emptyList()
+            lastSavedWatchVideoId = null
+            allowOtherLanguagesForCurrentMovie = false
+            _showAllLanguagesSuggestionPopup.value = false
         }
 
         loadedMovieId = movie.id
@@ -247,6 +338,32 @@ class MovieDetailViewModel internal constructor(
                 )
             }
         }
+    }
+
+    fun onShowOtherLanguageReviewsClick() {
+        allowOtherLanguagesForCurrentMovie = true
+        recomputeReviewSources(preserveSelection = false)
+        if (!reviewLanguageRepository.hasShownAllLanguagesPrompt()) {
+            reviewLanguageRepository.markAllLanguagesPromptShown()
+            _showAllLanguagesSuggestionPopup.value = true
+        }
+    }
+
+    fun onAcceptAllLanguagesSuggestion() {
+        _showAllLanguagesSuggestionPopup.value = false
+        if (reviewLanguageRepository.reviewLanguageMode.value != ReviewLanguageMode.ALL_LANGUAGES) {
+            reviewLanguageRepository.setReviewLanguageMode(ReviewLanguageMode.ALL_LANGUAGES)
+            analyticsTracker.track(
+                AnalyticsEvent.SettingChanged(
+                    settingKey = "review_language",
+                    newValue = ReviewLanguageMode.ALL_LANGUAGES.code
+                )
+            )
+        }
+    }
+
+    fun onDismissAllLanguagesSuggestion() {
+        _showAllLanguagesSuggestionPopup.value = false
     }
 
     fun toggleSave() {
@@ -330,6 +447,7 @@ class MovieDetailViewModel internal constructor(
             when (val result = reviewRepository.getReviewSources(movie.id, movie.title)) {
                 is ResultData.Success -> {
                     hasLoadedReviewsForCurrentMovie = true
+                    rawReviewSources = result.data
                     if (result.data.isEmpty()) {
                         analyticsTracker.track(
                             AnalyticsEvent.ReviewSourcesEmpty(
@@ -338,13 +456,8 @@ class MovieDetailViewModel internal constructor(
                             )
                         )
                     }
-                    val savedVideoId = watchProgressRepository.getProgressByMovieId(movie.id)?.videoId
-                    _reviewSourcesState.value = resolveReviewSourcesOnSuccess(
-                        sources = result.data,
-                        previousSelectedId = _reviewSourcesState.value.selectedSourceId,
-                        preserveExistingSelection = preserveSelection,
-                        preferredVideoId = savedVideoId
-                    )
+                    lastSavedWatchVideoId = watchProgressRepository.getProgressByMovieId(movie.id)?.videoId
+                    recomputeReviewSources(preserveSelection = preserveSelection)
                 }
 
                 is ResultData.ApiError -> {
@@ -382,5 +495,33 @@ class MovieDetailViewModel internal constructor(
                 }
             }
         }
+    }
+
+    private fun recomputeReviewSources(preserveSelection: Boolean) {
+        _reviewSourcesState.value = resolveReviewSourcesOnSuccess(
+            sources = rawReviewSources,
+            previousSelectedId = _reviewSourcesState.value.selectedSourceId,
+            preserveExistingSelection = preserveSelection,
+            preferredVideoId = lastSavedWatchVideoId,
+            appLanguage = languageRepository.currentLanguage.value,
+            reviewLanguageMode = reviewLanguageRepository.reviewLanguageMode.value,
+            allowOtherLanguages = allowOtherLanguagesForCurrentMovie
+        )
+    }
+
+    private object DefaultLanguageRepository : LanguageRepository {
+        override val currentLanguage: StateFlow<AppLanguage> =
+            MutableStateFlow(AppLanguage.DEFAULT).asStateFlow()
+
+        override fun setLanguage(language: AppLanguage) = Unit
+    }
+
+    private object DefaultReviewLanguageRepository : ReviewLanguageRepository {
+        override val reviewLanguageMode: StateFlow<ReviewLanguageMode> =
+            MutableStateFlow(ReviewLanguageMode.DEFAULT).asStateFlow()
+
+        override fun setReviewLanguageMode(mode: ReviewLanguageMode) = Unit
+        override fun hasShownAllLanguagesPrompt(): Boolean = false
+        override fun markAllLanguagesPromptShown() = Unit
     }
 }

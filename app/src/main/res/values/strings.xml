@@ -30,6 +30,10 @@
     <string name="setting_language_label">Language</string>
     <string name="setting_language_description">Display language</string>
     <string name="setting_language_picker_title">Choose language</string>
+    <string name="setting_review_language_label">Review language</string>
+    <string name="setting_review_language_picker_title">Choose review language</string>
+    <string name="review_language_app">App language</string>
+    <string name="review_language_all">All languages</string>
     <string name="setting_theme_label">Theme</string>
     <string name="setting_theme_picker_title">Choose theme</string>
     <string name="setting_feedback_label">Feedback</string>
@@ -89,6 +93,13 @@
     <string name="review_source_loading">Loading review sources…</string>
     <string name="review_source_switch_cd">Switch review source</string>
     <string name="review_source_empty">No review sources yet</string>
+    <string name="review_source_other_languages_prompt">No review sources in the current language yet.</string>
+    <string name="review_source_show_other_languages">Show reviews in other languages</string>
+    <string name="review_source_section_other_languages">Other languages</string>
+    <string name="review_source_all_languages_popup_title">Show reviews in all languages?</string>
+    <string name="review_source_all_languages_popup_message">Would you like to automatically show review sources in all languages from now on? You can change this anytime in Settings.</string>
+    <string name="review_source_all_languages_popup_confirm">All languages</string>
+    <string name="review_source_all_languages_popup_dismiss">Not now</string>
     <string name="review_source_picker_title">Choose Review Source</string>
     <string name="review_source_selected_cd">Selected</string>
 

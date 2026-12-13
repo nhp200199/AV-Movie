@@ -188,6 +188,7 @@ fun MovieDetailScreenVM(
 
     val uiState by viewModel.detailMovieState.collectAsStateWithLifecycle()
     val reviewSourcesState by viewModel.reviewSourcesState.collectAsStateWithLifecycle()
+    val showAllLanguagesSuggestionPopup by viewModel.showAllLanguagesSuggestionPopup.collectAsStateWithLifecycle()
     val watchProgress by viewModel.watchProgress.collectAsStateWithLifecycle()
     val isSaved by viewModel.isSaved.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -283,6 +284,7 @@ fun MovieDetailScreenVM(
             }
         },
         onSelectReviewSource = viewModel::selectReviewSource,
+        onShowOtherLanguageReviews = viewModel::onShowOtherLanguageReviewsClick,
         onTrailerClick = { video ->
             if (isPlayableYouTubeVideo(video.site, video.key)) {
                 val resolvedMovieId = uiState.data?.movieDetail?.id ?: movie.id
@@ -340,6 +342,13 @@ fun MovieDetailScreenVM(
             }
         )
     }
+
+    if (showAllLanguagesSuggestionPopup) {
+        AllLanguagesReviewSuggestionDialog(
+            onConfirm = viewModel::onAcceptAllLanguagesSuggestion,
+            onDismiss = viewModel::onDismissAllLanguagesSuggestion
+        )
+    }
 }
 
 @Composable
@@ -352,6 +361,7 @@ fun MovieDetailScreen(
     onBackClick: () -> Unit = {},
     onPlayClick: (ReviewSource) -> Unit = {},
     onSelectReviewSource: (String) -> Unit = {},
+    onShowOtherLanguageReviews: () -> Unit = {},
     onTrailerClick: (Video) -> Unit = {},
     onSaveClick: () -> Unit = {},
     onRetry: () -> Unit = {},
@@ -508,7 +518,8 @@ fun MovieDetailScreen(
                         if (reviewSourcesState.sources.isNotEmpty()) {
                             showReviewSourceSheet = true
                         }
-                    }
+                    },
+                    onShowOtherLanguageReviewsClick = onShowOtherLanguageReviews
                 )
             }
 
@@ -611,6 +622,7 @@ fun MovieDetailScreen(
         if (showReviewSourceSheet && reviewSourcesState.sources.isNotEmpty()) {
             ReviewSourcePickerBottomSheet(
                 sources = reviewSourcesState.sources,
+                languageGroups = reviewSourcesState.languageGroups,
                 selectedSourceId = reviewSourcesState.selectedSource?.id,
                 onSelectSource = { selected ->
                     onSelectReviewSource(selected.id)
@@ -694,6 +706,7 @@ private fun MovieDetailHeaderContent(
     onPlayClick: () -> Unit,
     onSaveClick: () -> Unit,
     onChangeReviewSourceClick: () -> Unit,
+    onShowOtherLanguageReviewsClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val backgroundColor = MaterialTheme.colorScheme.background
@@ -815,7 +828,8 @@ private fun MovieDetailHeaderContent(
 
             ReviewSourceSection(
                 state = reviewSourcesState,
-                onChangeSourceClick = onChangeReviewSourceClick
+                onChangeSourceClick = onChangeReviewSourceClick,
+                onShowOtherLanguageReviewsClick = onShowOtherLanguageReviewsClick
             )
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -1316,6 +1330,62 @@ fun TrailerItem(
             }
         }
     }
+}
+
+@Composable
+private fun AllLanguagesReviewSuggestionDialog(
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        modifier = modifier.testTag(TestTags.MOVIE_DETAIL_ALL_LANGUAGES_POPUP),
+        containerColor = MaterialTheme.colorScheme.surface,
+        titleContentColor = MaterialTheme.colorScheme.onSurface,
+        textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        title = {
+            Text(
+                text = stringResource(R.string.review_source_all_languages_popup_title),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold
+            )
+        },
+        text = {
+            Text(
+                text = stringResource(R.string.review_source_all_languages_popup_message),
+                style = MaterialTheme.typography.bodyMedium
+            )
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.testTag(TestTags.MOVIE_DETAIL_ALL_LANGUAGES_POPUP_DISMISS)
+            ) {
+                Text(
+                    text = stringResource(R.string.review_source_all_languages_popup_dismiss),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = onConfirm,
+                shape = CircleShape,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = White
+                ),
+                modifier = Modifier.testTag(TestTags.MOVIE_DETAIL_ALL_LANGUAGES_POPUP_CONFIRM)
+            ) {
+                Text(
+                    text = stringResource(R.string.review_source_all_languages_popup_confirm),
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+        }
+    )
 }
 
 @Composable

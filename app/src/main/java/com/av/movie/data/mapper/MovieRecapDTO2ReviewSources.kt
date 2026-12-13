@@ -5,6 +5,7 @@ import com.av.movie.core.utils.extractYouTubeVideoId
 import com.av.movie.data.model.MovieRecapResponseDTO
 import com.av.movie.data.model.MovieRecapVideoDTO
 import com.av.movie.domain.model.ReviewSource
+import com.av.movie.domain.model.normalizeLanguageCode
 import javax.inject.Inject
 
 class MovieRecapDTO2ReviewSources @Inject constructor() :
@@ -35,7 +36,10 @@ class MovieRecapDTO2ReviewSources @Inject constructor() :
                     videoId = resolvedVideoId,
                     thumbnailUrl = item.thumbnailUrl.trim(),
                     durationSeconds = item.durationSeconds,
-                    isEmbeddable = item.isEmbeddable
+                    isEmbeddable = item.isEmbeddable,
+                    language = normalizeLanguageCode(
+                        item.language.ifBlank { input.resolvedLanguage.orEmpty() }
+                    )
                 )
             }
     }

@@ -1,5 +1,8 @@
 package com.av.movie.presentation.screen.movieDetail
 
+import com.av.movie.domain.model.AppLanguage
+import com.av.movie.domain.model.ReviewLanguageMode
+import com.av.movie.domain.model.ReviewLanguageSectionType
 import com.av.movie.domain.model.ReviewSource
 import com.av.movie.domain.model.WatchProgress
 import com.av.movie.domain.model.prioritizePlayable
@@ -168,5 +171,80 @@ class ReviewSourcesUiStateTest {
             preferredVideoId = sampleSources[1].videoId
         )
         assertEquals("r2", resolvedWithProgress.selectedSourceId)
+    }
+
+    @Test
+    fun resolveReviewSourcesState_filtersByAppLanguageAndSignalsOtherLanguagesWhenEmpty() {
+        val sources = listOf(
+            sampleSources[0].copy(id = "en_1", language = "en", isEmbeddable = false),
+            sampleSources[1].copy(id = "en_2", language = "en", isEmbeddable = true)
+        )
+
+        // App language is VI, mode is APP_LANGUAGE -> no VI reviews, but EN reviews exist
+        val viState = resolveReviewSourcesOnSuccess(
+            sources = sources,
+            previousSelectedId = null,
+            preserveExistingSelection = false,
+            appLanguage = AppLanguage.VIETNAMESE,
+            reviewLanguageMode = ReviewLanguageMode.APP_LANGUAGE,
+            allowOtherLanguages = false
+        )
+        assertTrue(viState.sources.isEmpty())
+        assertNull(viState.selectedSource)
+        assertTrue(viState.hasOtherLanguageSources)
+        assertEquals(2, viState.otherLanguageCount)
+
+        // When user taps "Show other languages" -> shows EN section with playable prioritized
+        val fallbackState = resolveReviewSourcesOnSuccess(
+            sources = sources,
+            previousSelectedId = null,
+            preserveExistingSelection = false,
+            appLanguage = AppLanguage.VIETNAMESE,
+            reviewLanguageMode = ReviewLanguageMode.APP_LANGUAGE,
+            allowOtherLanguages = true
+        )
+        assertFalse(fallbackState.hasOtherLanguageSources)
+        assertEquals(listOf("en_2", "en_1"), fallbackState.sources.map { it.id })
+        assertEquals("en_2", fallbackState.selectedSourceId)
+        assertEquals(1, fallbackState.languageGroups.size)
+        assertEquals(ReviewLanguageSectionType.OTHER_LANGUAGE, fallbackState.languageGroups[0].sectionType)
+        assertEquals("en", fallbackState.languageGroups[0].languageCode)
+    }
+
+    @Test
+    fun resolveReviewSourcesState_allLanguagesModeSplitsIntoTwoLanguageSectionsEachPrioritizingPlayable() {
+        val sources = listOf(
+            sampleSources[0].copy(id = "en_1_non", language = "en", isEmbeddable = false),
+            sampleSources[1].copy(id = "vi_1_non", language = "vi", isEmbeddable = false),
+            sampleSources[0].copy(id = "en_2_play", language = "en", isEmbeddable = true),
+            sampleSources[1].copy(id = "vi_2_play", language = "vi", isEmbeddable = true)
+        )
+
+        val state = resolveReviewSourcesOnSuccess(
+            sources = sources,
+            previousSelectedId = null,
+            preserveExistingSelection = false,
+            appLanguage = AppLanguage.VIETNAMESE,
+            reviewLanguageMode = ReviewLanguageMode.ALL_LANGUAGES
+        )
+
+        assertFalse(state.hasOtherLanguageSources)
+        assertEquals(2, state.languageGroups.size)
+
+        // Section 1: VI (current app language), playable first
+        val viGroup = state.languageGroups[0]
+        assertEquals(ReviewLanguageSectionType.APP_LANGUAGE, viGroup.sectionType)
+        assertEquals("vi", viGroup.languageCode)
+        assertEquals(listOf("vi_2_play", "vi_1_non"), viGroup.sources.map { it.id })
+
+        // Section 2: EN (other language), playable first
+        val enGroup = state.languageGroups[1]
+        assertEquals(ReviewLanguageSectionType.OTHER_LANGUAGE, enGroup.sectionType)
+        assertEquals("en", enGroup.languageCode)
+        assertEquals(listOf("en_2_play", "en_1_non"), enGroup.sources.map { it.id })
+
+        // Combined order keeps Section 1 before Section 2
+        assertEquals(listOf("vi_2_play", "vi_1_non", "en_2_play", "en_1_non"), state.sources.map { it.id })
+        assertEquals("vi_2_play", state.selectedSourceId)
     }
 }

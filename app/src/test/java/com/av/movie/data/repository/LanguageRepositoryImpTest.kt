@@ -9,19 +9,35 @@ import org.junit.Test
 class LanguageRepositoryImpTest {
 
     @Test
-    fun initialLanguage_defaultsToVietnameseWhenPrefsEmpty() {
-        val prefs = InMemorySharedPreferences()
-        val repository = LanguageRepositoryImp(prefs)
+    fun initialLanguage_usesSystemLanguageWhenPrefsEmpty() {
+        val viRepo = LanguageRepositoryImp(
+            prefs = InMemorySharedPreferences(),
+            systemLanguageProvider = { "vi" }
+        )
+        assertEquals(AppLanguage.VIETNAMESE, viRepo.currentLanguage.value)
 
-        assertEquals(AppLanguage.VIETNAMESE, repository.currentLanguage.value)
+        val enRepo = LanguageRepositoryImp(
+            prefs = InMemorySharedPreferences(),
+            systemLanguageProvider = { "en" }
+        )
+        assertEquals(AppLanguage.ENGLISH, enRepo.currentLanguage.value)
+
+        val otherRepo = LanguageRepositoryImp(
+            prefs = InMemorySharedPreferences(),
+            systemLanguageProvider = { "ja" }
+        )
+        assertEquals(AppLanguage.ENGLISH, otherRepo.currentLanguage.value)
     }
 
     @Test
-    fun initialLanguage_readsPersistedLanguageFromSharedPreferences() {
+    fun initialLanguage_readsPersistedLanguageOverSystemLanguage() {
         val prefs = InMemorySharedPreferences(
             initial = mutableMapOf(AppLocaleManager.KEY_APP_LANGUAGE to AppLanguage.ENGLISH.code)
         )
-        val repository = LanguageRepositoryImp(prefs)
+        val repository = LanguageRepositoryImp(
+            prefs = prefs,
+            systemLanguageProvider = { "vi" }
+        )
 
         assertEquals(AppLanguage.ENGLISH, repository.currentLanguage.value)
     }
@@ -29,7 +45,10 @@ class LanguageRepositoryImpTest {
     @Test
     fun setLanguage_persistsToSharedPreferencesAndUpdatesStateFlow() {
         val prefs = InMemorySharedPreferences()
-        val repository = LanguageRepositoryImp(prefs)
+        val repository = LanguageRepositoryImp(
+            prefs = prefs,
+            systemLanguageProvider = { "vi" }
+        )
 
         repository.setLanguage(AppLanguage.ENGLISH)
 

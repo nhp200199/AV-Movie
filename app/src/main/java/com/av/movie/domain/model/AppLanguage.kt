@@ -9,5 +9,14 @@ enum class AppLanguage(val code: String) {
 
         fun fromCode(code: String?): AppLanguage =
             entries.firstOrNull { it.code.equals(code?.trim(), ignoreCase = true) } ?: DEFAULT
+
+        fun fromSystemLanguage(systemLanguageCode: String?): AppLanguage {
+            val normalized = systemLanguageCode?.trim()?.lowercase().orEmpty()
+            return if (normalized == "vi" || normalized.startsWith("vi-") || normalized.startsWith("vi_")) {
+                VIETNAMESE
+            } else {
+                ENGLISH
+            }
+        }
     }
 }

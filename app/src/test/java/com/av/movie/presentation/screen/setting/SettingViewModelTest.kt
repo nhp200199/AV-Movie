@@ -7,9 +7,11 @@ import com.av.movie.domain.analytics.AnalyticsUserProperties
 import com.av.movie.domain.config.AppFeatureFlags
 import com.av.movie.domain.model.AppLanguage
 import com.av.movie.domain.model.AppThemeMode
+import com.av.movie.domain.model.ReviewLanguageMode
 import com.av.movie.domain.model.VipAccessState
 import com.av.movie.domain.model.VipFeature
 import com.av.movie.domain.repository.LanguageRepository
+import com.av.movie.domain.repository.ReviewLanguageRepository
 import com.av.movie.domain.repository.ThemeRepository
 import com.av.movie.domain.repository.VipRepository
 import kotlinx.coroutines.CoroutineScope
@@ -196,6 +198,54 @@ class SettingViewModelTest {
         )
         assertEquals("en", tracker.userProperties[AnalyticsUserProperties.APP_LANGUAGE])
         assertEquals("dark", tracker.userProperties[AnalyticsUserProperties.THEME_MODE])
+    }
+
+    @Test
+    fun onReviewLanguageModeSelected_updatesRepositoryAndTracksAnalytics() {
+        val languageRepository = FakeLanguageRepository(AppLanguage.VIETNAMESE)
+        val themeRepository = FakeThemeRepository(AppThemeMode.LIGHT)
+        val reviewLanguageRepository = FakeReviewLanguageRepository(ReviewLanguageMode.APP_LANGUAGE)
+        val tracker = FakeAnalyticsTracker()
+        val viewModel = SettingViewModel(
+            languageRepository = languageRepository,
+            themeRepository = themeRepository,
+            reviewLanguageRepository = reviewLanguageRepository,
+            analyticsTracker = tracker
+        )
+
+        assertEquals(ReviewLanguageMode.APP_LANGUAGE, viewModel.currentReviewLanguageMode.value)
+
+        // Setting same mode is a no-op
+        viewModel.onReviewLanguageModeSelected(ReviewLanguageMode.APP_LANGUAGE)
+        assertTrue(reviewLanguageRepository.selectedModes.isEmpty())
+        assertTrue(tracker.events.isEmpty())
+
+        viewModel.onReviewLanguageModeSelected(ReviewLanguageMode.ALL_LANGUAGES)
+        assertEquals(listOf(ReviewLanguageMode.ALL_LANGUAGES), reviewLanguageRepository.selectedModes)
+        assertEquals(ReviewLanguageMode.ALL_LANGUAGES, viewModel.currentReviewLanguageMode.value)
+        assertEquals(
+            listOf(AnalyticsEvent.SettingChanged(settingKey = "review_language", newValue = "all_languages")),
+            tracker.events
+        )
+    }
+
+    private class FakeReviewLanguageRepository(
+        initialMode: ReviewLanguageMode
+    ) : ReviewLanguageRepository {
+        private val _mode = MutableStateFlow(initialMode)
+        override val reviewLanguageMode: StateFlow<ReviewLanguageMode> = _mode.asStateFlow()
+        val selectedModes = mutableListOf<ReviewLanguageMode>()
+        private var promptShown = false
+
+        override fun setReviewLanguageMode(mode: ReviewLanguageMode) {
+            selectedModes += mode
+            _mode.value = mode
+        }
+
+        override fun hasShownAllLanguagesPrompt(): Boolean = promptShown
+        override fun markAllLanguagesPromptShown() {
+            promptShown = true
+        }
     }
 
     private class FakeAnalyticsTracker : AnalyticsTracker {

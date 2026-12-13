@@ -8,6 +8,7 @@ import com.av.movie.data.config.BuildConfigFeatureFlags
 import com.av.movie.data.repository.ActorRepositoryImp
 import com.av.movie.data.repository.LanguageRepositoryImp
 import com.av.movie.data.repository.MovieRepositoryImp
+import com.av.movie.data.repository.ReviewLanguageRepositoryImp
 import com.av.movie.data.repository.ReviewRepositoryImp
 import com.av.movie.data.repository.SavedMovieRepositoryImp
 import com.av.movie.data.repository.SearchHistoryRepositoryImp
@@ -18,6 +19,7 @@ import com.av.movie.domain.config.AppFeatureFlags
 import com.av.movie.domain.repository.ActorRepository
 import com.av.movie.domain.repository.LanguageRepository
 import com.av.movie.domain.repository.MovieRepository
+import com.av.movie.domain.repository.ReviewLanguageRepository
 import com.av.movie.domain.repository.ReviewRepository
 import com.av.movie.domain.repository.SavedMovieRepository
 import com.av.movie.domain.repository.SearchHistoryRepository
@@ -60,6 +62,12 @@ abstract class RepositoryModule {
     abstract fun bindReviewRepository(
         repository: ReviewRepositoryImp
     ): ReviewRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindReviewLanguageRepository(
+        repository: ReviewLanguageRepositoryImp
+    ): ReviewLanguageRepository
 
     @Binds
     @Singleton
