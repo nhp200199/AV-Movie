@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.av.avmovie.R
+import com.av.movie.core.localization.ProvideCurrentAppLocale
 import com.av.movie.core.utils.extractYouTubeVideoId
 import com.av.movie.core.utils.getYouTubeThumbnailUrl
 import com.av.movie.domain.model.ReviewLanguageSectionType
@@ -65,17 +66,19 @@ fun ReviewSourcePickerBottomSheet(
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        modifier = modifier.testTag(TestTags.MOVIE_DETAIL_REVIEW_PICKER_SHEET)
+        modifier = modifier
     ) {
-        ReviewSourcePickerSheetContent(
-            sources = sources,
-            languageGroups = languageGroups,
-            selectedSourceId = selectedSourceId,
-            onSelectSource = { source ->
-                onSelectSource(source)
-                onDismiss()
-            }
-        )
+        ProvideCurrentAppLocale(modifier = Modifier.testTag(TestTags.MOVIE_DETAIL_REVIEW_PICKER_SHEET)) {
+            ReviewSourcePickerSheetContent(
+                sources = sources,
+                languageGroups = languageGroups,
+                selectedSourceId = selectedSourceId,
+                onSelectSource = { source ->
+                    onSelectSource(source)
+                    onDismiss()
+                }
+            )
+        }
     }
 }
 

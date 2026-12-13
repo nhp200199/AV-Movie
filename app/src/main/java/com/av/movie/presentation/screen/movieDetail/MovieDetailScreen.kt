@@ -58,7 +58,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -105,6 +104,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.av.avmovie.R
+import com.av.movie.core.localization.ProvideCurrentAppLocale
+import com.av.movie.core.utils.ConfigureSystemBars
 import com.av.movie.core.utils.extractYouTubeVideoId
 import com.av.movie.core.utils.formatDate
 import com.av.movie.core.utils.formatTime
@@ -146,7 +147,6 @@ import com.av.movie.ui.theme.AVMovieTheme
 import com.av.movie.ui.theme.Grey10
 import com.av.movie.ui.theme.LocalAVMovieColors
 import com.av.movie.ui.theme.White
-import com.google.accompanist.systemuicontroller.rememberSystemUiController
 import kotlinx.coroutines.launch
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -192,21 +192,13 @@ fun MovieDetailScreenVM(
     val watchProgress by viewModel.watchProgress.collectAsStateWithLifecycle()
     val isSaved by viewModel.isSaved.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val systemUiController = rememberSystemUiController()
     val isDarkTheme = LocalAVMovieColors.current.isDark
-    val backgroundColor = MaterialTheme.colorScheme.background
     var isToolbarCollapsed by remember { mutableStateOf(false) }
 
-    SideEffect {
-        systemUiController.setStatusBarColor(
-            color = Color.Transparent,
-            darkIcons = if (isToolbarCollapsed) !isDarkTheme else false
-        )
-        systemUiController.setNavigationBarColor(
-            color = backgroundColor,
-            darkIcons = !isDarkTheme
-        )
-    }
+    ConfigureSystemBars(
+        darkStatusBarIcons = if (isToolbarCollapsed) !isDarkTheme else false,
+        darkNavigationBarIcons = !isDarkTheme
+    )
 
     val defaultTrailerSubtitle = stringResource(R.string.movie_detail_trailer_default_subtitle)
     var pendingExternalReviewSource by remember { mutableStateOf<ReviewSource?>(null) }
@@ -1338,54 +1330,56 @@ private fun AllLanguagesReviewSuggestionDialog(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        modifier = modifier.testTag(TestTags.MOVIE_DETAIL_ALL_LANGUAGES_POPUP),
-        containerColor = MaterialTheme.colorScheme.surface,
-        titleContentColor = MaterialTheme.colorScheme.onSurface,
-        textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        title = {
-            Text(
-                text = stringResource(R.string.review_source_all_languages_popup_title),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
-            )
-        },
-        text = {
-            Text(
-                text = stringResource(R.string.review_source_all_languages_popup_message),
-                style = MaterialTheme.typography.bodyMedium
-            )
-        },
-        dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                modifier = Modifier.testTag(TestTags.MOVIE_DETAIL_ALL_LANGUAGES_POPUP_DISMISS)
-            ) {
+    ProvideCurrentAppLocale {
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            modifier = modifier.testTag(TestTags.MOVIE_DETAIL_ALL_LANGUAGES_POPUP),
+            containerColor = MaterialTheme.colorScheme.surface,
+            titleContentColor = MaterialTheme.colorScheme.onSurface,
+            textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            title = {
                 Text(
-                    text = stringResource(R.string.review_source_all_languages_popup_dismiss),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = FontWeight.SemiBold
+                    text = stringResource(R.string.review_source_all_languages_popup_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
                 )
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = onConfirm,
-                shape = CircleShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = White
-                ),
-                modifier = Modifier.testTag(TestTags.MOVIE_DETAIL_ALL_LANGUAGES_POPUP_CONFIRM)
-            ) {
+            },
+            text = {
                 Text(
-                    text = stringResource(R.string.review_source_all_languages_popup_confirm),
-                    fontWeight = FontWeight.SemiBold
+                    text = stringResource(R.string.review_source_all_languages_popup_message),
+                    style = MaterialTheme.typography.bodyMedium
                 )
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.testTag(TestTags.MOVIE_DETAIL_ALL_LANGUAGES_POPUP_DISMISS)
+                ) {
+                    Text(
+                        text = stringResource(R.string.review_source_all_languages_popup_dismiss),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = onConfirm,
+                    shape = CircleShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = White
+                    ),
+                    modifier = Modifier.testTag(TestTags.MOVIE_DETAIL_ALL_LANGUAGES_POPUP_CONFIRM)
+                ) {
+                    Text(
+                        text = stringResource(R.string.review_source_all_languages_popup_confirm),
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
             }
-        }
-    )
+        )
+    }
 }
 
 @Composable
@@ -1394,54 +1388,56 @@ private fun ExternalYouTubeConfirmDialog(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        modifier = modifier.testTag(TestTags.MOVIE_DETAIL_YOUTUBE_POPUP),
-        containerColor = MaterialTheme.colorScheme.surface,
-        titleContentColor = MaterialTheme.colorScheme.onSurface,
-        textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        title = {
-            Text(
-                text = stringResource(R.string.movie_detail_youtube_popup_title),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
-            )
-        },
-        text = {
-            Text(
-                text = stringResource(R.string.movie_detail_youtube_popup_message),
-                style = MaterialTheme.typography.bodyMedium
-            )
-        },
-        dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                modifier = Modifier.testTag(TestTags.MOVIE_DETAIL_YOUTUBE_POPUP_DISMISS)
-            ) {
+    ProvideCurrentAppLocale {
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            modifier = modifier.testTag(TestTags.MOVIE_DETAIL_YOUTUBE_POPUP),
+            containerColor = MaterialTheme.colorScheme.surface,
+            titleContentColor = MaterialTheme.colorScheme.onSurface,
+            textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            title = {
                 Text(
-                    text = stringResource(R.string.common_cancel),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = FontWeight.SemiBold
+                    text = stringResource(R.string.movie_detail_youtube_popup_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
                 )
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = onConfirm,
-                shape = CircleShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = White
-                ),
-                modifier = Modifier.testTag(TestTags.MOVIE_DETAIL_YOUTUBE_POPUP_CONFIRM)
-            ) {
+            },
+            text = {
                 Text(
-                    text = stringResource(R.string.movie_action_open_youtube),
-                    fontWeight = FontWeight.SemiBold
+                    text = stringResource(R.string.movie_detail_youtube_popup_message),
+                    style = MaterialTheme.typography.bodyMedium
                 )
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.testTag(TestTags.MOVIE_DETAIL_YOUTUBE_POPUP_DISMISS)
+                ) {
+                    Text(
+                        text = stringResource(R.string.common_cancel),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = onConfirm,
+                    shape = CircleShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = White
+                    ),
+                    modifier = Modifier.testTag(TestTags.MOVIE_DETAIL_YOUTUBE_POPUP_CONFIRM)
+                ) {
+                    Text(
+                        text = stringResource(R.string.movie_action_open_youtube),
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
             }
-        }
-    )
+        )
+    }
 }
 
 @Composable

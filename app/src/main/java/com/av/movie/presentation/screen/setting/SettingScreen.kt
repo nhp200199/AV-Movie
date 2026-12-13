@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.av.avmovie.R
+import com.av.movie.core.localization.ProvideCurrentAppLocale
 import com.av.movie.domain.analytics.AnalyticsScreenNames
 import com.av.movie.domain.model.AppLanguage
 import com.av.movie.domain.model.AppThemeMode
@@ -247,7 +248,7 @@ private fun SettingItemsSectionCard(
                 SettingItemType.LANGUAGE -> SettingRowItem(
                     iconRes = R.drawable.ic_settings_language,
                     title = stringResource(R.string.setting_language_label),
-                    trailingValue = stringResource(currentLanguage.labelRes()),
+                    trailingValue = null,
                     showChevron = true,
                     onClick = onLanguageClick,
                     modifier = Modifier.testTag(TestTags.SETTING_LANGUAGE_ITEM)
@@ -256,7 +257,7 @@ private fun SettingItemsSectionCard(
                 SettingItemType.REVIEW_LANGUAGE -> SettingRowItem(
                     iconRes = R.drawable.ic_settings_review_language,
                     title = stringResource(R.string.setting_review_language_label),
-                    trailingValue = stringResource(currentReviewLanguageMode.labelRes()),
+                    trailingValue = null,
                     showChevron = true,
                     onClick = onReviewLanguageClick,
                     modifier = Modifier.testTag(TestTags.SETTING_REVIEW_LANGUAGE_ITEM)
@@ -403,15 +404,17 @@ private fun LanguagePickerBottomSheet(
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        modifier = modifier.testTag(TestTags.SETTING_LANGUAGE_SHEET)
+        modifier = modifier
     ) {
-        LanguagePickerSheetContent(
-            currentLanguage = currentLanguage,
-            onSelectLanguage = { language ->
-                onSelectLanguage(language)
-                onDismiss()
-            }
-        )
+        ProvideCurrentAppLocale(modifier = Modifier.testTag(TestTags.SETTING_LANGUAGE_SHEET)) {
+            LanguagePickerSheetContent(
+                currentLanguage = currentLanguage,
+                onSelectLanguage = { language ->
+                    onSelectLanguage(language)
+                    onDismiss()
+                }
+            )
+        }
     }
 }
 
@@ -430,15 +433,17 @@ private fun ReviewLanguagePickerBottomSheet(
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        modifier = modifier.testTag(TestTags.SETTING_REVIEW_LANGUAGE_SHEET)
+        modifier = modifier
     ) {
-        ReviewLanguagePickerSheetContent(
-            currentMode = currentMode,
-            onSelectMode = { mode ->
-                onSelectMode(mode)
-                onDismiss()
-            }
-        )
+        ProvideCurrentAppLocale(modifier = Modifier.testTag(TestTags.SETTING_REVIEW_LANGUAGE_SHEET)) {
+            ReviewLanguagePickerSheetContent(
+                currentMode = currentMode,
+                onSelectMode = { mode ->
+                    onSelectMode(mode)
+                    onDismiss()
+                }
+            )
+        }
     }
 }
 
@@ -457,15 +462,17 @@ private fun ThemePickerBottomSheet(
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        modifier = modifier.testTag(TestTags.SETTING_THEME_SHEET)
+        modifier = modifier
     ) {
-        ThemePickerSheetContent(
-            currentThemeMode = currentThemeMode,
-            onSelectThemeMode = { themeMode ->
-                onSelectThemeMode(themeMode)
-                onDismiss()
-            }
-        )
+        ProvideCurrentAppLocale(modifier = Modifier.testTag(TestTags.SETTING_THEME_SHEET)) {
+            ThemePickerSheetContent(
+                currentThemeMode = currentThemeMode,
+                onSelectThemeMode = { themeMode ->
+                    onSelectThemeMode(themeMode)
+                    onDismiss()
+                }
+            )
+        }
     }
 }
 
