@@ -4,14 +4,26 @@ import com.av.avmovie.BuildConfig
 import com.av.movie.domain.analytics.AnalyticsEvent
 import com.av.movie.domain.analytics.AnalyticsTracker
 import com.av.movie.domain.analytics.AnalyticsUserProperties
+import com.av.movie.domain.config.AppFeatureFlags
 import com.av.movie.domain.model.AppLanguage
 import com.av.movie.domain.model.AppThemeMode
+import com.av.movie.domain.model.VipAccessState
+import com.av.movie.domain.model.VipFeature
 import com.av.movie.domain.repository.LanguageRepository
 import com.av.movie.domain.repository.ThemeRepository
+import com.av.movie.domain.repository.VipRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SettingViewModelTest {
@@ -63,25 +75,81 @@ class SettingViewModelTest {
     }
 
     @Test
-    fun onThemeModeSelected_updatesRepositoryAndStateFlow() {
+    fun onThemeModeSelected_whenVipEnabled_updatesRepositoryAndStateFlow() {
         val languageRepository = FakeLanguageRepository(AppLanguage.VIETNAMESE)
         val themeRepository = FakeThemeRepository(AppThemeMode.LIGHT)
-        val viewModel = SettingViewModel(
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        try {
+            val viewModel = SettingViewModel(
+                languageRepository = languageRepository,
+                themeRepository = themeRepository,
+                vipRepository = FakeVipRepository(isVip = true),
+                coroutineScopeOverride = scope
+            )
+
+            assertTrue(viewModel.canChangeTheme.value)
+            assertEquals(AppThemeMode.LIGHT, viewModel.currentThemeMode.value)
+
+            viewModel.onThemeModeSelected(AppThemeMode.DARK)
+
+            assertEquals(listOf(AppThemeMode.DARK), themeRepository.selectedThemeModes)
+            assertEquals(AppThemeMode.DARK, viewModel.currentThemeMode.value)
+
+            viewModel.onThemeModeSelected(AppThemeMode.SYSTEM)
+
+            assertEquals(listOf(AppThemeMode.DARK, AppThemeMode.SYSTEM), themeRepository.selectedThemeModes)
+            assertEquals(AppThemeMode.SYSTEM, viewModel.currentThemeMode.value)
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun onThemeModeSelected_whenNotVip_isIgnoredAndDoesNotTrackAnalytics() {
+        val languageRepository = FakeLanguageRepository(AppLanguage.VIETNAMESE)
+        val themeRepository = FakeThemeRepository(AppThemeMode.LIGHT)
+        val tracker = FakeAnalyticsTracker()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        try {
+            val viewModel = SettingViewModel(
+                languageRepository = languageRepository,
+                themeRepository = themeRepository,
+                vipRepository = FakeVipRepository(isVip = false),
+                analyticsTracker = tracker,
+                coroutineScopeOverride = scope
+            )
+
+            assertFalse(viewModel.canChangeTheme.value)
+
+            viewModel.onThemeModeSelected(AppThemeMode.DARK)
+
+            assertEquals(emptyList<AppThemeMode>(), themeRepository.selectedThemeModes)
+            assertEquals(AppThemeMode.LIGHT, viewModel.currentThemeMode.value)
+            assertEquals(emptyList<AnalyticsEvent>(), tracker.events)
+            assertEquals(null, tracker.userProperties[AnalyticsUserProperties.THEME_MODE])
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun featureFlags_exposeIsFeedbackEnabled() {
+        val languageRepository = FakeLanguageRepository(AppLanguage.VIETNAMESE)
+        val themeRepository = FakeThemeRepository(AppThemeMode.LIGHT)
+
+        val disabledViewModel = SettingViewModel(
             languageRepository = languageRepository,
-            themeRepository = themeRepository
+            themeRepository = themeRepository,
+            appFeatureFlags = FakeAppFeatureFlags(isFeedbackEnabled = false)
         )
+        assertFalse(disabledViewModel.isFeedbackEnabled)
 
-        assertEquals(AppThemeMode.LIGHT, viewModel.currentThemeMode.value)
-
-        viewModel.onThemeModeSelected(AppThemeMode.DARK)
-
-        assertEquals(listOf(AppThemeMode.DARK), themeRepository.selectedThemeModes)
-        assertEquals(AppThemeMode.DARK, viewModel.currentThemeMode.value)
-
-        viewModel.onThemeModeSelected(AppThemeMode.SYSTEM)
-
-        assertEquals(listOf(AppThemeMode.DARK, AppThemeMode.SYSTEM), themeRepository.selectedThemeModes)
-        assertEquals(AppThemeMode.SYSTEM, viewModel.currentThemeMode.value)
+        val enabledViewModel = SettingViewModel(
+            languageRepository = languageRepository,
+            themeRepository = themeRepository,
+            appFeatureFlags = FakeAppFeatureFlags(isFeedbackEnabled = true)
+        )
+        assertTrue(enabledViewModel.isFeedbackEnabled)
     }
 
     @Test
@@ -111,6 +179,7 @@ class SettingViewModelTest {
         val viewModel = SettingViewModel(
             languageRepository = languageRepository,
             themeRepository = themeRepository,
+            vipRepository = FakeVipRepository(isVip = true),
             analyticsTracker = tracker
         )
 
@@ -167,4 +236,26 @@ class SettingViewModelTest {
             _currentThemeMode.value = themeMode
         }
     }
+
+    private class FakeVipRepository(isVip: Boolean) : VipRepository {
+        private val _isVip = MutableStateFlow(isVip)
+        override val isVip: StateFlow<Boolean> = _isVip.asStateFlow()
+
+        private val _accessState = MutableStateFlow(
+            VipAccessState(
+                isVip = isVip,
+                grantedFeatures = if (isVip) VipFeature.entries.toSet() else emptySet()
+            )
+        )
+        override val accessState: StateFlow<VipAccessState> = _accessState.asStateFlow()
+
+        override fun hasAccess(feature: VipFeature): Boolean = _accessState.value.hasAccess(feature)
+
+        override fun observeAccess(feature: VipFeature): Flow<Boolean> =
+            accessState.map { it.hasAccess(feature) }
+    }
+
+    private class FakeAppFeatureFlags(
+        override val isFeedbackEnabled: Boolean
+    ) : AppFeatureFlags
 }

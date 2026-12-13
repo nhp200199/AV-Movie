@@ -72,6 +72,7 @@ fun SettingScreenVM(
     TrackScreenView(AnalyticsScreenNames.SETTING)
     val currentLanguage by viewModel.currentLanguage.collectAsStateWithLifecycle()
     val currentThemeMode by viewModel.currentThemeMode.collectAsStateWithLifecycle()
+    val canChangeTheme by viewModel.canChangeTheme.collectAsStateWithLifecycle()
 
     SettingScreen(
         currentLanguage = currentLanguage,
@@ -79,9 +80,18 @@ fun SettingScreenVM(
         appVersion = viewModel.appVersion,
         onLanguageSelected = viewModel::onLanguageSelected,
         onThemeModeSelected = viewModel::onThemeModeSelected,
+        canChangeTheme = canChangeTheme,
+        showFeedback = viewModel.isFeedbackEnabled,
         onFeedbackClick = onFeedbackClick,
         modifier = modifier
     )
+}
+
+private enum class SettingItemType {
+    LANGUAGE,
+    THEME,
+    FEEDBACK,
+    APP_VERSION
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -93,6 +103,8 @@ fun SettingScreen(
     onLanguageSelected: (AppLanguage) -> Unit,
     onThemeModeSelected: (AppThemeMode) -> Unit,
     modifier: Modifier = Modifier,
+    canChangeTheme: Boolean = false,
+    showFeedback: Boolean = false,
     onFeedbackClick: () -> Unit = {}
 ) {
     var showLanguageSheet by remember { mutableStateOf(false) }
@@ -128,59 +140,48 @@ fun SettingScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 16.dp)
         ) {
-            SettingsSectionCard(
-                modifier = Modifier.testTag(TestTags.SETTING_SECTION_LANGUAGE)
-            ) {
-                SettingRowItem(
-                    iconRes = R.drawable.ic_settings_language,
-                    title = stringResource(R.string.setting_language_label),
-                    trailingValue = stringResource(currentLanguage.labelRes()),
-                    showChevron = true,
-                    onClick = { showLanguageSheet = true },
-                    modifier = Modifier.testTag(TestTags.SETTING_LANGUAGE_ITEM)
+            if (showFeedback) {
+                val topSectionItems = buildList {
+                    add(SettingItemType.LANGUAGE)
+                    if (canChangeTheme) add(SettingItemType.THEME)
+                }
+                SettingItemsSectionCard(
+                    items = topSectionItems,
+                    currentLanguage = currentLanguage,
+                    currentThemeMode = currentThemeMode,
+                    appVersion = appVersion,
+                    onLanguageClick = { showLanguageSheet = true },
+                    onThemeClick = { showThemeSheet = true },
+                    onFeedbackClick = onFeedbackClick,
+                    modifier = Modifier.testTag(TestTags.SETTING_SECTION_LANGUAGE)
                 )
 
-                HorizontalDivider(
-                    thickness = 1.dp,
-                    color = MaterialTheme.colorScheme.outline,
-                    modifier = Modifier.padding(horizontal = 16.dp)
+                SettingItemsSectionCard(
+                    items = listOf(SettingItemType.FEEDBACK, SettingItemType.APP_VERSION),
+                    currentLanguage = currentLanguage,
+                    currentThemeMode = currentThemeMode,
+                    appVersion = appVersion,
+                    onLanguageClick = { showLanguageSheet = true },
+                    onThemeClick = { showThemeSheet = true },
+                    onFeedbackClick = onFeedbackClick,
+                    modifier = Modifier.testTag(TestTags.SETTING_SECTION_GENERAL)
                 )
-
-                SettingRowItem(
-                    iconRes = R.drawable.ic_settings_theme,
-                    title = stringResource(R.string.setting_theme_label),
-                    trailingValue = stringResource(currentThemeMode.labelRes()),
-                    showChevron = true,
-                    onClick = { showThemeSheet = true },
-                    modifier = Modifier.testTag(TestTags.SETTING_THEME_ITEM)
-                )
-            }
-
-            SettingsSectionCard(
-                modifier = Modifier.testTag(TestTags.SETTING_SECTION_GENERAL)
-            ) {
-                SettingRowItem(
-                    iconRes = R.drawable.ic_settings_feedback,
-                    title = stringResource(R.string.setting_feedback_label),
-                    trailingValue = null,
-                    showChevron = true,
-                    onClick = onFeedbackClick,
-                    modifier = Modifier.testTag(TestTags.SETTING_FEEDBACK_ITEM)
-                )
-
-                HorizontalDivider(
-                    thickness = 1.dp,
-                    color = MaterialTheme.colorScheme.outline,
-                    modifier = Modifier.padding(horizontal = 16.dp)
-                )
-
-                SettingRowItem(
-                    iconRes = R.drawable.ic_settings_version,
-                    title = stringResource(R.string.setting_app_version_label),
-                    trailingValue = appVersion,
-                    showChevron = false,
-                    onClick = null,
-                    modifier = Modifier.testTag(TestTags.SETTING_APP_VERSION_ITEM)
+            } else {
+                // Release 1 combines all visible items into a single section card when Feedback is hidden.
+                val unifiedItems = buildList {
+                    add(SettingItemType.LANGUAGE)
+                    if (canChangeTheme) add(SettingItemType.THEME)
+                    add(SettingItemType.APP_VERSION)
+                }
+                SettingItemsSectionCard(
+                    items = unifiedItems,
+                    currentLanguage = currentLanguage,
+                    currentThemeMode = currentThemeMode,
+                    appVersion = appVersion,
+                    onLanguageClick = { showLanguageSheet = true },
+                    onThemeClick = { showThemeSheet = true },
+                    onFeedbackClick = onFeedbackClick,
+                    modifier = Modifier.testTag(TestTags.SETTING_SECTION_GENERAL)
                 )
             }
         }
@@ -194,12 +195,74 @@ fun SettingScreen(
         )
     }
 
-    if (showThemeSheet) {
+    if (showThemeSheet && canChangeTheme) {
         ThemePickerBottomSheet(
             currentThemeMode = currentThemeMode,
             onSelectThemeMode = onThemeModeSelected,
             onDismiss = { showThemeSheet = false }
         )
+    }
+}
+
+@Composable
+private fun SettingItemsSectionCard(
+    items: List<SettingItemType>,
+    currentLanguage: AppLanguage,
+    currentThemeMode: AppThemeMode,
+    appVersion: String,
+    onLanguageClick: () -> Unit,
+    onThemeClick: () -> Unit,
+    onFeedbackClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    SettingsSectionCard(modifier = modifier) {
+        items.forEachIndexed { index, item ->
+            when (item) {
+                SettingItemType.LANGUAGE -> SettingRowItem(
+                    iconRes = R.drawable.ic_settings_language,
+                    title = stringResource(R.string.setting_language_label),
+                    trailingValue = stringResource(currentLanguage.labelRes()),
+                    showChevron = true,
+                    onClick = onLanguageClick,
+                    modifier = Modifier.testTag(TestTags.SETTING_LANGUAGE_ITEM)
+                )
+
+                SettingItemType.THEME -> SettingRowItem(
+                    iconRes = R.drawable.ic_settings_theme,
+                    title = stringResource(R.string.setting_theme_label),
+                    trailingValue = stringResource(currentThemeMode.labelRes()),
+                    showChevron = true,
+                    onClick = onThemeClick,
+                    modifier = Modifier.testTag(TestTags.SETTING_THEME_ITEM)
+                )
+
+                SettingItemType.FEEDBACK -> SettingRowItem(
+                    iconRes = R.drawable.ic_settings_feedback,
+                    title = stringResource(R.string.setting_feedback_label),
+                    trailingValue = null,
+                    showChevron = true,
+                    onClick = onFeedbackClick,
+                    modifier = Modifier.testTag(TestTags.SETTING_FEEDBACK_ITEM)
+                )
+
+                SettingItemType.APP_VERSION -> SettingRowItem(
+                    iconRes = R.drawable.ic_settings_version,
+                    title = stringResource(R.string.setting_app_version_label),
+                    trailingValue = appVersion,
+                    showChevron = false,
+                    onClick = null,
+                    modifier = Modifier.testTag(TestTags.SETTING_APP_VERSION_ITEM)
+                )
+            }
+
+            if (index < items.lastIndex) {
+                HorizontalDivider(
+                    thickness = 1.dp,
+                    color = MaterialTheme.colorScheme.outline,
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
+            }
+        }
     }
 }
 
@@ -498,6 +561,8 @@ private fun SettingScreenLightPreview() {
             currentLanguage = AppLanguage.VIETNAMESE,
             currentThemeMode = AppThemeMode.LIGHT,
             appVersion = "1.0",
+            canChangeTheme = false,
+            showFeedback = false,
             onLanguageSelected = {},
             onThemeModeSelected = {}
         )
@@ -512,6 +577,8 @@ private fun SettingScreenDarkPreview() {
             currentLanguage = AppLanguage.ENGLISH,
             currentThemeMode = AppThemeMode.DARK,
             appVersion = "1.0",
+            canChangeTheme = true,
+            showFeedback = false,
             onLanguageSelected = {},
             onThemeModeSelected = {}
         )
