@@ -17,5 +17,6 @@ data class MovieDetail(
     val voteCount: Int,
     val duration: Int,
     val isFavorite: Boolean = false,
-    val country: String = ""
+    val country: String = "",
+    val countryCode: String = ""
 )

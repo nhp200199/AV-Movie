@@ -15,6 +15,7 @@ import com.av.movie.domain.repository.LanguageRepository
 import com.av.movie.domain.repository.MovieRepository
 import com.av.movie.domain.repository.WatchProgressRepository
 import com.av.movie.domain.usecase.PlaybackState
+import com.av.movie.presentation.navigation.VideoFallbackSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -26,6 +27,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -405,6 +407,140 @@ class VideoPlayerViewModelTest {
             assertEquals(4L, sessionEvent.watchedSeconds)
             assertEquals(90L, sessionEvent.durationSeconds)
             assertEquals(false, sessionEvent.isCompleted)
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun onTryAnotherLink_cyclesThroughFallbacksAndHidesButtonWhenExhausted() = runBlocking {
+        val tracker = FakeAnalyticsTracker()
+        val repository = FakeWatchProgressRepository()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        try {
+            val viewModel = createViewModel(
+                repository = repository,
+                analyticsTracker = tracker,
+                scope = scope
+            )
+
+            viewModel.initSession(
+                movieId = 550,
+                videoId = "link_1",
+                title = "Review 1",
+                subtitle = "Channel 1",
+                movieTitle = "Fight Club",
+                movieTitleEn = "Fight Club",
+                backdropPath = "/b.jpg",
+                routeStartSeconds = 0f,
+                trackProgress = true,
+                fallbackSources = listOf(
+                    VideoFallbackSource("link_2", "Review 2", "Channel 2"),
+                    VideoFallbackSource("link_3", "Review 3", "Channel 3")
+                )
+            )
+
+            assertEquals("link_1", viewModel.uiState.value.activeVideoId)
+            assertTrue(viewModel.uiState.value.hasNextLink)
+
+            viewModel.onTryAnotherLink()
+            assertEquals("link_2", viewModel.uiState.value.activeVideoId)
+            assertEquals("Review 2", viewModel.uiState.value.activeTitle)
+            assertEquals("Channel 2", viewModel.uiState.value.activeSubtitle)
+            assertTrue(viewModel.uiState.value.hasNextLink)
+
+            viewModel.onTryAnotherLink()
+            assertEquals("link_3", viewModel.uiState.value.activeVideoId)
+            assertFalse(viewModel.uiState.value.hasNextLink)
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun persistProgress_whenPlayerErrorsBeforePlaying_doesNotSaveContinueWatching() = runBlocking {
+        val repository = FakeWatchProgressRepository()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        try {
+            val viewModel = createViewModel(
+                repository = repository,
+                scope = scope
+            )
+
+            viewModel.initSession(
+                movieId = 550,
+                videoId = "broken_review",
+                title = "Broken Review",
+                subtitle = "Ch 1",
+                movieTitle = "Fight Club",
+                movieTitleEn = "Fight Club",
+                backdropPath = "/b.jpg",
+                routeStartSeconds = 0f,
+                trackProgress = true,
+                fallbackSources = listOf(
+                    VideoFallbackSource("working_review", "Working Review", "Ch 2")
+                )
+            )
+
+            viewModel.onVideoDuration(240f)
+            viewModel.onCurrentSecond(10f)
+            viewModel.onPlayerError("VIDEO_NOT_PLAYABLE_IN_EMBEDDED_PLAYER")
+            viewModel.persistProgress()
+
+            assertEquals(0, repository.saveCalls)
+            assertNull(repository.getProgressByMovieId(550))
+
+            // Switching to fallback and actually playing saves only the working link
+            viewModel.onTryAnotherLink()
+            viewModel.onVideoDuration(180f)
+            viewModel.onPlaybackStateChanged(PlaybackState.PLAYING)
+            viewModel.onCurrentSecond(25f)
+            viewModel.persistProgress()
+
+            assertEquals(1, repository.saveCalls)
+            assertEquals("working_review", repository.getProgressByMovieId(550)?.videoId)
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun initSession_whenNoFallbackSourcesProvided_hasNextLinkIsFalse() = runBlocking {
+        val repository = FakeWatchProgressRepository()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        try {
+            val viewModel = createViewModel(
+                repository = repository,
+                scope = scope
+            )
+
+            viewModel.initSession(
+                movieId = 550,
+                videoId = "trailer_1",
+                title = "Official Trailer",
+                subtitle = "Trailer",
+                movieTitle = "Fight Club",
+                movieTitleEn = "Fight Club",
+                backdropPath = "/b.jpg",
+                routeStartSeconds = 0f,
+                trackProgress = false,
+                entrySource = "trailer"
+            )
+            assertFalse(viewModel.uiState.value.hasNextLink)
+
+            viewModel.initSession(
+                movieId = 550,
+                videoId = "review_1",
+                title = "Fight Club",
+                subtitle = "",
+                movieTitle = "Fight Club",
+                movieTitleEn = "Fight Club",
+                backdropPath = "/b.jpg",
+                routeStartSeconds = 30f,
+                trackProgress = true,
+                entrySource = "continue_watching"
+            )
+            assertFalse(viewModel.uiState.value.hasNextLink)
         } finally {
             scope.cancel()
         }

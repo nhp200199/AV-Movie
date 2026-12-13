@@ -3,11 +3,20 @@ package com.av.movie.data.mapper
 import com.av.movie.data.model.MovieDetailDTO
 import com.av.movie.domain.model.Genre
 import com.av.movie.domain.model.MovieDetail
+import java.util.Locale
 import javax.inject.Inject
 
 class MovieDetailDTO2Movie @Inject constructor() : Mapper<MovieDetailDTO, MovieDetail> {
     override fun map(input: MovieDetailDTO): MovieDetail {
         val originalLanguage = input.originalLanguage.orEmpty()
+        val countryCode = input.productionCountries
+            .orEmpty()
+            .firstOrNull { !it.iso31661.isNullOrBlank() }
+            ?.iso31661
+            ?.trim()
+            ?.uppercase(Locale.ENGLISH)
+            ?: input.originCountry.orEmpty().firstOrNull { it.isNotBlank() }?.trim()?.uppercase(Locale.ENGLISH)
+            ?: ""
         val country = input.productionCountries
             .orEmpty()
             .firstOrNull { !it.name.isNullOrBlank() }
@@ -35,7 +44,8 @@ class MovieDetailDTO2Movie @Inject constructor() : Mapper<MovieDetailDTO, MovieD
             posterPath = input.posterPath.orEmpty(),
             duration = input.runtime ?: 0,
             isFavorite = false,
-            country = country
+            country = country,
+            countryCode = countryCode
         )
     }
 }

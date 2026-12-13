@@ -15,6 +15,7 @@ import com.av.movie.domain.repository.WatchProgressRepository
 import com.av.movie.domain.usecase.PlaybackState
 import com.av.movie.domain.usecase.WatchProgressAction
 import com.av.movie.domain.usecase.WatchProgressSessionTracker
+import com.av.movie.presentation.navigation.VideoFallbackSource
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,7 +26,12 @@ import javax.inject.Inject
 
 data class VideoPlayerUiState(
     val isInitialPositionReady: Boolean = false,
-    val initialStartSeconds: Float = 0f
+    val initialStartSeconds: Float = 0f,
+    val activeVideoId: String = "",
+    val activeTitle: String = "",
+    val activeSubtitle: String = "",
+    val hasNextLink: Boolean = false,
+    val linkRevision: Int = 0
 )
 
 @HiltViewModel
@@ -66,18 +72,30 @@ class VideoPlayerViewModel internal constructor(
     private var tracker: WatchProgressSessionTracker? = null
     private var initializedSessionKey: SessionKey? = null
     private var currentContentType: String = "trailer"
+    private var currentEntrySource: String = "movie_detail"
     private var currentMovieId: Int = -1
     private var currentVideoId: String = ""
+    private var currentTitle: String = ""
+    private var currentSubtitle: String = ""
+    private var currentMovieTitleVi: String = ""
+    private var currentMovieTitleEn: String = ""
+    private var currentBackdropPath: String = ""
+    private var currentTrackProgress: Boolean = false
+    private val triedVideoIds = LinkedHashSet<String>()
+    private val fallbackQueue = ArrayDeque<VideoFallbackSource>()
 
     fun initSession(
         movieId: Int,
         videoId: String,
+        title: String = "",
+        subtitle: String = "",
         movieTitle: String,
         movieTitleEn: String = "",
         backdropPath: String,
         routeStartSeconds: Float,
         trackProgress: Boolean,
-        entrySource: String = "movie_detail"
+        entrySource: String = "movie_detail",
+        fallbackSources: List<VideoFallbackSource> = emptyList()
     ) {
         val sessionKey = SessionKey(
             movieId = movieId,
@@ -90,19 +108,37 @@ class VideoPlayerViewModel internal constructor(
 
         currentMovieId = movieId
         currentVideoId = videoId
+        currentTitle = title
+        currentSubtitle = subtitle
+        currentBackdropPath = backdropPath
+        currentTrackProgress = trackProgress
         currentContentType = if (trackProgress) "review" else "trailer"
+        currentEntrySource = entrySource
+
+        triedVideoIds.clear()
+        if (videoId.isNotBlank()) {
+            triedVideoIds += videoId
+        }
+        fallbackQueue.clear()
+        enqueueFallbackSources(fallbackSources)
 
         if (videoId.isBlank()) {
             tracker = null
             _uiState.value = VideoPlayerUiState(
                 isInitialPositionReady = true,
-                initialStartSeconds = 0f
+                initialStartSeconds = 0f,
+                activeVideoId = videoId,
+                activeTitle = title,
+                activeSubtitle = subtitle,
+                hasNextLink = hasUntriedFallbackLink()
             )
             return
         }
 
         if (!trackProgress) {
             val resolvedStart = routeStartSeconds.coerceAtLeast(0f)
+            currentMovieTitleVi = movieTitle
+            currentMovieTitleEn = movieTitleEn
             tracker = WatchProgressSessionTracker(
                 movieId = movieId,
                 videoId = videoId,
@@ -115,7 +151,11 @@ class VideoPlayerViewModel internal constructor(
             )
             _uiState.value = VideoPlayerUiState(
                 isInitialPositionReady = true,
-                initialStartSeconds = resolvedStart
+                initialStartSeconds = resolvedStart,
+                activeVideoId = videoId,
+                activeTitle = title,
+                activeSubtitle = subtitle,
+                hasNextLink = hasUntriedFallbackLink()
             )
             analyticsTracker.track(
                 AnalyticsEvent.VideoPlayStarted(
@@ -133,12 +173,23 @@ class VideoPlayerViewModel internal constructor(
             tracker = null
             _uiState.value = VideoPlayerUiState(
                 isInitialPositionReady = true,
-                initialStartSeconds = 0f
+                initialStartSeconds = 0f,
+                activeVideoId = videoId,
+                activeTitle = title,
+                activeSubtitle = subtitle,
+                hasNextLink = hasUntriedFallbackLink()
             )
             return
         }
 
-        _uiState.value = VideoPlayerUiState(isInitialPositionReady = false, initialStartSeconds = 0f)
+        _uiState.value = VideoPlayerUiState(
+            isInitialPositionReady = false,
+            initialStartSeconds = 0f,
+            activeVideoId = videoId,
+            activeTitle = title,
+            activeSubtitle = subtitle,
+            hasNextLink = hasUntriedFallbackLink()
+        )
         scope.launch {
             val saved = watchProgressRepository.getProgressByMovieId(movieId)
             val isResume = saved != null && saved.videoId == videoId && saved.positionSeconds > 0f
@@ -159,6 +210,8 @@ class VideoPlayerViewModel internal constructor(
             } else {
                 movieTitleEn.ifBlank { saved?.movieTitleEn.orEmpty() }
             }
+            currentMovieTitleVi = initialViTitle
+            currentMovieTitleEn = initialEnTitle
 
             val sessionTracker = WatchProgressSessionTracker(
                 movieId = movieId,
@@ -171,9 +224,13 @@ class VideoPlayerViewModel internal constructor(
                 monotonicClockMillis = monotonicClockMillis
             )
             tracker = sessionTracker
-            _uiState.value = VideoPlayerUiState(
+            _uiState.value = _uiState.value.copy(
                 isInitialPositionReady = true,
-                initialStartSeconds = resolvedStartSeconds
+                initialStartSeconds = resolvedStartSeconds,
+                activeVideoId = videoId,
+                activeTitle = title,
+                activeSubtitle = subtitle,
+                hasNextLink = hasUntriedFallbackLink()
             )
             analyticsTracker.track(
                 AnalyticsEvent.VideoPlayStarted(
@@ -185,20 +242,92 @@ class VideoPlayerViewModel internal constructor(
                 )
             )
 
+
             // Resolve missing bilingual titles in the background without blocking playback start.
             if (initialEnTitle.isBlank()) {
                 val fetchedEn = fetchLocalizedTitle(movieId, AppLanguage.ENGLISH.code)
                 if (!fetchedEn.isNullOrBlank()) {
+                    currentMovieTitleEn = fetchedEn
                     sessionTracker.updateTitles(movieTitleEn = fetchedEn)
                 }
             }
             if (initialViTitle.isBlank()) {
                 val fetchedVi = fetchLocalizedTitle(movieId, AppLanguage.VIETNAMESE.code)
                 if (!fetchedVi.isNullOrBlank()) {
+                    currentMovieTitleVi = fetchedVi
                     sessionTracker.updateTitles(movieTitle = fetchedVi)
                 }
             }
         }
+    }
+
+    fun onTryAnotherLink() {
+        var nextSource: VideoFallbackSource? = null
+        while (fallbackQueue.isNotEmpty()) {
+            val candidate = fallbackQueue.removeFirst()
+            if (candidate.videoId.isNotBlank() && candidate.videoId !in triedVideoIds) {
+                nextSource = candidate
+                break
+            }
+        }
+
+        if (nextSource == null) {
+            _uiState.value = _uiState.value.copy(hasNextLink = false)
+            return
+        }
+
+        tracker?.consumeWatchSessionSummary()?.let { summary ->
+            analyticsTracker.track(
+                AnalyticsEvent.VideoWatchSession(
+                    movieId = summary.movieId,
+                    videoId = summary.videoId,
+                    contentType = currentContentType,
+                    watchedSeconds = summary.watchedSeconds,
+                    durationSeconds = summary.durationSeconds,
+                    isCompleted = summary.isCompleted
+                )
+            )
+        }
+
+        triedVideoIds += nextSource.videoId
+        currentVideoId = nextSource.videoId
+        currentTitle = nextSource.title
+        currentSubtitle = nextSource.subtitle
+
+        tracker = if (nextSource.videoId.isNotBlank() && (!currentTrackProgress || currentMovieId > 0)) {
+            WatchProgressSessionTracker(
+                movieId = currentMovieId,
+                videoId = nextSource.videoId,
+                movieTitle = currentMovieTitleVi,
+                movieTitleEn = currentMovieTitleEn,
+                backdropPath = currentBackdropPath,
+                initialPositionSeconds = 0f,
+                trackProgress = currentTrackProgress,
+                monotonicClockMillis = monotonicClockMillis
+            )
+        } else {
+            null
+        }
+
+        _uiState.value = _uiState.value.copy(
+            isInitialPositionReady = true,
+            initialStartSeconds = 0f,
+            activeVideoId = nextSource.videoId,
+            activeTitle = nextSource.title,
+            activeSubtitle = nextSource.subtitle,
+            hasNextLink = hasUntriedFallbackLink(),
+            linkRevision = _uiState.value.linkRevision + 1
+        )
+
+        analyticsTracker.track(
+            AnalyticsEvent.VideoPlayStarted(
+                movieId = currentMovieId,
+                videoId = nextSource.videoId,
+                contentType = currentContentType,
+                entrySource = currentEntrySource,
+                isResume = false
+            )
+        )
     }
 
     fun onVideoDuration(duration: Float) {
@@ -286,6 +415,21 @@ class VideoPlayerViewModel internal constructor(
         super.onCleared()
         persistProgress()
     }
+
+    private fun enqueueFallbackSources(sources: List<VideoFallbackSource>) {
+        val existingIds = fallbackQueue.mapTo(HashSet()) { it.videoId }
+        for (source in sources) {
+            if (source.videoId.isNotBlank() &&
+                source.videoId !in triedVideoIds &&
+                existingIds.add(source.videoId)
+            ) {
+                fallbackQueue.addLast(source)
+            }
+        }
+    }
+
+    private fun hasUntriedFallbackLink(): Boolean =
+        fallbackQueue.any { it.videoId.isNotBlank() && it.videoId !in triedVideoIds }
 
     private suspend fun fetchLocalizedTitle(movieId: Int, languageCode: String): String? {
         return when (val result = movieRepository.getMovieDetail(movieId, languageCode)) {

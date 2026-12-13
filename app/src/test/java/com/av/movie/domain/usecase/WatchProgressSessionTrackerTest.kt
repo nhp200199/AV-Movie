@@ -34,6 +34,12 @@ class WatchProgressSessionTrackerTest {
         zeroPosition.onPlaybackStateChanged(PlaybackState.PLAYING)
         zeroPosition.onCurrentSecond(0f)
         assertEquals(WatchProgressAction.None, zeroPosition.resolvePersistAction(nowMillis = 1_000L))
+
+        val neverPlayed = createTracker(trackProgress = true)
+        neverPlayed.onVideoDuration(200f)
+        neverPlayed.onPlaybackStateChanged(PlaybackState.BUFFERING)
+        neverPlayed.onCurrentSecond(30f)
+        assertEquals(WatchProgressAction.None, neverPlayed.resolvePersistAction(nowMillis = 1_000L))
     }
 
     @Test
