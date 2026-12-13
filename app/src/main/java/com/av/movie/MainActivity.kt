@@ -26,7 +26,9 @@ import com.av.movie.domain.analytics.AnalyticsTracker
 import com.av.movie.domain.analytics.AnalyticsUserProperties
 import com.av.movie.domain.repository.LanguageRepository
 import com.av.movie.domain.repository.ThemeRepository
+import com.av.movie.domain.repository.VipRepository
 import com.av.movie.presentation.analytics.LocalAnalyticsTracker
+import com.av.movie.presentation.components.LocalVipAccess
 import com.av.movie.presentation.navigation.AVMovieNavGraph
 import com.av.movie.ui.theme.AVMovieTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -43,6 +45,9 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var analyticsTracker: AnalyticsTracker
+
+    @Inject
+    lateinit var vipRepository: VipRepository
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(AppLocaleManager.applyLocaleToBaseContext(newBase))
@@ -70,8 +75,12 @@ class MainActivity : ComponentActivity() {
         setContent {
             val currentLanguage by languageRepository.currentLanguage.collectAsStateWithLifecycle()
             val currentThemeMode by themeRepository.currentThemeMode.collectAsStateWithLifecycle()
+            val vipAccess by vipRepository.accessState.collectAsStateWithLifecycle()
             val isDarkTheme = currentThemeMode.resolveIsDarkTheme(isSystemInDarkTheme())
-            CompositionLocalProvider(LocalAnalyticsTracker provides analyticsTracker) {
+            CompositionLocalProvider(
+                LocalAnalyticsTracker provides analyticsTracker,
+                LocalVipAccess provides vipAccess
+            ) {
                 ProvideAppLocale(language = currentLanguage) {
                     AVMovieTheme(darkTheme = isDarkTheme) {
                         Box(
