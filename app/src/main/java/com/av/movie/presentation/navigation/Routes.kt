@@ -17,19 +17,9 @@ object Explore
 @Serializable
 object Search
 @Serializable
-object ExploreFilter
-@Serializable
-object GenreFilter
-@Serializable
-object YearFilter
-@Serializable
-object CountryFilter
-@Serializable
 object Setting
 @Serializable
 object Favourites
-@Serializable
-object Download
 
 @Serializable
 data class CategoryDetail(val category: Category)

@@ -5,7 +5,6 @@ import android.content.SharedPreferences
 import com.av.avmovie.BuildConfig
 import com.av.movie.core.localization.AppLocaleManager
 import com.av.movie.data.config.BuildConfigFeatureFlags
-import com.av.movie.data.repository.ActorRepositoryImp
 import com.av.movie.data.repository.LanguageRepositoryImp
 import com.av.movie.data.repository.MovieRepositoryImp
 import com.av.movie.data.repository.ReviewLanguageRepositoryImp
@@ -16,7 +15,6 @@ import com.av.movie.data.repository.ThemeRepositoryImp
 import com.av.movie.data.repository.VipRepositoryImp
 import com.av.movie.data.repository.WatchProgressRepositoryImp
 import com.av.movie.domain.config.AppFeatureFlags
-import com.av.movie.domain.repository.ActorRepository
 import com.av.movie.domain.repository.LanguageRepository
 import com.av.movie.domain.repository.MovieRepository
 import com.av.movie.domain.repository.ReviewLanguageRepository
@@ -44,12 +42,6 @@ abstract class RepositoryModule {
     abstract fun bindMovieRepository(
         repository: MovieRepositoryImp
     ): MovieRepository
-
-    @Binds
-    @Singleton
-    abstract fun bindActorRepository(
-        repository: ActorRepositoryImp
-    ): ActorRepository
 
     @Binds
     @Singleton

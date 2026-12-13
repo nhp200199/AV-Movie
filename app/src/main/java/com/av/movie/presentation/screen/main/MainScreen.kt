@@ -93,7 +93,6 @@ fun MainScreen(
     onNavigateToSearch: () -> Unit = {},
     onNavigateToCategoryDetail: (Category) -> Unit = {},
     onNavigateToGenreDetail: (Genre) -> Unit = {},
-    onNavigateToDownload: () -> Unit = {},
     onNavigateToContinueWatching: (WatchProgress) -> Unit = {}
 ) {
     val extendedColors = LocalAVMovieColors.current

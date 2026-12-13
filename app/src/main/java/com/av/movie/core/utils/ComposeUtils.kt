@@ -34,6 +34,8 @@ inline fun Modifier.conditional(
     then(ifTrue(Modifier))
 } else {
     then(ifFalse(Modifier))
+}
+
 @Composable
 fun ConfigureSystemBars(
     darkStatusBarIcons: Boolean,
@@ -53,13 +55,4 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
     is ContextWrapper -> baseContext.findActivity()
     else -> null
-
-inline fun <T> Modifier.nullConditional(
-    argument: T?,
-    ifNotNull: Modifier.(T) -> Modifier,
-    ifNull: Modifier.() -> Modifier = { this },
-): Modifier = if (argument != null) {
-    then(ifNotNull(Modifier, argument))
-} else {
-    then(ifNull(Modifier))
 }

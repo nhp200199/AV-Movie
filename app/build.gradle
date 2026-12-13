@@ -34,9 +34,6 @@ android {
             useSupportLibrary true
         }
 
-        //Todo: define host url
-        buildConfigField("String", "BASE_URL", "\"https://avmovie.com\"")
-
         def readLocalProp = { String key, String fallback ->
             (localProperties.getProperty(key) ?: fallback).trim().replace("\"", "\\\"")
         }

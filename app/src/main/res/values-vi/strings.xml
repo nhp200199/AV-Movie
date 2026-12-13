@@ -4,14 +4,11 @@
 
     <!-- Common -->
     <string name="common_back">Quay lại</string>
-    <string name="common_close">Đóng</string>
     <string name="common_retry">Thử lại</string>
     <string name="common_reset">Đặt lại</string>
     <string name="common_apply">Áp dụng</string>
     <string name="common_cancel">Hủy</string>
-    <string name="common_delete">Xóa</string>
     <string name="common_checked">Đã chọn</string>
-    <string name="common_all">Tất cả</string>
 
     <!-- Data States -->
     <string name="state_network_error_title">Không có kết nối mạng</string>
@@ -28,7 +25,6 @@
     <!-- Setting Screen -->
     <string name="setting_title">Cài đặt</string>
     <string name="setting_language_label">Ngôn ngữ</string>
-    <string name="setting_language_description">Ngôn ngữ hiển thị</string>
     <string name="setting_language_picker_title">Chọn ngôn ngữ</string>
     <string name="setting_review_language_label">Ngôn ngữ review</string>
     <string name="setting_review_language_picker_title">Chọn ngôn ngữ review</string>
@@ -54,11 +50,8 @@
     <string name="home_empty_description">Hiện chưa có phim nào để hiển thị. Vui lòng thử lại sau.</string>
 
     <!-- Category Detail Screen -->
-    <string name="category_detail_error_title">Đã xảy ra lỗi</string>
-    <string name="category_detail_error_message">Không thể tải danh sách phim lúc này. Vui lòng thử lại.</string>
     <string name="category_detail_empty_title">Không có phim nào</string>
     <string name="category_detail_empty_message">Hiện chưa có phim nào trong mục này.</string>
-    <string name="category_detail_load_more_error">Không thể tải thêm</string>
 
     <!-- Movie Detail Screen -->
     <string name="movie_action_play">Xem ngay</string>
@@ -82,7 +75,6 @@
     <string name="movie_detail_empty_trailers_description">Phim này hiện chưa có trailer chính thức nào.</string>
     <string name="movie_detail_empty_similar">Chưa có phim tương tự</string>
     <string name="movie_detail_empty_similar_description">Hiện chưa tìm thấy phim tương tự cho tác phẩm này.</string>
-    <string name="movie_detail_error_message">Không thể tải thông tin phim</string>
     <string name="movie_detail_play_trailer">Phát trailer</string>
     <string name="movie_detail_trailer_default_subtitle">Trailer</string>
     <string name="movie_detail_youtube_popup_title">Mở trên YouTube</string>
@@ -118,8 +110,6 @@
     <string name="search_sort_and_filter_cd">Sắp xếp và lọc</string>
     <string name="search_recent_searches">Tìm kiếm gần đây</string>
     <string name="search_remove_item_cd">Xóa %1$s</string>
-    <string name="search_error_title">Tìm kiếm thất bại</string>
-    <string name="search_error_subtitle">Không thể tải kết quả tìm kiếm. Vui lòng kiểm tra kết nối mạng và thử lại.</string>
     <string name="search_not_found_title">Không tìm thấy</string>
     <string name="search_not_found_subtitle">Rất tiếc, không tìm thấy phim phù hợp với từ khóa của bạn. Hãy thử kiểm tra lại hoặc tìm với từ khóa khác.</string>
     <string name="search_filter_title">Sắp xếp &amp; Lọc</string>
@@ -139,34 +129,17 @@
     <string name="search_sort_most_voted">Nhiều lượt bình chọn</string>
     <string name="search_chip_sort_format">Sắp xếp: %1$s</string>
 
-    <!-- Explore & Legacy Filters -->
+    <!-- Explore -->
     <string name="explore_search_placeholder">Tìm phim, chương trình TV…</string>
     <string name="explore_search_cd">Tìm kiếm</string>
     <string name="explore_searched_movies_title">Bạn đã tìm kiếm</string>
-    <string name="explore_filter_button">Bộ lọc</string>
-    <string name="explore_filters_title">Bộ lọc</string>
-    <string name="explore_sort_label">Sắp xếp</string>
-    <string name="explore_section_movies">Phim lẻ</string>
-    <string name="explore_section_tv_shows">Phim bộ</string>
-    <string name="explore_recent_history">Tìm kiếm gần đây</string>
-    <string name="explore_sort_popular">Phổ biến</string>
-    <string name="explore_sort_new">Mới nhất</string>
-    <string name="explore_sort_imdb_rating">Điểm IMDb</string>
-    <string name="explore_filter_genre">Thể loại</string>
-    <string name="explore_filter_genres">Thể loại</string>
-    <string name="explore_filter_country">Quốc gia</string>
-    <string name="explore_filter_year">Năm</string>
 
-    <!-- Archive & Download -->
+    <!-- Archive -->
     <string name="archive_continue_watching">Xem tiếp</string>
-    <string name="archive_downloads">Tải xuống</string>
     <string name="archive_saved_title">Đã lưu</string>
     <string name="archive_saved_empty_title">Chưa có phim đã lưu</string>
     <string name="archive_saved_empty_subtitle">Bấm Lưu ở trang chi tiết phim để xem lại tại đây</string>
     <string name="archive_unsave_title">Bỏ lưu phim</string>
     <string name="archive_unsave_message">Bạn có chắc muốn bỏ lưu phim này không?</string>
     <string name="archive_unsave_confirm">Bỏ lưu</string>
-    <string name="download_title">Tải xuống</string>
-    <string name="download_cancel_cd">Hủy tải xuống</string>
-    <string name="download_delete_confirm">Bạn có chắc muốn xóa bản tải xuống này không?</string>
 </resources>

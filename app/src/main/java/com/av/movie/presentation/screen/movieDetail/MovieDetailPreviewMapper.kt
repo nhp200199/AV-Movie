@@ -1,12 +1,12 @@
 package com.av.movie.presentation.screen.movieDetail
 
 import com.av.movie.core.utils.formatDate
-import com.av.movie.dataTest.ALL_GENRES
+import com.av.movie.domain.model.DEFAULT_TMDB_GENRES
 import com.av.movie.domain.model.Movie
 import com.av.movie.domain.model.MovieDetail
 import com.av.movie.domain.usecase.FullDetailMovie
 
-private val DEFAULT_GENRE_BY_ID: Map<Int, String> = ALL_GENRES.associate { it.id to it.name }
+private val DEFAULT_GENRE_BY_ID: Map<Int, String> = DEFAULT_TMDB_GENRES.associate { it.id to it.name }
 
 fun Movie.toPreviewFullDetail(
     genreNameById: Map<Int, String> = DEFAULT_GENRE_BY_ID

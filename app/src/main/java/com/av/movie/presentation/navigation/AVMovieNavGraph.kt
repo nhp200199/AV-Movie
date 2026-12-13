@@ -9,7 +9,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.av.movie.presentation.screen.categoryDetail.CategoryDetailScreenVM
-import com.av.movie.presentation.screen.downloadMovie.DownloadMovieScreen
 import com.av.movie.presentation.screen.home.titleRes
 import com.av.movie.presentation.screen.main.MainScreen
 import com.av.movie.presentation.screen.movieDetail.MovieDetailScreenVM
@@ -69,9 +68,6 @@ fun AVMovieNavGraph() {
                         )
                     )
                 },
-                onNavigateToDownload = {
-                    navController.navigate(Download)
-                },
                 onNavigateToContinueWatching = { progress ->
                     if (progress.movieId > 0) {
                         navController.navigate(MovieDetail(progress.toMovie().toNavPayload()))
@@ -114,12 +110,6 @@ fun AVMovieNavGraph() {
                     navController.navigate(MovieDetail(movie.toNavPayload()))
                 }
             )
-        }
-
-        composable<Download> {
-            DownloadMovieScreen {
-                navController.navigateUp()
-            }
         }
 
         composable<Search> {
