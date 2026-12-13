@@ -4,6 +4,7 @@ import com.av.movie.domain.model.ReviewSource
 import java.net.URI
 
 private val YOUTUBE_VIDEO_ID_REGEX = Regex("^[A-Za-z0-9_-]{11}$")
+private val SAFE_YOUTUBE_ID_CHARS_REGEX = Regex("^[A-Za-z0-9_-]+$")
 
 private val YOUTUBE_HOSTS = setOf(
     "youtube.com",
@@ -13,6 +14,8 @@ private val YOUTUBE_HOSTS = setOf(
     "youtube-nocookie.com",
     "www.youtube-nocookie.com"
 )
+
+private val YOUTUBE_WATCH_HOSTS = YOUTUBE_HOSTS + "youtu.be"
 
 private val YOUTUBE_PATH_PREFIXES = setOf("embed", "shorts", "live", "v")
 
@@ -80,11 +83,21 @@ fun resolveMovieHeroImageUrl(
     return if (fallbackPath.isEmpty()) "" else getFullPosterPath(fallbackPath)
 }
 
+fun isValidYouTubeWatchUrl(url: String): Boolean {
+    val trimmed = url.trim()
+    if (trimmed.isEmpty()) return false
+    val uri = runCatching { URI(trimmed) }.getOrNull() ?: return false
+    if (!uri.scheme.equals("https", ignoreCase = true)) return false
+    if (!uri.userInfo.isNullOrEmpty()) return false
+    val host = uri.host?.lowercase() ?: return false
+    return host in YOUTUBE_WATCH_HOSTS
+}
+
 fun buildYouTubeWatchUrl(videoId: String, youtubeUrl: String = ""): String {
     val explicitUrl = youtubeUrl.trim()
-    if (explicitUrl.isNotEmpty()) return explicitUrl
+    if (isValidYouTubeWatchUrl(explicitUrl)) return explicitUrl
     val trimmedId = videoId.trim()
-    if (trimmedId.isEmpty()) return ""
+    if (trimmedId.isEmpty() || !SAFE_YOUTUBE_ID_CHARS_REGEX.matches(trimmedId)) return ""
     return "https://www.youtube.com/watch?v=$trimmedId"
 }
 
