@@ -2,7 +2,9 @@ package com.av.movie.di
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.av.avmovie.BuildConfig
 import com.av.movie.core.localization.AppLocaleManager
+import com.av.movie.data.config.BuildConfigFeatureFlags
 import com.av.movie.data.repository.ActorRepositoryImp
 import com.av.movie.data.repository.LanguageRepositoryImp
 import com.av.movie.data.repository.MovieRepositoryImp
@@ -10,7 +12,9 @@ import com.av.movie.data.repository.ReviewRepositoryImp
 import com.av.movie.data.repository.SavedMovieRepositoryImp
 import com.av.movie.data.repository.SearchHistoryRepositoryImp
 import com.av.movie.data.repository.ThemeRepositoryImp
+import com.av.movie.data.repository.VipRepositoryImp
 import com.av.movie.data.repository.WatchProgressRepositoryImp
+import com.av.movie.domain.config.AppFeatureFlags
 import com.av.movie.domain.repository.ActorRepository
 import com.av.movie.domain.repository.LanguageRepository
 import com.av.movie.domain.repository.MovieRepository
@@ -18,6 +22,7 @@ import com.av.movie.domain.repository.ReviewRepository
 import com.av.movie.domain.repository.SavedMovieRepository
 import com.av.movie.domain.repository.SearchHistoryRepository
 import com.av.movie.domain.repository.ThemeRepository
+import com.av.movie.domain.repository.VipRepository
 import com.av.movie.domain.repository.WatchProgressRepository
 import dagger.Binds
 import dagger.Module
@@ -25,6 +30,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import javax.inject.Named
 import javax.inject.Singleton
 
 @Module
@@ -79,7 +85,23 @@ abstract class RepositoryModule {
         repository: SavedMovieRepositoryImp
     ): SavedMovieRepository
 
+    @Binds
+    @Singleton
+    abstract fun bindVipRepository(
+        repository: VipRepositoryImp
+    ): VipRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindAppFeatureFlags(
+        flags: BuildConfigFeatureFlags
+    ): AppFeatureFlags
+
     companion object {
+        @Provides
+        @Named("vip_enabled")
+        fun provideIsVipEnabled(): Boolean = BuildConfig.VIP_ENABLED
+
         @Provides
         @Singleton
         fun provideAppSharedPreferences(

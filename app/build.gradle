@@ -41,10 +41,17 @@ android {
             (localProperties.getProperty(key) ?: fallback).trim().replace("\"", "\\\"")
         }
 
+        def readLocalBool = { String key, boolean fallback ->
+            String raw = (localProperties.getProperty(key) ?: String.valueOf(fallback)).trim()
+            raw.equalsIgnoreCase("true") ? "true" : "false"
+        }
+
         buildConfigField("String", "TMDB_BASE_URL", "\"${readLocalProp("TMDB_BASE_URL", "https://api.themoviedb.org/3/")}\"")
         buildConfigField("String", "TMDB_API_TOKEN", "\"${readLocalProp("TMDB_API_TOKEN", "")}\"")
         buildConfigField("String", "SUPABASE_URL", "\"${readLocalProp("SUPABASE_URL", "")}\"")
         buildConfigField("String", "SUPABASE_ANON_KEY", "\"${readLocalProp("SUPABASE_ANON_KEY", "")}\"")
+        buildConfigField("boolean", "VIP_ENABLED", readLocalBool("VIP_ENABLED", false))
+        buildConfigField("boolean", "FEEDBACK_ENABLED", readLocalBool("FEEDBACK_ENABLED", false))
     }
 
     buildTypes {

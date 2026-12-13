@@ -2,6 +2,14 @@ package com.av.movie.data.repository
 
 import android.content.SharedPreferences
 import com.av.movie.domain.model.AppThemeMode
+import com.av.movie.domain.model.VipAccessState
+import com.av.movie.domain.model.VipFeature
+import com.av.movie.domain.repository.VipRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -10,28 +18,34 @@ class ThemeRepositoryImpTest {
     @Test
     fun initialThemeMode_defaultsToLightWhenPrefsEmpty() {
         val prefs = InMemorySharedPreferences()
-        val repository = ThemeRepositoryImp(prefs)
+        val repository = ThemeRepositoryImp(prefs, FakeVipRepository(isVip = true))
 
         assertEquals(AppThemeMode.LIGHT, repository.currentThemeMode.value)
     }
 
     @Test
-    fun initialThemeMode_readsPersistedThemeFromSharedPreferences() {
+    fun initialThemeMode_readsPersistedThemeFromSharedPreferencesWhenVipEnabled() {
         val darkPrefs = InMemorySharedPreferences(
             initial = mutableMapOf(ThemeRepositoryImp.KEY_APP_THEME_MODE to AppThemeMode.DARK.code)
         )
-        assertEquals(AppThemeMode.DARK, ThemeRepositoryImp(darkPrefs).currentThemeMode.value)
+        assertEquals(
+            AppThemeMode.DARK,
+            ThemeRepositoryImp(darkPrefs, FakeVipRepository(isVip = true)).currentThemeMode.value
+        )
 
         val systemPrefs = InMemorySharedPreferences(
             initial = mutableMapOf(ThemeRepositoryImp.KEY_APP_THEME_MODE to AppThemeMode.SYSTEM.code)
         )
-        assertEquals(AppThemeMode.SYSTEM, ThemeRepositoryImp(systemPrefs).currentThemeMode.value)
+        assertEquals(
+            AppThemeMode.SYSTEM,
+            ThemeRepositoryImp(systemPrefs, FakeVipRepository(isVip = true)).currentThemeMode.value
+        )
     }
 
     @Test
-    fun setThemeMode_persistsToSharedPreferencesAndUpdatesStateFlow() {
+    fun setThemeMode_whenVipEnabled_persistsToSharedPreferencesAndUpdatesStateFlow() {
         val prefs = InMemorySharedPreferences()
-        val repository = ThemeRepositoryImp(prefs)
+        val repository = ThemeRepositoryImp(prefs, FakeVipRepository(isVip = true))
 
         repository.setThemeMode(AppThemeMode.DARK)
 
@@ -52,6 +66,55 @@ class ThemeRepositoryImpTest {
         assertEquals(AppThemeMode.LIGHT, repository.currentThemeMode.value)
         assertEquals("light", prefs.getString(ThemeRepositoryImp.KEY_APP_THEME_MODE, null))
         assertEquals(3, prefs.applyCount)
+    }
+
+    @Test
+    fun initialThemeMode_whenNotVip_resetsPersistedDarkOrSystemToLightInPrefs() {
+        val darkPrefs = InMemorySharedPreferences(
+            initial = mutableMapOf(ThemeRepositoryImp.KEY_APP_THEME_MODE to AppThemeMode.DARK.code)
+        )
+        val darkRepo = ThemeRepositoryImp(darkPrefs, FakeVipRepository(isVip = false))
+
+        assertEquals(AppThemeMode.LIGHT, darkRepo.currentThemeMode.value)
+        assertEquals(AppThemeMode.LIGHT.code, darkPrefs.getString(ThemeRepositoryImp.KEY_APP_THEME_MODE, null))
+        assertEquals(1, darkPrefs.applyCount)
+
+        val systemPrefs = InMemorySharedPreferences(
+            initial = mutableMapOf(ThemeRepositoryImp.KEY_APP_THEME_MODE to AppThemeMode.SYSTEM.code)
+        )
+        val systemRepo = ThemeRepositoryImp(systemPrefs, FakeVipRepository(isVip = false))
+
+        assertEquals(AppThemeMode.LIGHT, systemRepo.currentThemeMode.value)
+        assertEquals(AppThemeMode.LIGHT.code, systemPrefs.getString(ThemeRepositoryImp.KEY_APP_THEME_MODE, null))
+        assertEquals(1, systemPrefs.applyCount)
+    }
+
+    @Test
+    fun setThemeMode_whenNotVip_isIgnoredAndKeepsLight() {
+        val prefs = InMemorySharedPreferences()
+        val repository = ThemeRepositoryImp(prefs, FakeVipRepository(isVip = false))
+
+        repository.setThemeMode(AppThemeMode.DARK)
+        repository.setThemeMode(AppThemeMode.SYSTEM)
+
+        assertEquals(AppThemeMode.LIGHT, repository.currentThemeMode.value)
+        assertEquals(AppThemeMode.LIGHT.code, prefs.getString(ThemeRepositoryImp.KEY_APP_THEME_MODE, null))
+    }
+
+    @Test
+    fun enforceEntitlement_whenVipRevoked_resetsThemeAndPrefsToLight() {
+        val prefs = InMemorySharedPreferences(
+            initial = mutableMapOf(ThemeRepositoryImp.KEY_APP_THEME_MODE to AppThemeMode.DARK.code)
+        )
+        val vipRepository = FakeVipRepository(isVip = true)
+        val repository = ThemeRepositoryImp(prefs, vipRepository)
+        assertEquals(AppThemeMode.DARK, repository.currentThemeMode.value)
+
+        vipRepository.setVip(false)
+        repository.enforceEntitlement()
+
+        assertEquals(AppThemeMode.LIGHT, repository.currentThemeMode.value)
+        assertEquals(AppThemeMode.LIGHT.code, prefs.getString(ThemeRepositoryImp.KEY_APP_THEME_MODE, null))
     }
 
     private class InMemorySharedPreferences(
@@ -127,5 +190,28 @@ class ThemeRepositoryImpTest {
         override fun unregisterOnSharedPreferenceChangeListener(
             listener: SharedPreferences.OnSharedPreferenceChangeListener?
         ) = Unit
+    }
+
+    private class FakeVipRepository(isVip: Boolean) : VipRepository {
+        private val _isVip = MutableStateFlow(isVip)
+        override val isVip: StateFlow<Boolean> = _isVip.asStateFlow()
+
+        private val _accessState = MutableStateFlow(buildState(isVip))
+        override val accessState: StateFlow<VipAccessState> = _accessState.asStateFlow()
+
+        override fun hasAccess(feature: VipFeature): Boolean = _accessState.value.hasAccess(feature)
+
+        override fun observeAccess(feature: VipFeature): Flow<Boolean> =
+            accessState.map { it.hasAccess(feature) }
+
+        fun setVip(enabled: Boolean) {
+            _isVip.value = enabled
+            _accessState.value = buildState(enabled)
+        }
+
+        private fun buildState(enabled: Boolean) = VipAccessState(
+            isVip = enabled,
+            grantedFeatures = if (enabled) VipFeature.entries.toSet() else emptySet()
+        )
     }
 }
