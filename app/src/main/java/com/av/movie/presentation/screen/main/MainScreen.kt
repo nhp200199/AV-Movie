@@ -25,10 +25,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.BlendMode
@@ -40,9 +37,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -71,8 +65,8 @@ import com.av.movie.presentation.screen.home.HomeScreenVM
 import com.av.movie.presentation.screen.setting.SettingScreenVM
 import com.av.movie.presentation.testing.TestTags
 import com.av.movie.ui.theme.LocalAVMovieColors
+import com.av.movie.core.utils.ConfigureSystemBars
 import com.av.movie.core.utils.sharedViewModel
-import com.google.accompanist.systemuicontroller.rememberSystemUiController
 
 sealed interface TopLevelIcon {
     data class Vector(val imageVector: ImageVector) : TopLevelIcon
@@ -102,7 +96,6 @@ fun MainScreen(
     onNavigateToDownload: () -> Unit = {},
     onNavigateToContinueWatching: (WatchProgress) -> Unit = {}
 ) {
-    val systemUiController = rememberSystemUiController()
     val extendedColors = LocalAVMovieColors.current
     val isDarkTheme = extendedColors.isDark
     val navHostController = rememberNavController()
@@ -114,33 +107,10 @@ fun MainScreen(
     val selectedIconTint = MaterialTheme.colorScheme.onSurface
     val unselectedIconTint = extendedColors.textMuted
 
-    val applySystemBars by rememberUpdatedState {
-        systemUiController.setStatusBarColor(
-            color = if (isHomeDestination) Color.Transparent else scaffoldBackgroundColor,
-            darkIcons = if (isHomeDestination) false else !isDarkTheme
-        )
-        systemUiController.setNavigationBarColor(
-            color = bottomBarSurfaceColor,
-            darkIcons = !isDarkTheme
-        )
-    }
-
-    SideEffect {
-        applySystemBars()
-    }
-
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                applySystemBars()
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose {
-            lifecycleOwner.lifecycle.removeObserver(observer)
-        }
-    }
+    ConfigureSystemBars(
+        darkStatusBarIcons = if (isHomeDestination) false else !isDarkTheme,
+        darkNavigationBarIcons = !isDarkTheme
+    )
 
     Scaffold(
         containerColor = scaffoldBackgroundColor,

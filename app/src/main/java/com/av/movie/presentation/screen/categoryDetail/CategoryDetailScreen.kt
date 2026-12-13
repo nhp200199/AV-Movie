@@ -28,7 +28,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -47,6 +46,7 @@ import com.av.avmovie.R
 import com.av.movie.core.network.toDataErrorType
 import com.av.movie.core.utils.getFullPosterPath
 import com.av.movie.dataTest.MODEL_POPULAR_MOVIES
+import com.av.movie.core.utils.ConfigureSystemBars
 import com.av.movie.domain.analytics.AnalyticsEvent
 import com.av.movie.domain.analytics.AnalyticsMovieSources
 import com.av.movie.domain.analytics.AnalyticsScreenNames
@@ -60,7 +60,6 @@ import com.av.movie.presentation.components.PrefetchLazyGridImages
 import com.av.movie.presentation.testing.TestTags
 import com.av.movie.ui.theme.AVMovieTheme
 import com.av.movie.ui.theme.LocalAVMovieColors
-import com.google.accompanist.systemuicontroller.rememberSystemUiController
 import kotlinx.coroutines.flow.flowOf
 
 @Composable
@@ -74,8 +73,6 @@ fun CategoryDetailScreenVM(
     TrackScreenView(AnalyticsScreenNames.CATEGORY_DETAIL)
     val analyticsTracker = LocalAnalyticsTracker.current
     val isDarkTheme = LocalAVMovieColors.current.isDark
-    val backgroundColor = MaterialTheme.colorScheme.background
-    val systemUiController = rememberSystemUiController()
 
     LaunchedEffect(viewmodel, flowState) {
         viewmodel.networkReconnected.collect {
@@ -90,16 +87,10 @@ fun CategoryDetailScreenVM(
         }
     }
 
-    SideEffect {
-        systemUiController.setStatusBarColor(
-            color = backgroundColor,
-            darkIcons = !isDarkTheme
-        )
-        systemUiController.setNavigationBarColor(
-            color = backgroundColor,
-            darkIcons = !isDarkTheme
-        )
-    }
+    ConfigureSystemBars(
+        darkStatusBarIcons = !isDarkTheme,
+        darkNavigationBarIcons = !isDarkTheme
+    )
 
     CategoryDetailScreen(
         pagingState = flowState,
