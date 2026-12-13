@@ -51,7 +51,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -78,6 +77,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.av.avmovie.R
 import com.av.movie.core.network.DataErrorType
+import com.av.movie.core.utils.ConfigureSystemBars
 import com.av.movie.core.utils.getFullPosterPath
 import com.av.movie.dataTest.MODEL_POPULAR_MOVIES
 import com.av.movie.domain.analytics.AnalyticsScreenNames
@@ -92,7 +92,6 @@ import com.av.movie.presentation.components.PrefetchLazyGridImages
 import com.av.movie.ui.theme.AVMovieTheme
 import com.av.movie.ui.theme.LocalAVMovieColors
 import com.av.movie.ui.theme.White
-import com.google.accompanist.systemuicontroller.rememberSystemUiController
 
 @Composable
 fun SearchScreenVM(
@@ -105,19 +104,11 @@ fun SearchScreenVM(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     val isDarkTheme = LocalAVMovieColors.current.isDark
-    val backgroundColor = MaterialTheme.colorScheme.background
-    val systemUiController = rememberSystemUiController()
 
-    SideEffect {
-        systemUiController.setStatusBarColor(
-            color = backgroundColor,
-            darkIcons = !isDarkTheme
-        )
-        systemUiController.setNavigationBarColor(
-            color = backgroundColor,
-            darkIcons = !isDarkTheme
-        )
-    }
+    ConfigureSystemBars(
+        darkStatusBarIcons = !isDarkTheme,
+        darkNavigationBarIcons = !isDarkTheme
+    )
 
     SearchScreen(
         query = query,

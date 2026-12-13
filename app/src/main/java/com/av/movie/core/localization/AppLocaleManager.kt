@@ -6,11 +6,17 @@ import android.content.res.AssetManager
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.os.LocaleList
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import com.av.movie.domain.model.AppLanguage
 import java.util.Locale
 
@@ -70,6 +76,8 @@ private class LocalizedContextWrapper(
     override fun getAssets(): AssetManager = localizedResources.assets
 }
 
+val LocalAppLanguage = staticCompositionLocalOf { AppLanguage.DEFAULT }
+
 @Composable
 fun ProvideAppLocale(
     language: AppLanguage,
@@ -85,8 +93,30 @@ fun ProvideAppLocale(
         )
     }
     CompositionLocalProvider(
+        LocalAppLanguage provides language,
         LocalConfiguration provides localizedConfig,
         LocalContext provides localizedContext,
         content = content
     )
+}
+
+/**
+ * Re-applies the active app locale and resource-id test tags inside Dialog / ModalBottomSheet
+ * windows whose root ComposeView shadows the Activity's CompositionLocals.
+ */
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+fun ProvideCurrentAppLocale(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    ProvideAppLocale(language = LocalAppLanguage.current) {
+        Box(
+            modifier = modifier.semantics {
+                testTagsAsResourceId = true
+            }
+        ) {
+            content()
+        }
+    }
 }

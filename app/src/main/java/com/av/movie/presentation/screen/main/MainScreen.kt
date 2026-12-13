@@ -8,11 +8,11 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.BottomNavigation
-import androidx.compose.material.BottomNavigationItem
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Search
@@ -20,12 +20,12 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.BlendMode
@@ -37,9 +37,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -68,8 +65,8 @@ import com.av.movie.presentation.screen.home.HomeScreenVM
 import com.av.movie.presentation.screen.setting.SettingScreenVM
 import com.av.movie.presentation.testing.TestTags
 import com.av.movie.ui.theme.LocalAVMovieColors
+import com.av.movie.core.utils.ConfigureSystemBars
 import com.av.movie.core.utils.sharedViewModel
-import com.google.accompanist.systemuicontroller.rememberSystemUiController
 
 sealed interface TopLevelIcon {
     data class Vector(val imageVector: ImageVector) : TopLevelIcon
@@ -96,10 +93,8 @@ fun MainScreen(
     onNavigateToSearch: () -> Unit = {},
     onNavigateToCategoryDetail: (Category) -> Unit = {},
     onNavigateToGenreDetail: (Genre) -> Unit = {},
-    onNavigateToDownload: () -> Unit = {},
     onNavigateToContinueWatching: (WatchProgress) -> Unit = {}
 ) {
-    val systemUiController = rememberSystemUiController()
     val extendedColors = LocalAVMovieColors.current
     val isDarkTheme = extendedColors.isDark
     val navHostController = rememberNavController()
@@ -111,33 +106,10 @@ fun MainScreen(
     val selectedIconTint = MaterialTheme.colorScheme.onSurface
     val unselectedIconTint = extendedColors.textMuted
 
-    val applySystemBars by rememberUpdatedState {
-        systemUiController.setStatusBarColor(
-            color = if (isHomeDestination) Color.Transparent else scaffoldBackgroundColor,
-            darkIcons = if (isHomeDestination) false else !isDarkTheme
-        )
-        systemUiController.setNavigationBarColor(
-            color = bottomBarSurfaceColor,
-            darkIcons = !isDarkTheme
-        )
-    }
-
-    SideEffect {
-        applySystemBars()
-    }
-
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                applySystemBars()
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose {
-            lifecycleOwner.lifecycle.removeObserver(observer)
-        }
-    }
+    ConfigureSystemBars(
+        darkStatusBarIcons = if (isHomeDestination) false else !isDarkTheme,
+        darkNavigationBarIcons = !isDarkTheme
+    )
 
     Scaffold(
         containerColor = scaffoldBackgroundColor,
@@ -151,10 +123,13 @@ fun MainScreen(
                     thickness = 1.dp,
                     color = MaterialTheme.colorScheme.outline
                 )
-                BottomNavigation(
-                    backgroundColor = bottomBarSurfaceColor,
-                    elevation = 0.dp,
-                    modifier = Modifier.testTag(TestTags.MAIN_BOTTOM_BAR)
+                NavigationBar(
+                    containerColor = bottomBarSurfaceColor,
+                    tonalElevation = 0.dp,
+                    windowInsets = WindowInsets(0, 0, 0, 0),
+                    modifier = Modifier
+                        .height(56.dp)
+                        .testTag(TestTags.MAIN_BOTTOM_BAR)
                 ) {
                     val currentRoute = currentDestination?.route
 
@@ -164,7 +139,7 @@ fun MainScreen(
                         val isSelected =
                             currentDestination?.hierarchy?.any { it.hasRoute(topLevelRoute.route::class) }
                                 ?: false
-                        BottomNavigationItem(
+                        NavigationBarItem(
                             modifier = Modifier.testTag(TestTags.navTab(topLevelRoute.tagKey)),
                             selected = isSelected,
                             onClick = {
@@ -217,8 +192,11 @@ fun MainScreen(
                                     }
                                 }
                             },
-                            selectedContentColor = selectedIconTint,
-                            unselectedContentColor = unselectedIconTint
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = selectedIconTint,
+                                unselectedIconColor = unselectedIconTint,
+                                indicatorColor = Color.Transparent
+                            )
                         )
                     }
                 }

@@ -20,12 +20,12 @@ if (localPropertiesFile.exists()) {
 
 android {
     namespace 'com.av.avmovie'
-    compileSdk 34
+    compileSdk 37
 
     defaultConfig {
         applicationId "vn.com.phucars.awesomemovies"
         minSdk 28
-        targetSdk 34
+        targetSdk 37
         versionCode 1
         versionName "1.0"
 
@@ -33,9 +33,6 @@ android {
         vectorDrawables {
             useSupportLibrary true
         }
-
-        //Todo: define host url
-        buildConfigField("String", "BASE_URL", "\"https://avmovie.com\"")
 
         def readLocalProp = { String key, String fallback ->
             (localProperties.getProperty(key) ?: fallback).trim().replace("\"", "\\\"")
@@ -56,7 +53,8 @@ android {
 
     buildTypes {
         release {
-            minifyEnabled false
+            minifyEnabled true
+            shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
@@ -80,6 +78,11 @@ android {
             excludes += '/META-INF/{AL2.0,LGPL2.1}'
         }
     }
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
 }
 
 dependencies {
@@ -95,7 +98,6 @@ dependencies {
     implementation libs.androidx.ui.tooling.preview
     implementation libs.androidx.material3
     implementation libs.navigation.compose
-    implementation(libs.androidx.compose.material)
     implementation(libs.kotlinx.serialization.json)
 
     testImplementation libs.junit
@@ -119,9 +121,6 @@ dependencies {
     implementation libs.dagger.hilt
     kapt libs.dagger.hilt.compiler
     implementation libs.hilt.navigation.compose
-
-    //System UI Controller - Accompanist
-    implementation libs.accompanist.systemuicontroller
 
     //YouTube Player
     implementation libs.android.youtube.player

@@ -52,6 +52,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.av.avmovie.R
+import com.av.movie.core.localization.ProvideCurrentAppLocale
 import com.av.movie.core.utils.getFullBackdropPath
 import com.av.movie.core.utils.getFullPosterPath
 import com.av.movie.domain.analytics.AnalyticsEvent
@@ -332,13 +333,15 @@ private fun UnsaveMovieBottomSheet(
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        modifier = modifier.testTag(TestTags.ARCHIVE_UNSAVE_SHEET)
+        modifier = modifier
     ) {
-        UnsaveMovieSheetContent(
-            movie = movie,
-            onConfirmUnsave = onConfirmUnsave,
-            onDismiss = onDismiss
-        )
+        ProvideCurrentAppLocale(modifier = Modifier.testTag(TestTags.ARCHIVE_UNSAVE_SHEET)) {
+            UnsaveMovieSheetContent(
+                movie = movie,
+                onConfirmUnsave = onConfirmUnsave,
+                onDismiss = onDismiss
+            )
+        }
     }
 }
 

@@ -6,7 +6,6 @@ import com.av.movie.core.network.HttpClientBuilder
 import com.av.movie.core.network.INetworkManager
 import com.av.movie.core.network.NetworkAdapterFactory
 import com.av.movie.core.network.NetworkManager
-import com.av.movie.data.api.ActorApi
 import com.av.movie.data.api.MovieApi
 import com.av.movie.data.api.MovieRecapApi
 import com.av.movie.data.repository.SupabaseConfig
@@ -50,11 +49,6 @@ object NetworkModule {
     @Singleton
     fun movieApi(retrofit: Retrofit): MovieApi =
         retrofit.create(MovieApi::class.java)
-
-    @Provides
-    @Singleton
-    fun actorApi(retrofit: Retrofit): ActorApi =
-        retrofit.create(ActorApi::class.java)
 
     @Provides
     @Singleton

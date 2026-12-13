@@ -7,12 +7,12 @@ import com.av.movie.core.network.INetworkManager
 import com.av.movie.core.network.networkReconnections
 import com.av.movie.core.network.toDataErrorType
 import com.av.movie.data.model.ResultData
-import com.av.movie.dataTest.ALL_GENRES
 import com.av.movie.domain.analytics.AnalyticsEvent
 import com.av.movie.domain.analytics.AnalyticsMovieSources
 import com.av.movie.domain.analytics.AnalyticsTracker
 import com.av.movie.domain.analytics.NoOpAnalyticsTracker
 import com.av.movie.domain.model.AvailableSearchFilters
+import com.av.movie.domain.model.DEFAULT_TMDB_GENRES
 import com.av.movie.domain.model.Movie
 import com.av.movie.domain.model.SearchMovieFilter
 import com.av.movie.domain.model.SearchedMovie
@@ -82,7 +82,7 @@ class SearchViewModel internal constructor(
     private val _rawSearchState = MutableStateFlow<SearchResultState>(SearchResultState.Idle)
     private val _activeFilter = MutableStateFlow(SearchMovieFilter.EMPTY)
     private val _filterRevision = MutableStateFlow(0)
-    private val _genreNameById = MutableStateFlow(ALL_GENRES.associate { it.id to it.name })
+    private val _genreNameById = MutableStateFlow(DEFAULT_TMDB_GENRES.associate { it.id to it.name })
 
     private var debounceJob: Job? = null
     private var searchJob: Job? = null

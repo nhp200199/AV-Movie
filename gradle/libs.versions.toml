@@ -1,5 +1,5 @@
 [versions]
-agp = "8.4.1"
+agp = "8.13.0"
 coil = "3.0.4"
 kotlin = "2.0.21"
 coreKtx = "1.10.1"
@@ -14,7 +14,6 @@ material = "1.10.0"
 retrofit = "2.9.0"
 dagger-hilt = "2.48"
 hilt-navigation-compose = "1.0.0"
-accompanist-systemuicontroller = "0.17.0"
 navigation-compose = "2.8.5"
 kotlin-plugin-serialization = "2.0.21"
 kotlinx-serialization-json = "1.7.3"
@@ -70,9 +69,6 @@ retrofit-converter-gson = { group = "com.squareup.retrofit2", name = "converter-
 dagger-hilt = { group = "com.google.dagger", name = "hilt-android", version.ref = "dagger-hilt"}
 dagger-hilt-compiler = { group = "com.google.dagger", name = "hilt-compiler", version.ref = "dagger-hilt"}
 hilt-navigation-compose = { group ="androidx.hilt", name = "hilt-navigation-compose", version.ref = "hilt-navigation-compose"}
-
-# System UI Controller - Accompanist
-accompanist-systemuicontroller = { group = "com.google.accompanist", name = "accompanist-systemuicontroller", version.ref = "accompanist-systemuicontroller"}
 
 # YouTube Player
 android-youtube-player = { group = "com.pierfrancescosoffritti.androidyoutubeplayer", name = "core", version.ref = "android-youtube-player" }

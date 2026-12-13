@@ -39,6 +39,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.av.avmovie.R
+import com.av.movie.core.localization.ProvideCurrentAppLocale
 import com.av.movie.domain.model.AvailableSearchFilters
 import com.av.movie.domain.model.Genre
 import com.av.movie.domain.model.LanguageOption
@@ -64,14 +65,16 @@ fun SearchFilterBottomSheet(
         containerColor = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface
     ) {
-        SearchFilterSheetContent(
-            initialFilter = initialFilter,
-            availableFilters = availableFilters,
-            onApply = { filter ->
-                onApply(filter)
-                onDismiss()
-            }
-        )
+        ProvideCurrentAppLocale {
+            SearchFilterSheetContent(
+                initialFilter = initialFilter,
+                availableFilters = availableFilters,
+                onApply = { filter ->
+                    onApply(filter)
+                    onDismiss()
+                }
+            )
+        }
     }
 }
 

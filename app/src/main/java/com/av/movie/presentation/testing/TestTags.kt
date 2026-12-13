@@ -85,6 +85,7 @@ object TestTags {
     const val SETTING_SECTION_GENERAL = "setting_section_general"
     const val SETTING_FEEDBACK_ITEM = "setting_feedback_item"
     const val SETTING_APP_VERSION_ITEM = "setting_app_version_item"
+    const val SETTING_TMDB_ATTRIBUTION_FOOTER = "setting_tmdb_attribution_footer"
 
     // Explore Screen
     const val EXPLORE_SCREEN = "explore_screen"

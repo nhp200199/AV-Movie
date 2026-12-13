@@ -3,33 +3,21 @@ package com.av.movie.presentation.navigation
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.av.movie.presentation.screen.categoryDetail.CategoryDetailScreenVM
-import com.av.movie.presentation.screen.downloadMovie.DownloadMovieScreen
 import com.av.movie.presentation.screen.home.titleRes
 import com.av.movie.presentation.screen.main.MainScreen
 import com.av.movie.presentation.screen.movieDetail.MovieDetailScreenVM
 import com.av.movie.presentation.screen.search.SearchScreenVM
 import com.av.movie.presentation.screen.videoPlayer.VideoPlayerScreenVM
-import com.google.accompanist.systemuicontroller.rememberSystemUiController
 import kotlin.reflect.typeOf
-
-const val MOVIE_ID_ARGUMENT_KEY = "movieId"
 
 @Composable
 fun AVMovieNavGraph() {
-    val systemUiController = rememberSystemUiController()
-
-    LaunchedEffect(key1 = systemUiController) {
-        systemUiController.isNavigationBarVisible = true
-//        systemUiController.systemBarsInteractionBehavior = SYSTEM_BARS_INTERACTION_BEHAVIOR_STICKY
-    }
-
     val navController = rememberNavController()
 
     NavHost(
@@ -80,9 +68,6 @@ fun AVMovieNavGraph() {
                         )
                     )
                 },
-                onNavigateToDownload = {
-                    navController.navigate(Download)
-                },
                 onNavigateToContinueWatching = { progress ->
                     if (progress.movieId > 0) {
                         navController.navigate(MovieDetail(progress.toMovie().toNavPayload()))
@@ -125,12 +110,6 @@ fun AVMovieNavGraph() {
                     navController.navigate(MovieDetail(movie.toNavPayload()))
                 }
             )
-        }
-
-        composable<Download> {
-            DownloadMovieScreen {
-                navController.navigateUp()
-            }
         }
 
         composable<Search> {

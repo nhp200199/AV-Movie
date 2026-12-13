@@ -1,5 +1,6 @@
 package com.av.movie.core.network
 
+import com.av.avmovie.BuildConfig
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
@@ -11,10 +12,13 @@ class HttpClientBuilder {
         private const val SUPABASE_READ_WRITE_TIMEOUT_SEC = 30L
         private const val SUPABASE_CALL_TIMEOUT_SEC = 35L
 
+        internal fun resolveLoggingLevel(isDebug: Boolean = BuildConfig.DEBUG): HttpLoggingInterceptor.Level =
+            if (isDebug) HttpLoggingInterceptor.Level.BODY else HttpLoggingInterceptor.Level.NONE
+
         private fun baseBuilder(networkManager: INetworkManager): OkHttpClient.Builder {
             val networkMonitorInterceptor = NetworkMonitorInterceptor(networkManager)
             val logging = HttpLoggingInterceptor().apply {
-                setLevel(HttpLoggingInterceptor.Level.BODY)
+                setLevel(resolveLoggingLevel())
             }
 
             return OkHttpClient.Builder()

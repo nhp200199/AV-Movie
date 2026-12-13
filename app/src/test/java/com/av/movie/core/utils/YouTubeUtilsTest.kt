@@ -154,4 +154,45 @@ class YouTubeUtilsTest {
         )
         assertEquals("", buildYouTubeWatchUrl(videoId = "", youtubeUrl = "   "))
     }
+
+    @Test
+    fun buildYouTubeWatchUrl_rejectsNonHttpsOrUntrustedHostsAndFallsBackToVideoId() {
+        assertEquals(
+            "https://www.youtube.com/watch?v=_ZBYN01c7OM",
+            buildYouTubeWatchUrl(
+                videoId = "_ZBYN01c7OM",
+                youtubeUrl = "http://www.youtube.com/watch?v=_ZBYN01c7OM"
+            )
+        )
+        assertEquals(
+            "https://www.youtube.com/watch?v=_ZBYN01c7OM",
+            buildYouTubeWatchUrl(
+                videoId = "_ZBYN01c7OM",
+                youtubeUrl = "https://evil.example.com/watch?v=_ZBYN01c7OM"
+            )
+        )
+        assertEquals(
+            "https://www.youtube.com/watch?v=_ZBYN01c7OM",
+            buildYouTubeWatchUrl(
+                videoId = "_ZBYN01c7OM",
+                youtubeUrl = "intent://scan/#Intent;scheme=https;end"
+            )
+        )
+        assertEquals(
+            "https://www.youtube.com/watch?v=_ZBYN01c7OM",
+            buildYouTubeWatchUrl(
+                videoId = "_ZBYN01c7OM",
+                youtubeUrl = "https://youtube.com@evil.example.com/watch?v=_ZBYN01c7OM"
+            )
+        )
+        assertEquals(
+            "https://youtu.be/_ZBYN01c7OM",
+            buildYouTubeWatchUrl(
+                videoId = "",
+                youtubeUrl = "https://youtu.be/_ZBYN01c7OM"
+            )
+        )
+        assertEquals("", buildYouTubeWatchUrl(videoId = "", youtubeUrl = "javascript:alert(1)"))
+        assertEquals("", buildYouTubeWatchUrl(videoId = "bad&param=1", youtubeUrl = ""))
+    }
 }
