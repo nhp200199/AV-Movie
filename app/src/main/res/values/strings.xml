@@ -34,6 +34,8 @@
     <string name="setting_theme_picker_title">Choose theme</string>
     <string name="setting_feedback_label">Feedback</string>
     <string name="setting_app_version_label">App version</string>
+    <string name="setting_tmdb_logo_cd">TMDB logo</string>
+    <string name="setting_tmdb_attribution_notice">This product uses the TMDB API but is not endorsed or certified by TMDB.</string>
     <string name="language_vietnamese">Tiếng Việt</string>
     <string name="language_english">English</string>
     <string name="theme_light">Light</string>

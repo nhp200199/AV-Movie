@@ -44,6 +44,7 @@ class TestTagsTest {
         assertEquals("setting_section_general", TestTags.SETTING_SECTION_GENERAL)
         assertEquals("setting_feedback_item", TestTags.SETTING_FEEDBACK_ITEM)
         assertEquals("setting_app_version_item", TestTags.SETTING_APP_VERSION_ITEM)
+        assertEquals("setting_tmdb_attribution_footer", TestTags.SETTING_TMDB_ATTRIBUTION_FOOTER)
         assertEquals("nav_tab_setting", TestTags.navTab("Setting"))
         assertEquals("nav_tab_saved", TestTags.navTab("Saved"))
         assertEquals("explore_screen", TestTags.EXPLORE_SCREEN)

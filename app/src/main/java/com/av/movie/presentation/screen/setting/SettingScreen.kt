@@ -3,6 +3,7 @@ package com.av.movie.presentation.screen.setting
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -43,6 +45,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -118,6 +122,7 @@ fun SettingScreen(
     var showLanguageSheet by remember { mutableStateOf(false) }
     var showReviewLanguageSheet by remember { mutableStateOf(false) }
     var showThemeSheet by remember { mutableStateOf(false) }
+    val uriHandler = LocalUriHandler.current
 
     Column(
         modifier = modifier
@@ -146,6 +151,7 @@ fun SettingScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier
                 .fillMaxWidth()
+                .weight(1f)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 16.dp)
         ) {
@@ -202,6 +208,11 @@ fun SettingScreen(
                 )
             }
         }
+
+        TmdbAttributionFooter(
+            onClick = { runCatching { uriHandler.openUri(TMDB_WEBSITE_URL) } },
+            modifier = Modifier.testTag(TestTags.SETTING_TMDB_ATTRIBUTION_FOOTER)
+        )
     }
 
     if (showLanguageSheet) {
@@ -386,6 +397,44 @@ private fun SettingRowItem(
                 modifier = Modifier.size(22.dp)
             )
         }
+    }
+}
+
+private const val TMDB_WEBSITE_URL = "https://www.themoviedb.org/"
+private const val TMDB_LOGO_ASPECT_RATIO = 273.42f / 35.52f
+
+@Composable
+private fun TmdbAttributionFooter(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 20.dp, vertical = 12.dp)
+    ) {
+        Image(
+            painter = painterResource(id = R.drawable.ic_tmdb_logo),
+            contentDescription = stringResource(R.string.setting_tmdb_logo_cd),
+            contentScale = ContentScale.Fit,
+            modifier = Modifier
+                .width(96.dp)
+                .aspectRatio(TMDB_LOGO_ASPECT_RATIO)
+        )
+
+        Spacer(modifier = Modifier.width(12.dp))
+
+        Text(
+            text = stringResource(R.string.setting_tmdb_attribution_notice),
+            fontFamily = UrbanistFontFamily,
+            fontSize = 11.sp,
+            lineHeight = 15.sp,
+            fontWeight = FontWeight.Normal,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f)
+        )
     }
 }
 
