@@ -645,7 +645,7 @@ private fun MovieDetailPinnedTopBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(56.dp)
-                .padding(horizontal = 8.dp)
+                .padding(horizontal = 16.dp)
         ) {
             IconButton(
                 onClick = onBackClick,
@@ -671,7 +671,6 @@ private fun MovieDetailPinnedTopBar(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .weight(1f)
-                        .padding(end = 8.dp)
                         .alpha(toolbarAlpha)
                 )
             }

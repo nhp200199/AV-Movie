@@ -155,11 +155,13 @@ private fun ReviewSourcePickerItem(
             .clickable(onClick = onClick)
             .padding(10.dp)
     ) {
+        val backdropPlaceholder = painterResource(id = R.drawable.placeholder_movie_backdrop)
         AsyncImage(
             model = thumbnailUrl,
             contentDescription = source.title,
-            placeholder = painterResource(id = R.drawable.ic_launcher_background),
-            error = painterResource(id = R.drawable.ic_launcher_background),
+            placeholder = backdropPlaceholder,
+            error = backdropPlaceholder,
+            fallback = backdropPlaceholder,
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .width(112.dp)
