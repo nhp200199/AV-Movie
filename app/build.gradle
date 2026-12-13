@@ -20,12 +20,12 @@ if (localPropertiesFile.exists()) {
 
 android {
     namespace 'com.av.avmovie'
-    compileSdk 34
+    compileSdk 37
 
     defaultConfig {
         applicationId "vn.com.phucars.awesomemovies"
         minSdk 28
-        targetSdk 34
+        targetSdk 37
         versionCode 1
         versionName "1.0"
 
@@ -78,6 +78,11 @@ android {
     packaging {
         resources {
             excludes += '/META-INF/{AL2.0,LGPL2.1}'
+        }
+    }
+    bundle {
+        language {
+            enableSplit = false
         }
     }
 }
