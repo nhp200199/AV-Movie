@@ -568,9 +568,7 @@ fun MovieDetailScreen(
                     MovieDetailUiState.Initial -> {
                         when (pages[pageIndex]) {
                             OtherInformationScreen.TRAILERS -> VideoSection(
-                                data = detail.videos.filter {
-                                    it.official && it.type.lowercase() == "trailer" && it.site.lowercase() == "youtube"
-                                },
+                                data = filterOfficialYouTubeTrailers(detail.videos),
                                 movieBackdrop = movie.backdropPath.ifBlank { movie.posterPath },
                                 onTrailerClick = onTrailerClick,
                                 modifier = Modifier.fillMaxSize()
