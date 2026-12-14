@@ -2,6 +2,7 @@ package com.av.movie.presentation.screen.movieDetail
 
 import com.av.movie.domain.model.Genre
 import com.av.movie.domain.model.Movie
+import com.av.movie.domain.model.Video
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -56,4 +57,36 @@ class MovieDetailHelpersTest {
         assertEquals("", formatTrailerPublishedAt(""))
         assertEquals("", formatTrailerPublishedAt("invalid-date"))
     }
+
+    @Test
+    fun filterOfficialYouTubeTrailers_includesOfficialTrailersAndTeasersOnly() {
+        val videos = listOf(
+            sampleVideo(id = "teaser_1", type = "Teaser", official = true, site = "YouTube"),
+            sampleVideo(id = "clip_1", type = "Clip", official = true, site = "YouTube"),
+            sampleVideo(id = "unofficial_trailer", type = "Trailer", official = false, site = "YouTube"),
+            sampleVideo(id = "vimeo_teaser", type = "Teaser", official = true, site = "Vimeo"),
+            sampleVideo(id = "trailer_1", type = "trailer", official = true, site = "youtube"),
+            sampleVideo(id = "teaser_2", type = "teaser", official = true, site = "YouTube")
+        )
+
+        val result = filterOfficialYouTubeTrailers(videos)
+
+        assertEquals(listOf("trailer_1", "teaser_1", "teaser_2"), result.map { it.id })
+    }
+
+    private fun sampleVideo(
+        id: String,
+        type: String,
+        official: Boolean,
+        site: String
+    ) = Video(
+        id = id,
+        name = "Video $id",
+        key = "key_$id",
+        site = site,
+        size = 1080,
+        type = type,
+        official = official,
+        publishedAt = "2024-01-01T00:00:00Z"
+    )
 }
