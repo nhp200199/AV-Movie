@@ -6,9 +6,11 @@ import com.av.movie.core.network.NoNetworkConnectionException
 import com.av.movie.data.model.ResultData
 import com.av.movie.domain.model.AppLanguage
 import com.av.movie.domain.model.Cast
+import com.av.movie.domain.model.Category
 import com.av.movie.domain.model.Genre
 import com.av.movie.domain.model.Movie
 import com.av.movie.domain.model.MovieDetail
+import com.av.movie.domain.model.MovieDiscoverFilter
 import com.av.movie.domain.model.MoviePage
 import com.av.movie.domain.model.Video
 import com.av.movie.domain.repository.LanguageRepository
@@ -55,6 +57,13 @@ class HomeViewModelTest {
 
             val viState = viewModel.uiState.first { it is HomeUiState.Success } as HomeUiState.Success
             assertEquals("Phim VI", viState.data.popularMovies.first().title)
+            assertEquals(
+                Category.discoverCategories,
+                viState.data.discoverSections.keys.toList()
+            )
+            Category.discoverCategories.forEach { category ->
+                assertEquals("Phim VI", viState.data.discoverSections[category]?.first()?.title)
+            }
             assertEquals("Hành động", viState.data.genres.first().name)
             assertEquals(listOf("vi"), movieRepository.requestedLanguages)
 
@@ -69,6 +78,9 @@ class HomeViewModelTest {
                 it is HomeUiState.Success && it.data.popularMovies.firstOrNull()?.title == "Movie EN"
             } as HomeUiState.Success
             assertEquals("Movie EN", enState.data.popularMovies.first().title)
+            Category.discoverCategories.forEach { category ->
+                assertEquals("Movie EN", enState.data.discoverSections[category]?.first()?.title)
+            }
             assertEquals("Action", enState.data.genres.first().name)
             assertEquals(listOf("vi", "en"), movieRepository.requestedLanguages)
             assertTrue(enState.data.nowPlayingMovies.size <= 5)
@@ -157,6 +169,41 @@ class HomeViewModelTest {
         }
     }
 
+    @Test
+    fun homeData_isEmptyReflectsDiscoverSections() {
+        val emptyData = HomeData()
+        assertTrue(emptyData.isEmpty)
+
+        val emptyMapListData = HomeData(
+            discoverSections = mapOf(Category.ANIME_HOT to emptyList())
+        )
+        assertTrue(emptyMapListData.isEmpty)
+
+        val discoverOnlyData = HomeData(
+            discoverSections = mapOf(
+                Category.KOREAN_DRAMA to listOf(
+                    Movie(
+                        adult = false,
+                        backdropPath = "/backdrop.jpg",
+                        genreIds = listOf(18),
+                        id = 999,
+                        originalLanguage = "ko",
+                        originalTitle = "Parasite",
+                        overview = "",
+                        popularity = 120.0,
+                        posterPath = "/poster.jpg",
+                        releaseDate = "2019-05-30",
+                        title = "Parasite",
+                        video = false,
+                        voteAverage = 8.5,
+                        voteCount = 15000
+                    )
+                )
+            )
+        )
+        assertEquals(false, discoverOnlyData.isEmpty)
+    }
+
     private class FakeNetworkManager(initialConnected: Boolean) : INetworkManager {
         private val connected = MutableStateFlow(initialConnected)
 
@@ -226,6 +273,17 @@ class HomeViewModelTest {
 
         override suspend fun getMoviesByGenre(genreId: Int, page: Int): ResultData<MoviePage, String> =
             ResultData.Success(MoviePage(emptyList(), page, 1))
+
+        override suspend fun discoverMovies(filter: MovieDiscoverFilter, page: Int): ResultData<MoviePage, String> {
+            val movieId = when (filter) {
+                MovieDiscoverFilter.ANIME_HOT -> 30
+                MovieDiscoverFilter.VIETNAMESE_CINEMA -> 31
+                MovieDiscoverFilter.CHINESE_HISTORICAL -> 32
+                MovieDiscoverFilter.KOREAN_DRAMA -> 33
+                else -> 39
+            }
+            return ResultData.Success(MoviePage(listOf(localizedMovie(movieId)), page, 1))
+        }
 
         override suspend fun searchMovie(query: String): ResultData<List<Movie>, String> =
             ResultData.Success(emptyList())

@@ -7,6 +7,7 @@ import com.av.movie.domain.model.Category
 import com.av.movie.domain.model.Genre
 import com.av.movie.domain.model.Movie
 import com.av.movie.domain.model.MovieDetail
+import com.av.movie.domain.model.MovieDiscoverFilter
 import com.av.movie.domain.model.MovieListingSource
 import com.av.movie.domain.model.MoviePage
 import com.av.movie.domain.model.Video
@@ -172,6 +173,84 @@ class MoviePagingSourceTest {
         assertEquals(listOf(20), topRatedPage.data.map { it.id })
     }
 
+    @Test
+    fun loadByCategory_animeHot_usesAnimeHotFilterAndRespectsTotalPages() = runBlocking {
+        val page1Movies = listOf(sampleMovie(101), sampleMovie(102))
+        val page2Movies = listOf(sampleMovie(103))
+        var capturedFilter: MovieDiscoverFilter? = null
+        val pagingSource = MoviePagingSource(
+            movieRepository = FakeMovieRepository(
+                discoverHandler = { filter, page ->
+                    capturedFilter = filter
+                    val movies = if (page == 1) page1Movies else page2Movies
+                    ResultData.Success(MoviePage(movies = movies, page = page, totalPages = 2))
+                }
+            ),
+            source = MovieListingSource.ByCategory(Category.ANIME_HOT)
+        )
+
+        val firstPage = pagingSource.load(
+            PagingSource.LoadParams.Refresh(key = null, loadSize = 20, placeholdersEnabled = false)
+        ) as PagingSource.LoadResult.Page
+        assertEquals(MovieDiscoverFilter.ANIME_HOT, capturedFilter)
+        assertEquals(page1Movies, firstPage.data)
+        assertNull(firstPage.prevKey)
+        assertEquals(2, firstPage.nextKey)
+
+        val lastPage = pagingSource.load(
+            PagingSource.LoadParams.Append(key = 2, loadSize = 20, placeholdersEnabled = false)
+        ) as PagingSource.LoadResult.Page
+        assertEquals(page2Movies, lastPage.data)
+        assertEquals(1, lastPage.prevKey)
+        assertNull(lastPage.nextKey)
+    }
+
+    @Test
+    fun loadByCategory_animeHot_propagatesError() = runBlocking {
+        val pagingSource = MoviePagingSource(
+            movieRepository = FakeMovieRepository(
+                discoverHandler = { _, _ -> ResultData.ApiError("Discover failed") }
+            ),
+            source = MovieListingSource.ByCategory(Category.ANIME_HOT)
+        )
+
+        val result = pagingSource.load(
+            PagingSource.LoadParams.Refresh(key = null, loadSize = 20, placeholdersEnabled = false)
+        )
+
+        assertTrue(result is PagingSource.LoadResult.Error)
+    }
+
+    @Test
+    fun loadByCategory_regionalDiscoverCategories_forwardExactDiscoverFilter() = runBlocking {
+        val categories = listOf(
+            Category.VIETNAMESE_CINEMA to MovieDiscoverFilter.VIETNAMESE_CINEMA,
+            Category.CHINESE_HISTORICAL to MovieDiscoverFilter.CHINESE_HISTORICAL,
+            Category.KOREAN_DRAMA to MovieDiscoverFilter.KOREAN_DRAMA
+        )
+
+        categories.forEach { (category, expectedFilter) ->
+            var capturedFilter: MovieDiscoverFilter? = null
+            val pagingSource = MoviePagingSource(
+                movieRepository = FakeMovieRepository(
+                    discoverHandler = { filter, page ->
+                        capturedFilter = filter
+                        ResultData.Success(MoviePage(listOf(sampleMovie(200)), page, 1))
+                    }
+                ),
+                source = MovieListingSource.ByCategory(category)
+            )
+
+            val result = pagingSource.load(
+                PagingSource.LoadParams.Refresh(key = null, loadSize = 20, placeholdersEnabled = false)
+            ) as PagingSource.LoadResult.Page
+
+            assertEquals(expectedFilter, capturedFilter)
+            assertEquals(listOf(200), result.data.map { it.id })
+            assertNull(result.nextKey)
+        }
+    }
+
     private fun sampleMovie(id: Int) = Movie(
         id = id,
         title = "Movie $id",
@@ -198,6 +277,9 @@ class MoviePagingSourceTest {
         },
         private val moviesByGenreHandler: suspend (Int, Int) -> ResultData<MoviePage, String> = { _, page ->
             ResultData.Success(MoviePage(emptyList(), page, 1))
+        },
+        private val discoverHandler: suspend (MovieDiscoverFilter, Int) -> ResultData<MoviePage, String> = { _, page ->
+            ResultData.Success(MoviePage(emptyList(), page, 1))
         }
     ) : MovieRepository {
         override suspend fun getNowPlayingMovies(page: Int) = ResultData.Success(emptyList<Movie>())
@@ -205,6 +287,7 @@ class MoviePagingSourceTest {
         override suspend fun getTopRatedMovies(page: Int) = topRatedHandler(page)
         override suspend fun getUpcomingMovies(page: Int) = ResultData.Success(emptyList<Movie>())
         override suspend fun getMoviesByGenre(genreId: Int, page: Int) = moviesByGenreHandler(genreId, page)
+        override suspend fun discoverMovies(filter: MovieDiscoverFilter, page: Int) = discoverHandler(filter, page)
         override suspend fun searchMovie(query: String) = ResultData.Success(emptyList<Movie>())
         override suspend fun getRecommendationsForMovie(id: Int) = ResultData.Success(emptyList<Movie>())
         override suspend fun getMovieDetail(id: Int): ResultData<MovieDetail, String> =

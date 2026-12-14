@@ -42,6 +42,17 @@ class CategoryDetailViewModelTest {
     }
 
     @Test
+    fun resolveMovieListingSource_returnsByCategoryForDiscoverCategories() {
+        Category.discoverCategories.forEach { category ->
+            val handle = SavedStateHandle(mapOf("category" to category))
+
+            val source = resolveMovieListingSource(handle)
+
+            assertEquals(MovieListingSource.ByCategory(category), source)
+        }
+    }
+
+    @Test
     fun resolveMovieListingSource_returnsByGenreWhenGenreIdPresent() {
         val handle = SavedStateHandle(mapOf("genreId" to 28, "genreName" to "Action"))
 

@@ -46,6 +46,10 @@
     <string name="home_section_popular">Popular</string>
     <string name="home_category_popular_title">Popular Movies</string>
     <string name="home_category_top_rated_title">Top Rated</string>
+    <string name="home_category_anime_hot_title">Anime Hot</string>
+    <string name="home_category_vietnamese_cinema_title">Vietnamese Cinema</string>
+    <string name="home_category_chinese_historical_title">Chinese Historical</string>
+    <string name="home_category_korean_drama_title">K-Drama</string>
     <string name="home_section_categories">Categories</string>
     <string name="home_see_all">See all</string>
     <string name="home_empty_title">No movies available</string>

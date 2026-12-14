@@ -5,7 +5,9 @@ import androidx.paging.PagingState
 import com.av.movie.data.model.ResultData
 import com.av.movie.domain.model.Category
 import com.av.movie.domain.model.Movie
+import com.av.movie.domain.model.MovieDiscoverFilter
 import com.av.movie.domain.model.MovieListingSource
+import com.av.movie.domain.model.MoviePage
 import com.av.movie.domain.repository.MovieRepository
 
 class MoviePagingSource(
@@ -24,37 +26,57 @@ class MoviePagingSource(
         val prevKey = if (currentPage == 1) null else currentPage - 1
 
         return when (source) {
-            is MovieListingSource.ByCategory -> {
-                val response = when (source.category) {
-                    Category.POPULAR -> movieRepository.getPopularMovies(currentPage)
-                    Category.TOP_RATED -> movieRepository.getTopRatedMovies(currentPage)
-                }
-                when (response) {
-                    is ResultData.ApiError -> LoadResult.Error(Exception(response.body.ifBlank { "API ERROR" }))
-                    is ResultData.OperationError -> LoadResult.Error(response.exception)
-                    is ResultData.Success -> LoadResult.Page(
-                        data = response.data,
-                        prevKey = prevKey,
-                        nextKey = if (response.data.isEmpty()) null else currentPage + 1
-                    )
+            is MovieListingSource.ByCategory -> when (val category = source.category) {
+                Category.POPULAR -> movieRepository.getPopularMovies(currentPage)
+                    .toListLoadResult(prevKey = prevKey, currentPage = currentPage)
+
+                Category.TOP_RATED -> movieRepository.getTopRatedMovies(currentPage)
+                    .toListLoadResult(prevKey = prevKey, currentPage = currentPage)
+
+                Category.ANIME_HOT,
+                Category.VIETNAMESE_CINEMA,
+                Category.CHINESE_HISTORICAL,
+                Category.KOREAN_DRAMA -> {
+                    val filter = requireNotNull(category.discoverFilter)
+                    movieRepository.discoverMovies(filter, currentPage)
+                        .toPageLoadResult(prevKey = prevKey, currentPage = currentPage)
                 }
             }
 
             is MovieListingSource.ByGenre -> {
-                when (val response = movieRepository.getMoviesByGenre(source.genreId, currentPage)) {
-                    is ResultData.ApiError -> LoadResult.Error(Exception(response.body.ifBlank { "API ERROR" }))
-                    is ResultData.OperationError -> LoadResult.Error(response.exception)
-                    is ResultData.Success -> {
-                        val moviePage = response.data
-                        val reachedEnd = moviePage.movies.isEmpty() || moviePage.page >= moviePage.totalPages
-                        LoadResult.Page(
-                            data = moviePage.movies,
-                            prevKey = prevKey,
-                            nextKey = if (reachedEnd) null else currentPage + 1
-                        )
-                    }
-                }
+                movieRepository.getMoviesByGenre(source.genreId, currentPage)
+                    .toPageLoadResult(prevKey = prevKey, currentPage = currentPage)
             }
+        }
+    }
+
+    private fun ResultData<List<Movie>, String>.toListLoadResult(
+        prevKey: Int?,
+        currentPage: Int
+    ): LoadResult<Int, Movie> = when (this) {
+        is ResultData.ApiError -> LoadResult.Error(Exception(body.ifBlank { "API ERROR" }))
+        is ResultData.OperationError -> LoadResult.Error(exception)
+        is ResultData.Success -> LoadResult.Page(
+            data = data,
+            prevKey = prevKey,
+            nextKey = if (data.isEmpty()) null else currentPage + 1
+        )
+    }
+
+    private fun ResultData<MoviePage, String>.toPageLoadResult(
+        prevKey: Int?,
+        currentPage: Int
+    ): LoadResult<Int, Movie> = when (this) {
+        is ResultData.ApiError -> LoadResult.Error(Exception(body.ifBlank { "API ERROR" }))
+        is ResultData.OperationError -> LoadResult.Error(exception)
+        is ResultData.Success -> {
+            val moviePage = data
+            val reachedEnd = moviePage.movies.isEmpty() || moviePage.page >= moviePage.totalPages
+            LoadResult.Page(
+                data = moviePage.movies,
+                prevKey = prevKey,
+                nextKey = if (reachedEnd) null else currentPage + 1
+            )
         }
     }
 }

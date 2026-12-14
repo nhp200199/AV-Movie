@@ -8,6 +8,7 @@ import com.av.movie.core.network.networkReconnections
 import com.av.movie.core.network.toDataErrorType
 import com.av.movie.data.model.ResultData
 import com.av.movie.domain.model.AppLanguage
+import com.av.movie.domain.model.Category
 import com.av.movie.domain.model.Genre
 import com.av.movie.domain.model.Movie
 import com.av.movie.domain.repository.LanguageRepository
@@ -28,13 +29,15 @@ data class HomeData(
     val nowPlayingMovies: List<Movie> = emptyList(),
     val popularMovies: List<Movie> = emptyList(),
     val genres: List<Genre> = emptyList(),
-    val topRatedMovies: List<Movie> = emptyList()
+    val topRatedMovies: List<Movie> = emptyList(),
+    val discoverSections: Map<Category, List<Movie>> = emptyMap()
 ) {
     val isEmpty: Boolean
         get() = nowPlayingMovies.isEmpty() &&
             popularMovies.isEmpty() &&
             genres.isEmpty() &&
-            topRatedMovies.isEmpty()
+            topRatedMovies.isEmpty() &&
+            discoverSections.values.all { it.isEmpty() }
 }
 
 sealed class HomeUiState {
@@ -112,18 +115,23 @@ class HomeViewModel internal constructor(
             val nowPlayingMoviesDeferred = async { movieRepository.getNowPlayingMovies() }
             val genreDeferred = async { movieRepository.getMovieGenres() }
             val topRatedMoviesDeferred = async { movieRepository.getTopRatedMovies() }
+            val discoverDeferredMap = Category.discoverCategories.associateWith { category ->
+                val filter = requireNotNull(category.discoverFilter)
+                async { movieRepository.discoverMovies(filter = filter) }
+            }
 
             val nowPlayingMoviesResult = nowPlayingMoviesDeferred.await()
             val popularMoviesResult = popularMoviesDeferred.await()
             val genreResult = genreDeferred.await()
             val topRatedMoviesResult = topRatedMoviesDeferred.await()
+            val discoverResults = discoverDeferredMap.mapValues { (_, deferred) -> deferred.await() }
 
             val listOfResults = listOf(
                 nowPlayingMoviesResult,
                 popularMoviesResult,
                 genreResult,
                 topRatedMoviesResult
-            )
+            ) + discoverResults.values
 
             val failedErrorTypes = listOfResults.mapNotNull { it.toDataErrorType() }
             if (failedErrorTypes.isNotEmpty()) {
@@ -140,6 +148,9 @@ class HomeViewModel internal constructor(
             val popularMovies = (popularMoviesResult as ResultData.Success).data
             val genres = (genreResult as ResultData.Success).data
             val topRatedMovies = (topRatedMoviesResult as ResultData.Success).data
+            val discoverSections = discoverResults.mapValues { (_, result) ->
+                (result as ResultData.Success).data.movies
+            }
 
             hasLoadedForCurrentLanguage = true
             _uiState.value = HomeUiState.Success(
@@ -147,7 +158,8 @@ class HomeViewModel internal constructor(
                     nowPlayingMovies = nowPlayingMovies,
                     popularMovies = popularMovies,
                     genres = genres,
-                    topRatedMovies = topRatedMovies
+                    topRatedMovies = topRatedMovies,
+                    discoverSections = discoverSections
                 )
             )
         }

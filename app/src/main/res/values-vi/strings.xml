@@ -46,6 +46,10 @@
     <string name="home_section_popular">Phổ biến</string>
     <string name="home_category_popular_title">Phim phổ biến</string>
     <string name="home_category_top_rated_title">Đánh giá cao</string>
+    <string name="home_category_anime_hot_title">Anime Hot</string>
+    <string name="home_category_vietnamese_cinema_title">Phim Việt chiếu rạp</string>
+    <string name="home_category_chinese_historical_title">Phim Trung cổ trang</string>
+    <string name="home_category_korean_drama_title">K-Drama</string>
     <string name="home_section_categories">Thể loại</string>
     <string name="home_see_all">Xem tất cả</string>
     <string name="home_empty_title">Chưa có dữ liệu phim</string>
