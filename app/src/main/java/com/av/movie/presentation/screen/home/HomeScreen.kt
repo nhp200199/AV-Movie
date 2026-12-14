@@ -285,6 +285,35 @@ fun HomeScreen(
                                 )
                             }
                         }
+
+                        Category.discoverCategories.forEach { category ->
+                            val movies = homeData.discoverSections[category].orEmpty()
+                            if (movies.isNotEmpty()) {
+                                item(key = category.name.lowercase(), contentType = "movie_row") {
+                                    Spacer(modifier = Modifier.height(24.dp))
+                                    MovieCategorySection(
+                                        title = stringResource(category.titleRes()),
+                                        category = category,
+                                        movies = movies,
+                                        onNavigateToCategoryDetail = { selectedCategory ->
+                                            analyticsTracker.track(
+                                                AnalyticsEvent.HomeSeeAllClick(selectedCategory.name.lowercase())
+                                            )
+                                            onNavigateToCategoryDetail(selectedCategory)
+                                        },
+                                        onNavigateToMovieDetail = { movie ->
+                                            analyticsTracker.track(
+                                                AnalyticsEvent.MovieCardClick(
+                                                    movieId = movie.id,
+                                                    source = category.analyticsSource()
+                                                )
+                                            )
+                                            onNavigateToMovieDetail(movie)
+                                        }
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -690,6 +719,19 @@ fun MovieCategorySection(
 fun Category.titleRes(): Int = when (this) {
     Category.POPULAR -> R.string.home_category_popular_title
     Category.TOP_RATED -> R.string.home_category_top_rated_title
+    Category.ANIME_HOT -> R.string.home_category_anime_hot_title
+    Category.VIETNAMESE_CINEMA -> R.string.home_category_vietnamese_cinema_title
+    Category.CHINESE_HISTORICAL -> R.string.home_category_chinese_historical_title
+    Category.KOREAN_DRAMA -> R.string.home_category_korean_drama_title
+}
+
+private fun Category.analyticsSource(): String = when (this) {
+    Category.POPULAR -> AnalyticsMovieSources.HOME_POPULAR
+    Category.TOP_RATED -> AnalyticsMovieSources.HOME_TOP_RATED
+    Category.ANIME_HOT -> AnalyticsMovieSources.HOME_ANIME_HOT
+    Category.VIETNAMESE_CINEMA -> AnalyticsMovieSources.HOME_VIETNAMESE_CINEMA
+    Category.CHINESE_HISTORICAL -> AnalyticsMovieSources.HOME_CHINESE_HISTORICAL
+    Category.KOREAN_DRAMA -> AnalyticsMovieSources.HOME_KOREAN_DRAMA
 }
 
 //---PREVIEW

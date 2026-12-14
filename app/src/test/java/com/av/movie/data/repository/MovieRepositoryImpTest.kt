@@ -16,6 +16,7 @@ import com.av.movie.data.model.ProductionCountry
 import com.av.movie.data.model.ResultData
 import com.av.movie.data.model.VideoListDTO
 import com.av.movie.domain.model.AppLanguage
+import com.av.movie.domain.model.MovieDiscoverFilter
 import com.av.movie.domain.repository.LanguageRepository
 import com.av.movie.domain.repository.MovieRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -113,6 +114,84 @@ class MovieRepositoryImpTest {
     }
 
     @Test
+    fun discoverMovies_forwardsFilterParametersLanguageAndPageAndMapsMoviePage() = runBlocking {
+        var capturedFilter: MovieDiscoverFilter? = null
+        var capturedPage: Int? = null
+        var capturedLanguage: String? = null
+        val repository = createRepository(
+            discoverMoviesResponse = { filter, page, language ->
+                capturedFilter = filter
+                capturedPage = page
+                capturedLanguage = language
+                ResultData.Success(samplePagingDto(page = page, totalPages = 4))
+            }
+        )
+
+        val result = repository.discoverMovies(filter = MovieDiscoverFilter.ANIME_HOT, page = 2)
+
+        assertEquals(MovieDiscoverFilter.ANIME_HOT, capturedFilter)
+        assertEquals("16", capturedFilter?.withGenres)
+        assertEquals("ja", capturedFilter?.withOriginalLanguage)
+        assertEquals("210024", capturedFilter?.withKeywords)
+        assertEquals("popularity.desc", capturedFilter?.sortBy)
+        assertEquals(100, capturedFilter?.minVoteCount)
+        assertEquals(6.5, capturedFilter?.minVoteAverage)
+        assertEquals(2, capturedPage)
+        assertEquals("vi", capturedLanguage)
+        assertTrue(result is ResultData.Success)
+        val moviePage = (result as ResultData.Success).data
+        assertEquals(2, moviePage.page)
+        assertEquals(4, moviePage.totalPages)
+        assertEquals(listOf(42), moviePage.movies.map { it.id })
+    }
+
+    @Test
+    fun discoverMovies_forwardsOriginCountryAndRegionalPresets() = runBlocking {
+        val capturedFilters = mutableListOf<MovieDiscoverFilter>()
+        val repository = createRepository(
+            discoverMoviesResponse = { filter, page, _ ->
+                capturedFilters += filter
+                ResultData.Success(samplePagingDto(page = page, totalPages = 1))
+            }
+        )
+
+        repository.discoverMovies(filter = MovieDiscoverFilter.VIETNAMESE_CINEMA, page = 1)
+        repository.discoverMovies(filter = MovieDiscoverFilter.CHINESE_HISTORICAL, page = 1)
+        repository.discoverMovies(filter = MovieDiscoverFilter.KOREAN_DRAMA, page = 1)
+
+        assertEquals(
+            listOf(
+                MovieDiscoverFilter.VIETNAMESE_CINEMA,
+                MovieDiscoverFilter.CHINESE_HISTORICAL,
+                MovieDiscoverFilter.KOREAN_DRAMA
+            ),
+            capturedFilters
+        )
+        assertEquals("VN", capturedFilters[0].withOriginCountry)
+        assertEquals(5, capturedFilters[0].minVoteCount)
+        assertEquals("zh", capturedFilters[1].withOriginalLanguage)
+        assertEquals("36", capturedFilters[1].withGenres)
+        assertEquals(30, capturedFilters[1].minVoteCount)
+        assertEquals("ko", capturedFilters[2].withOriginalLanguage)
+        assertEquals("18", capturedFilters[2].withGenres)
+        assertEquals(50, capturedFilters[2].minVoteCount)
+    }
+
+    @Test
+    fun discoverMovies_propagatesApiError() = runBlocking {
+        val repository = createRepository(
+            discoverMoviesResponse = { _, _, _ ->
+                ResultData.ApiError(body = "Discover error")
+            }
+        )
+
+        val result = repository.discoverMovies(filter = MovieDiscoverFilter.ANIME_HOT, page = 1)
+
+        assertTrue(result is ResultData.ApiError)
+        assertEquals("Discover error", (result as ResultData.ApiError).body)
+    }
+
+    @Test
     fun localizedMovieEndpoints_forwardCurrentLanguageAndReactToLanguageChanges() = runBlocking {
         val languageRepository = FakeLanguageRepository(AppLanguage.VIETNAMESE)
         val capturedCalls = mutableListOf<Pair<String, String>>()
@@ -126,6 +205,7 @@ class MovieRepositoryImpTest {
         repository.getTopRatedMovies(page = 1)
         repository.getUpcomingMovies(page = 1)
         repository.getMoviesByGenre(genreId = 28, page = 1)
+        repository.discoverMovies(filter = MovieDiscoverFilter.ANIME_HOT, page = 1)
         repository.searchMovie(query = "Dune")
         repository.getRecommendationsForMovie(id = 10)
         repository.getMovieDetail(id = 10)
@@ -139,6 +219,7 @@ class MovieRepositoryImpTest {
                 "topRated" to "vi",
                 "upcoming" to "vi",
                 "byGenre" to "vi",
+                "discover" to "vi",
                 "search" to "vi",
                 "recommendations" to "vi",
                 "detail" to "vi",
@@ -156,6 +237,7 @@ class MovieRepositoryImpTest {
         repository.getTopRatedMovies(page = 1)
         repository.getUpcomingMovies(page = 1)
         repository.getMoviesByGenre(genreId = 28, page = 1)
+        repository.discoverMovies(filter = MovieDiscoverFilter.ANIME_HOT, page = 1)
         repository.searchMovie(query = "Dune")
         repository.getRecommendationsForMovie(id = 10)
         repository.getMovieDetail(id = 10)
@@ -169,6 +251,7 @@ class MovieRepositoryImpTest {
                 "topRated" to "en",
                 "upcoming" to "en",
                 "byGenre" to "en",
+                "discover" to "en",
                 "search" to "en",
                 "recommendations" to "en",
                 "detail" to "en",
@@ -203,6 +286,9 @@ class MovieRepositoryImpTest {
         onCastCall: (Int) -> Unit = {},
         moviesByGenreResponse: suspend (Int, Int, String) -> ResultData<PagingDTO<MoviePreviewDTO>, String> = { _, page, _ ->
             ResultData.Success(samplePagingDto(page = page, totalPages = 1))
+        },
+        discoverMoviesResponse: suspend (MovieDiscoverFilter, Int, String) -> ResultData<PagingDTO<MoviePreviewDTO>, String> = { _, page, _ ->
+            ResultData.Success(samplePagingDto(page = page, totalPages = 1))
         }
     ): MovieRepositoryImp {
         val fakeApi = object : MovieApi {
@@ -233,6 +319,33 @@ class MovieRepositoryImpTest {
             ): ResultData<PagingDTO<MoviePreviewDTO>, String> {
                 onCall("byGenre", language)
                 return moviesByGenreResponse(genreId, page, language)
+            }
+
+            override suspend fun discoverMovies(
+                page: Int,
+                language: String,
+                withGenres: String?,
+                withOriginalLanguage: String?,
+                withOriginCountry: String?,
+                withKeywords: String?,
+                sortBy: String?,
+                minVoteCount: Int?,
+                minVoteAverage: Double?
+            ): ResultData<PagingDTO<MoviePreviewDTO>, String> {
+                onCall("discover", language)
+                return discoverMoviesResponse(
+                    MovieDiscoverFilter(
+                        withGenres = withGenres,
+                        withOriginalLanguage = withOriginalLanguage,
+                        withOriginCountry = withOriginCountry,
+                        withKeywords = withKeywords,
+                        sortBy = sortBy,
+                        minVoteCount = minVoteCount,
+                        minVoteAverage = minVoteAverage
+                    ),
+                    page,
+                    language
+                )
             }
 
             override suspend fun searchMovie(query: String, language: String): ResultData<PagingDTO<MoviePreviewDTO>, String> {

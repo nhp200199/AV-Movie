@@ -14,6 +14,7 @@ import com.av.movie.domain.model.Cast
 import com.av.movie.domain.model.Genre
 import com.av.movie.domain.model.Movie
 import com.av.movie.domain.model.MovieDetail
+import com.av.movie.domain.model.MovieDiscoverFilter
 import com.av.movie.domain.model.MoviePage
 import com.av.movie.domain.model.Video
 import com.av.movie.domain.repository.LanguageRepository
@@ -50,13 +51,20 @@ class MovieRepositoryImp @Inject constructor(
             genreId = genreId,
             page = page,
             language = currentLanguageCode
-        ).map { paging ->
-            MoviePage(
-                movies = paging.results.orEmpty().map(moviePreviewMapper::map),
-                page = paging.page,
-                totalPages = paging.totalPages
-            )
-        }
+        ).mapPagingToMoviePage()
+
+    override suspend fun discoverMovies(filter: MovieDiscoverFilter, page: Int): ResultData<MoviePage, String> =
+        movieApi.discoverMovies(
+            page = page,
+            language = currentLanguageCode,
+            withGenres = filter.withGenres,
+            withOriginalLanguage = filter.withOriginalLanguage,
+            withOriginCountry = filter.withOriginCountry,
+            withKeywords = filter.withKeywords,
+            sortBy = filter.sortBy,
+            minVoteCount = filter.minVoteCount,
+            minVoteAverage = filter.minVoteAverage
+        ).mapPagingToMoviePage()
 
     override suspend fun searchMovie(query: String): ResultData<List<Movie>, String> =
         fetchMovies { movieApi.searchMovie(query = query, language = currentLanguageCode) }
@@ -89,4 +97,13 @@ class MovieRepositoryImp @Inject constructor(
             paging.results.orEmpty().map(moviePreviewMapper::map)
         }
     }
+
+    private fun ResultData<PagingDTO<MoviePreviewDTO>, String>.mapPagingToMoviePage(): ResultData<MoviePage, String> =
+        map { paging ->
+            MoviePage(
+                movies = paging.results.orEmpty().map(moviePreviewMapper::map),
+                page = paging.page,
+                totalPages = paging.totalPages
+            )
+        }
 }

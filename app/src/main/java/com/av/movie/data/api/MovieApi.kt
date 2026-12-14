@@ -43,6 +43,19 @@ interface MovieApi {
         @Query("language") language: String
     ): ResultData<PagingDTO<MoviePreviewDTO>, String>
 
+    @GET("discover/movie")
+    suspend fun discoverMovies(
+        @Query("page") page: Int,
+        @Query("language") language: String,
+        @Query("with_genres") withGenres: String? = null,
+        @Query("with_original_language") withOriginalLanguage: String? = null,
+        @Query("with_origin_country") withOriginCountry: String? = null,
+        @Query("with_keywords") withKeywords: String? = null,
+        @Query("sort_by") sortBy: String? = null,
+        @Query("vote_count.gte") minVoteCount: Int? = null,
+        @Query("vote_average.gte") minVoteAverage: Double? = null
+    ): ResultData<PagingDTO<MoviePreviewDTO>, String>
+
     @GET("search/movie")
     suspend fun searchMovie(
         @Query("query") query: String,
