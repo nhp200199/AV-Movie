@@ -12,3 +12,6 @@ local.properties
 /.agents/verify/
 .kotlin/
 app/google-services.json
+*.jks
+*.keystore
+keystore.properties
