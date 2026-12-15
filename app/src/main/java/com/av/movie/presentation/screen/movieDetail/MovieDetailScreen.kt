@@ -162,6 +162,8 @@ enum class OtherInformationScreen(
 @Composable
 fun MovieDetailScreenVM(
     movie: Movie,
+    switchedReviewVideoId: String? = null,
+    onSwitchedReviewVideoConsumed: () -> Unit = {},
     onBackClick: () -> Unit = {},
     onNavigateToMovieDetail: (Movie) -> Unit = {},
     onNavigateToVideoPlayer: (
@@ -184,6 +186,14 @@ fun MovieDetailScreenVM(
 
     LaunchedEffect(movie.id) {
         viewModel.loadMovieDetail(movie)
+    }
+
+    LaunchedEffect(switchedReviewVideoId) {
+        val targetVideoId = switchedReviewVideoId
+        if (!targetVideoId.isNullOrBlank()) {
+            viewModel.selectReviewSourceByVideoId(targetVideoId)
+            onSwitchedReviewVideoConsumed()
+        }
     }
 
     val uiState by viewModel.detailMovieState.collectAsStateWithLifecycle()

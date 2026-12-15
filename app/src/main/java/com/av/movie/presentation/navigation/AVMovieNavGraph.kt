@@ -3,7 +3,9 @@ package com.av.movie.presentation.navigation
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -125,8 +127,15 @@ fun AVMovieNavGraph() {
             typeMap = mapOf(typeOf<MovieNavPayload>() to MovieNavType)
         ) { backStackEntry ->
             val route = backStackEntry.toRoute<MovieDetail>()
+            val switchedReviewVideoId by backStackEntry.savedStateHandle
+                .getStateFlow<String?>(SWITCHED_REVIEW_VIDEO_ID_KEY, null)
+                .collectAsStateWithLifecycle()
             MovieDetailScreenVM(
                 movie = route.movie.toDomain(),
+                switchedReviewVideoId = switchedReviewVideoId,
+                onSwitchedReviewVideoConsumed = {
+                    backStackEntry.savedStateHandle.remove<String>(SWITCHED_REVIEW_VIDEO_ID_KEY)
+                },
                 onBackClick = { navController.navigateUp() },
                 onNavigateToMovieDetail = { selectedMovie ->
                     navController.navigate(MovieDetail(selectedMovie.toNavPayload()))
@@ -176,6 +185,13 @@ fun AVMovieNavGraph() {
                 trackProgress = route.trackProgress,
                 entrySource = route.entrySource,
                 fallbackSources = decodeFallbackSources(route.fallbackSourcesEncoded),
+                onActiveVideoChanged = { activeVideoId ->
+                    if (route.trackProgress && activeVideoId != route.videoId) {
+                        navController.previousBackStackEntry
+                            ?.savedStateHandle
+                            ?.set(SWITCHED_REVIEW_VIDEO_ID_KEY, activeVideoId)
+                    }
+                },
                 onBackClick = { navController.navigateUp() }
             )
         }
@@ -183,3 +199,4 @@ fun AVMovieNavGraph() {
 }
 
 private const val SCREEN_TRANSITION_DURATION_MS = 300
+private const val SWITCHED_REVIEW_VIDEO_ID_KEY = "switched_review_video_id"

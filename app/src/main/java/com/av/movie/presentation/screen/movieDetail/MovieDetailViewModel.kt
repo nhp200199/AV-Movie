@@ -340,6 +340,21 @@ class MovieDetailViewModel internal constructor(
         }
     }
 
+    fun selectReviewSourceByVideoId(videoId: String) {
+        if (videoId.isBlank()) return
+        lastSavedWatchVideoId = videoId
+        val currentState = _reviewSourcesState.value
+        val matched = currentState.sources.firstOrNull { source ->
+            source.isEmbeddable &&
+                source.videoId.ifBlank { extractYouTubeVideoId(source.youtubeUrl).orEmpty() } == videoId
+        } ?: currentState.sources.firstOrNull { source ->
+            source.videoId.ifBlank { extractYouTubeVideoId(source.youtubeUrl).orEmpty() } == videoId
+        }
+        if (matched != null) {
+            _reviewSourcesState.value = currentState.withSelectedSource(matched.id)
+        }
+    }
+
     fun onShowOtherLanguageReviewsClick() {
         allowOtherLanguagesForCurrentMovie = true
         recomputeReviewSources(preserveSelection = false)
@@ -457,6 +472,7 @@ class MovieDetailViewModel internal constructor(
                         )
                     }
                     lastSavedWatchVideoId = watchProgressRepository.getProgressByMovieId(movie.id)?.videoId
+                        ?: lastSavedWatchVideoId
                     recomputeReviewSources(preserveSelection = preserveSelection)
                 }
 
