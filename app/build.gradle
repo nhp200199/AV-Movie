@@ -18,6 +18,40 @@ if (localPropertiesFile.exists()) {
     localPropertiesFile.withInputStream { localProperties.load(it) }
 }
 
+def keystoreProperties = new java.util.Properties()
+def keystorePropertiesFile = rootProject.file("keystore.properties")
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
+}
+
+def readSigningProp = { String key ->
+    (keystoreProperties.getProperty(key)
+        ?: localProperties.getProperty(key)
+        ?: System.getenv(key)
+        ?: "").trim()
+}
+
+def releaseStoreFilePath = readSigningProp("RELEASE_STORE_FILE")
+def releaseStorePassword = readSigningProp("RELEASE_STORE_PASSWORD")
+def releaseKeyAlias = readSigningProp("RELEASE_KEY_ALIAS")
+def releaseKeyPassword = readSigningProp("RELEASE_KEY_PASSWORD")
+def hasAnyReleaseSigningProp = [
+    releaseStoreFilePath,
+    releaseStorePassword,
+    releaseKeyAlias,
+    releaseKeyPassword
+].any { !it.isEmpty() }
+def hasReleaseSigning = !releaseStoreFilePath.isEmpty() &&
+    !releaseStorePassword.isEmpty() &&
+    !releaseKeyAlias.isEmpty() &&
+    !releaseKeyPassword.isEmpty()
+
+if (hasAnyReleaseSigningProp && !hasReleaseSigning) {
+    throw new GradleException(
+        "Incomplete release signing config. Set RELEASE_STORE_FILE, RELEASE_STORE_PASSWORD, RELEASE_KEY_ALIAS, and RELEASE_KEY_PASSWORD in keystore.properties, local.properties, or environment variables."
+    )
+}
+
 android {
     namespace 'com.av.avmovie'
     compileSdk 37
@@ -51,8 +85,26 @@ android {
         buildConfigField("boolean", "FEEDBACK_ENABLED", readLocalBool("FEEDBACK_ENABLED", false))
     }
 
+    signingConfigs {
+        release {
+            if (hasReleaseSigning) {
+                storeFile(
+                    releaseStoreFilePath.startsWith("~/")
+                        ? new File(System.getProperty("user.home"), releaseStoreFilePath.substring(2))
+                        : rootProject.file(releaseStoreFilePath)
+                )
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
