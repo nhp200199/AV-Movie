@@ -90,6 +90,7 @@ fun VideoPlayerScreenVM(
     trackProgress: Boolean = false,
     entrySource: String = "movie_detail",
     fallbackSources: List<VideoFallbackSource> = emptyList(),
+    onActiveVideoChanged: (String) -> Unit = {},
     onBackClick: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: VideoPlayerViewModel = hiltViewModel()
@@ -116,6 +117,12 @@ fun VideoPlayerScreenVM(
     val effectiveVideoId = uiState.activeVideoId.ifBlank { videoId }
     val effectiveTitle = uiState.activeTitle.ifBlank { title }
     val effectiveSubtitle = uiState.activeSubtitle.ifBlank { subtitle }
+
+    LaunchedEffect(uiState.activeVideoId) {
+        if (uiState.activeVideoId.isNotBlank() && uiState.activeVideoId != videoId) {
+            onActiveVideoChanged(uiState.activeVideoId)
+        }
+    }
 
     VideoPlayerScreen(
         videoId = effectiveVideoId,

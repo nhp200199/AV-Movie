@@ -316,6 +316,8 @@ class MovieDetailViewModelTest {
             viewModel.loadMovieDetail(sampleMovie(id = 558449))
             viewModel.detailMovieState.first { it is MovieDetailUiState.Success }
 
+            assertEquals("r1", viewModel.reviewSourcesState.value.selectedSourceId)
+
             viewModel.selectReviewSource("r2")
             viewModel.toggleSave()
 
@@ -357,6 +359,55 @@ class MovieDetailViewModelTest {
             )
 
             collector.cancel()
+        } finally {
+            testScope.cancel()
+        }
+    }
+
+    @Test
+    fun selectReviewSourceByVideoId_switchesSelectedReviewToWorkingLinkWhenReturningFromPlayer() = runBlocking {
+        val reviewRepo = FakeReviewRepository {
+            ResultData.Success(
+                listOf(
+                    ReviewSource(
+                        id = "r1",
+                        title = "Broken Review",
+                        channelName = "Channel A",
+                        youtubeUrl = "https://youtu.be/aaa111",
+                        videoId = "aaa111",
+                        isEmbeddable = true
+                    ),
+                    ReviewSource(
+                        id = "r2",
+                        title = "Working Review",
+                        channelName = "Channel B",
+                        youtubeUrl = "https://youtu.be/bbb222",
+                        videoId = "bbb222",
+                        isEmbeddable = true
+                    )
+                )
+            )
+        }
+        val testScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        try {
+            val viewModel = createViewModel(
+                reviewRepo = reviewRepo,
+                testScope = testScope
+            )
+            viewModel.loadMovieDetail(sampleMovie(id = 558449))
+            viewModel.detailMovieState.first { it is MovieDetailUiState.Success }
+
+            assertEquals("r1", viewModel.reviewSourcesState.value.selectedSourceId)
+
+            // User switched from broken aaa111 to working bbb222 in VideoPlayer
+            viewModel.selectReviewSourceByVideoId("bbb222")
+
+            assertEquals("r2", viewModel.reviewSourcesState.value.selectedSourceId)
+            assertEquals("Working Review", viewModel.reviewSourcesState.value.selectedSource?.title)
+
+            // Preserved across language change / reload
+            viewModel.loadMovieDetail(sampleMovie(id = 558449), forceRefresh = true)
+            assertEquals("r2", viewModel.reviewSourcesState.value.selectedSourceId)
         } finally {
             testScope.cancel()
         }
