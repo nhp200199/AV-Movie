@@ -1,12 +1,14 @@
 package com.av.movie.presentation.screen.movieDetail
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.rememberScrollableState
 import androidx.compose.foundation.gestures.scrollable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -88,7 +90,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -203,10 +204,9 @@ fun MovieDetailScreenVM(
     val isSaved by viewModel.isSaved.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val isDarkTheme = LocalAVMovieColors.current.isDark
-    var isToolbarCollapsed by remember { mutableStateOf(false) }
 
     ConfigureSystemBars(
-        darkStatusBarIcons = if (isToolbarCollapsed) !isDarkTheme else false,
+        darkStatusBarIcons = !isDarkTheme,
         darkNavigationBarIcons = !isDarkTheme
     )
 
@@ -307,8 +307,7 @@ fun MovieDetailScreenVM(
         },
         onSaveClick = viewModel::toggleSave,
         onRetry = viewModel::retry,
-        onNavigateToMovieDetail = onNavigateToMovieDetail,
-        onToolbarCollapsedChanged = { isToolbarCollapsed = it }
+        onNavigateToMovieDetail = onNavigateToMovieDetail
     )
 
     pendingExternalReviewSource?.let { source ->
@@ -367,8 +366,7 @@ fun MovieDetailScreen(
     onTrailerClick: (Video) -> Unit = {},
     onSaveClick: () -> Unit = {},
     onRetry: () -> Unit = {},
-    onNavigateToMovieDetail: (Movie) -> Unit = {},
-    onToolbarCollapsedChanged: (Boolean) -> Unit = {}
+    onNavigateToMovieDetail: (Movie) -> Unit = {}
 ) {
     val detail = uiState.data
     val backgroundColor = MaterialTheme.colorScheme.background
@@ -422,13 +420,6 @@ fun MovieDetailScreen(
             val clampedOffset = headerOffsetPx.coerceIn(-maxCollapse.toFloat(), 0f)
             (-clampedOffset / maxCollapse.toFloat()).coerceIn(0f, 1f)
         }
-    }
-
-    val isToolbarCollapsed by remember {
-        derivedStateOf { collapseFraction >= TOOLBAR_COLLAPSE_THRESHOLD }
-    }
-    LaunchedEffect(isToolbarCollapsed) {
-        onToolbarCollapsedChanged(isToolbarCollapsed)
     }
 
     fun applyHeaderScrollDelta(delta: Float): Float {
@@ -1219,6 +1210,20 @@ fun Overview(
 
     Column(
         modifier = modifier
+            .fillMaxWidth()
+            .animateContentSize()
+            .then(
+                if (shouldShowMore) {
+                    Modifier.clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) {
+                        showFullText = !showFullText
+                    }
+                } else {
+                    Modifier
+                }
+            )
     ) {
         Text(
             text = buildAnnotatedString {
@@ -1230,11 +1235,7 @@ fun Overview(
                             fontWeight = FontWeight.SemiBold
                         )
                     ) {
-                        pushLink(LinkAnnotation.Clickable(action) {
-                            showFullText = !showFullText
-                        })
                         append(action)
-                        pop()
                     }
                 }
             },

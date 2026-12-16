@@ -22,6 +22,8 @@ class VipRepositoryImpTest {
         )
         assertFalse(repository.hasAccess(VipFeature.THEME_SWITCHING))
         assertFalse(repository.observeAccess(VipFeature.THEME_SWITCHING).first())
+        assertFalse(repository.hasAccess(VipFeature.PREDICTIVE_BACK))
+        assertFalse(repository.observeAccess(VipFeature.PREDICTIVE_BACK).first())
     }
 
     @Test
@@ -35,5 +37,7 @@ class VipRepositoryImpTest {
         )
         assertTrue(repository.hasAccess(VipFeature.THEME_SWITCHING))
         assertTrue(repository.observeAccess(VipFeature.THEME_SWITCHING).first())
+        assertTrue(repository.hasAccess(VipFeature.PREDICTIVE_BACK))
+        assertTrue(repository.observeAccess(VipFeature.PREDICTIVE_BACK).first())
     }
 }

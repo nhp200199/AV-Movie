@@ -1,6 +1,7 @@
 package com.av.movie.presentation.screen.main
 
 import android.util.Log
+import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.EnterTransition
@@ -51,6 +52,7 @@ import com.av.movie.domain.model.Category
 import com.av.movie.domain.model.Genre
 import com.av.movie.domain.model.Movie
 import com.av.movie.domain.model.WatchProgress
+import com.av.movie.presentation.components.LocalVipAccess
 import com.av.movie.presentation.navigation.Explore
 import com.av.movie.presentation.navigation.ExploreNested
 import com.av.movie.presentation.navigation.Favourites
@@ -58,6 +60,7 @@ import com.av.movie.presentation.navigation.FavouritesNested
 import com.av.movie.presentation.navigation.Home
 import com.av.movie.presentation.navigation.NestedHome
 import com.av.movie.presentation.navigation.Setting
+import com.av.movie.presentation.navigation.shouldInterceptBackWithoutPredictiveAnimation
 import com.av.movie.presentation.screen.archive.ArchiveScreenVM
 import com.av.movie.presentation.screen.explore.ExploreScreenVM
 import com.av.movie.presentation.screen.explore.ExploreViewModel
@@ -90,6 +93,7 @@ val topLevelScreens = listOf(
 @Composable
 fun MainScreen(
     onNavigateMovieDetail: (Movie) -> Unit,
+    isActiveDestination: Boolean = true,
     onNavigateToSearch: () -> Unit = {},
     onNavigateToCategoryDetail: (Category) -> Unit = {},
     onNavigateToGenreDetail: (Genre) -> Unit = {},
@@ -97,17 +101,18 @@ fun MainScreen(
 ) {
     val extendedColors = LocalAVMovieColors.current
     val isDarkTheme = extendedColors.isDark
+    val vipAccess = LocalVipAccess.current
     val navHostController = rememberNavController()
     val navBackStackEntry by navHostController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
-    val isHomeDestination = currentDestination == null || currentDestination.hasRoute<Home>()
+    val canPopInnerTab = navBackStackEntry != null && navHostController.previousBackStackEntry != null
     val scaffoldBackgroundColor = MaterialTheme.colorScheme.background
     val bottomBarSurfaceColor = MaterialTheme.colorScheme.surface
     val selectedIconTint = MaterialTheme.colorScheme.onSurface
     val unselectedIconTint = extendedColors.textMuted
 
     ConfigureSystemBars(
-        darkStatusBarIcons = if (isHomeDestination) false else !isDarkTheme,
+        darkStatusBarIcons = !isDarkTheme,
         darkNavigationBarIcons = !isDarkTheme
     )
 
@@ -255,5 +260,15 @@ fun MainScreen(
                 }
             }
         }
+    }
+
+    BackHandler(
+        enabled = shouldInterceptBackWithoutPredictiveAnimation(
+            vipAccess = vipAccess,
+            canNavigateBack = canPopInnerTab,
+            isHostActive = isActiveDestination
+        )
+    ) {
+        navHostController.popBackStack()
     }
 }
