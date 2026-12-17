@@ -193,10 +193,10 @@ class VideoPlayerViewModel internal constructor(
         scope.launch {
             val saved = watchProgressRepository.getProgressByMovieId(movieId)
             val isResume = saved != null && saved.videoId == videoId && saved.positionSeconds > 0f
-            val resolvedStartSeconds = if (isResume) {
-                saved!!.positionSeconds
-            } else {
-                routeStartSeconds.coerceAtLeast(0f)
+            val resolvedStartSeconds = when {
+                isResume -> resolveResumeStartSeconds(saved!!.positionSeconds)
+                routeStartSeconds > 0f -> resolveResumeStartSeconds(routeStartSeconds)
+                else -> 0f
             }
 
             val currentLang = languageRepository.currentLanguage.value
@@ -445,3 +445,8 @@ class VideoPlayerViewModel internal constructor(
         val entrySource: String
     )
 }
+
+internal const val CONTINUE_WATCHING_REWIND_SECONDS = 10f
+
+internal fun resolveResumeStartSeconds(savedPositionSeconds: Float): Float =
+    (savedPositionSeconds - CONTINUE_WATCHING_REWIND_SECONDS).coerceAtLeast(0f)
