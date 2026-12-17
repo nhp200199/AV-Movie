@@ -33,7 +33,7 @@ data class MovieDiscoverFilter(
         )
 
         val KOREAN_DRAMA = MovieDiscoverFilter(
-            withGenres = "18",
+            withGenres = "18|10751|10749|53",
             withOriginalLanguage = "ko",
             sortBy = "popularity.desc",
             minVoteCount = 50
