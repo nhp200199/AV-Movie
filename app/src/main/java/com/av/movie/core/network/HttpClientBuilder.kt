@@ -1,6 +1,7 @@
 package com.av.movie.core.network
 
 import com.av.avmovie.BuildConfig
+import okhttp3.Dispatcher
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
@@ -8,6 +9,12 @@ import java.util.concurrent.TimeUnit
 
 class HttpClientBuilder {
     companion object {
+        internal const val DEFAULT_CONNECT_TIMEOUT_SEC = 8L
+        internal const val DEFAULT_READ_WRITE_TIMEOUT_SEC = 10L
+        internal const val DEFAULT_CALL_TIMEOUT_SEC = 15L
+        internal const val DEFAULT_MAX_REQUESTS = 32
+        internal const val DEFAULT_MAX_REQUESTS_PER_HOST = 10
+
         private const val SUPABASE_CONNECT_TIMEOUT_SEC = 15L
         private const val SUPABASE_READ_WRITE_TIMEOUT_SEC = 30L
         private const val SUPABASE_CALL_TIMEOUT_SEC = 35L
@@ -43,7 +50,16 @@ class HttpClientBuilder {
         }
 
         fun default(networkManager: INetworkManager, bearerToken: String): OkHttpClient.Builder {
+            val dispatcher = Dispatcher().apply {
+                maxRequests = DEFAULT_MAX_REQUESTS
+                maxRequestsPerHost = DEFAULT_MAX_REQUESTS_PER_HOST
+            }
             return baseBuilder(networkManager)
+                .dispatcher(dispatcher)
+                .connectTimeout(DEFAULT_CONNECT_TIMEOUT_SEC, TimeUnit.SECONDS)
+                .readTimeout(DEFAULT_READ_WRITE_TIMEOUT_SEC, TimeUnit.SECONDS)
+                .writeTimeout(DEFAULT_READ_WRITE_TIMEOUT_SEC, TimeUnit.SECONDS)
+                .callTimeout(DEFAULT_CALL_TIMEOUT_SEC, TimeUnit.SECONDS)
                 .addInterceptor(headerAuthInterceptor(bearerToken = bearerToken))
         }
 

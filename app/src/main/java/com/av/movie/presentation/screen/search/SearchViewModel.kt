@@ -6,6 +6,7 @@ import com.av.movie.core.network.DataErrorType
 import com.av.movie.core.network.INetworkManager
 import com.av.movie.core.network.networkReconnections
 import com.av.movie.core.network.toDataErrorType
+import com.av.movie.core.network.toErrorCode
 import com.av.movie.data.model.ResultData
 import com.av.movie.domain.analytics.AnalyticsEvent
 import com.av.movie.domain.analytics.AnalyticsMovieSources
@@ -323,7 +324,8 @@ class SearchViewModel internal constructor(
                 else -> {
                     lastCompletedQuery = null
                     _rawSearchState.value = SearchResultState.Error(
-                        errorType = result.toDataErrorType() ?: DataErrorType.API
+                        errorType = result.toDataErrorType() ?: DataErrorType.API,
+                        errorCode = result.toErrorCode()
                     )
                 }
             }

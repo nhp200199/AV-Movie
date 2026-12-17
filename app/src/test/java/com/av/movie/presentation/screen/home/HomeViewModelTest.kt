@@ -20,15 +20,18 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.net.SocketTimeoutException
 
 class HomeViewModelTest {
 
@@ -143,7 +146,7 @@ class HomeViewModelTest {
         val languageRepository = FakeLanguageRepository(AppLanguage.VIETNAMESE)
         val movieRepository = FakeLanguageAwareMovieRepository(
             languageRepository = languageRepository,
-            popularOverride = { ResultData.ApiError("Server 500") }
+            failAllWith = { ResultData.ApiError(body = "Server error", statusCode = 503) }
         )
         val networkManager = FakeNetworkManager(initialConnected = false)
         val testScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
@@ -159,11 +162,184 @@ class HomeViewModelTest {
             viewModel.getInitialData()
             val errorState = viewModel.uiState.first { it is HomeUiState.Error } as HomeUiState.Error
             assertEquals(DataErrorType.API, errorState.errorType)
+            assertEquals("503", errorState.errorCode)
             assertEquals(1, movieRepository.loadCount)
 
             networkManager.setConnected(true)
             assertEquals(1, movieRepository.loadCount)
-            assertEquals(HomeUiState.Error(DataErrorType.API), viewModel.uiState.value)
+            assertEquals(
+                HomeUiState.Error(DataErrorType.API, errorCode = "503"),
+                viewModel.uiState.value
+            )
+        } finally {
+            testScope.cancel()
+        }
+    }
+
+    @Test
+    fun allApisFinishBeforeGraceWindow_emitsSingleBatchSuccess() = runBlocking {
+        val languageRepository = FakeLanguageRepository(AppLanguage.VIETNAMESE)
+        val popularGate = CompletableDeferred<ResultData<List<Movie>, String>>()
+        val topRatedGate = CompletableDeferred<ResultData<List<Movie>, String>>()
+        val movieRepository = FakeLanguageAwareMovieRepository(
+            languageRepository = languageRepository,
+            popularOverride = { popularGate.await() },
+            topRatedOverride = { topRatedGate.await() }
+        )
+        val networkManager = FakeNetworkManager(initialConnected = true)
+        val testScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+
+        try {
+            val viewModel = HomeViewModel(
+                movieRepository = movieRepository,
+                languageRepository = languageRepository,
+                networkManager = networkManager,
+                coroutineScopeOverride = testScope,
+                progressiveRevealDelayMs = 5_000L
+            )
+
+            val observedStates = mutableListOf<HomeUiState>()
+            val collector = testScope.launch {
+                viewModel.uiState.collect { observedStates += it }
+            }
+
+            viewModel.getInitialData()
+            assertTrue(viewModel.uiState.value is HomeUiState.Loading)
+
+            popularGate.complete(ResultData.Success(listOf(movieRepository.localizedMovie(10))))
+            assertTrue(viewModel.uiState.value is HomeUiState.Loading)
+
+            topRatedGate.complete(ResultData.Success(listOf(movieRepository.localizedMovie(20))))
+            val finalState = viewModel.uiState.first { it is HomeUiState.Success } as HomeUiState.Success
+            assertEquals(1, observedStates.count { it is HomeUiState.Success })
+            assertEquals(1, finalState.data.popularMovies.size)
+            assertEquals(1, finalState.data.topRatedMovies.size)
+            assertEquals(Category.discoverCategories, finalState.data.discoverSections.keys.toList())
+
+            collector.cancel()
+        } finally {
+            testScope.cancel()
+        }
+    }
+
+    @Test
+    fun slowApisAfterGraceWindow_revealsPartialDataAndStreamsRemainingSections() = runBlocking {
+        val languageRepository = FakeLanguageRepository(AppLanguage.VIETNAMESE)
+        val topRatedGate = CompletableDeferred<ResultData<List<Movie>, String>>()
+        val discoverGate = CompletableDeferred<ResultData<MoviePage, String>>()
+        lateinit var movieRepository: FakeLanguageAwareMovieRepository
+        movieRepository = FakeLanguageAwareMovieRepository(
+            languageRepository = languageRepository,
+            topRatedOverride = { topRatedGate.await() },
+            discoverOverride = { filter, page ->
+                if (filter == MovieDiscoverFilter.KOREAN_DRAMA) {
+                    discoverGate.await()
+                } else {
+                    ResultData.Success(MoviePage(listOf(movieRepository.localizedMovie(30)), page, 1))
+                }
+            }
+        )
+        val networkManager = FakeNetworkManager(initialConnected = true)
+        val testScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+
+        try {
+            val viewModel = HomeViewModel(
+                movieRepository = movieRepository,
+                languageRepository = languageRepository,
+                networkManager = networkManager,
+                coroutineScopeOverride = testScope,
+                progressiveRevealDelayMs = 60L
+            )
+
+            viewModel.getInitialData()
+            assertTrue(viewModel.uiState.value is HomeUiState.Loading)
+
+            // Wait past the 60ms grace window -> partial data should appear without topRated & KOREAN_DRAMA
+            val partialState = viewModel.uiState.first { it is HomeUiState.Success } as HomeUiState.Success
+            assertTrue(partialState.data.popularMovies.isNotEmpty())
+            assertTrue(partialState.data.topRatedMovies.isEmpty())
+            assertTrue(partialState.data.discoverSections[Category.KOREAN_DRAMA].isNullOrEmpty())
+
+            // Remaining sections complete after grace window and update UI incrementally
+            topRatedGate.complete(ResultData.Success(listOf(movieRepository.localizedMovie(20))))
+            val afterTopRated = viewModel.uiState.first {
+                it is HomeUiState.Success && it.data.topRatedMovies.isNotEmpty()
+            } as HomeUiState.Success
+            assertEquals(1, afterTopRated.data.topRatedMovies.size)
+            assertTrue(afterTopRated.data.discoverSections[Category.KOREAN_DRAMA].isNullOrEmpty())
+
+            // Even if one late section fails, already loaded sections remain visible
+            discoverGate.complete(ResultData.OperationError(SocketTimeoutException("Read timed out")))
+            delay(20L)
+            val afterLateFailure = viewModel.uiState.value as HomeUiState.Success
+            assertEquals(1, afterLateFailure.data.topRatedMovies.size)
+            assertTrue(afterLateFailure.data.popularMovies.isNotEmpty())
+        } finally {
+            testScope.cancel()
+        }
+    }
+
+    @Test
+    fun graceWindowWithZeroLoadedSections_staysLoadingUntilFirstSectionArrives() = runBlocking {
+        val languageRepository = FakeLanguageRepository(AppLanguage.VIETNAMESE)
+        val popularGate = CompletableDeferred<ResultData<List<Movie>, String>>()
+        val remainingGate = CompletableDeferred<ResultData<List<Movie>, String>>()
+        val movieRepository = FakeLanguageAwareMovieRepository(
+            languageRepository = languageRepository,
+            failAllWith = { ResultData.OperationError(SocketTimeoutException("timeout")) },
+            popularOverride = { popularGate.await() },
+            topRatedOverride = { remainingGate.await() }
+        )
+        val networkManager = FakeNetworkManager(initialConnected = true)
+        val testScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+
+        try {
+            val viewModel = HomeViewModel(
+                movieRepository = movieRepository,
+                languageRepository = languageRepository,
+                networkManager = networkManager,
+                coroutineScopeOverride = testScope,
+                progressiveRevealDelayMs = 40L
+            )
+
+            viewModel.getInitialData()
+            delay(80L)
+            assertTrue(viewModel.uiState.value is HomeUiState.Loading)
+
+            popularGate.complete(ResultData.Success(listOf(movieRepository.localizedMovie(10))))
+            val partialSuccess = viewModel.uiState.first { it is HomeUiState.Success } as HomeUiState.Success
+            assertEquals(1, partialSuccess.data.popularMovies.size)
+
+            remainingGate.complete(ResultData.OperationError(SocketTimeoutException("timeout")))
+            assertTrue(viewModel.uiState.value is HomeUiState.Success)
+        } finally {
+            testScope.cancel()
+        }
+    }
+
+    @Test
+    fun allApisTimeout_emitsApiErrorWithTimeoutCodeWithoutAutoRetry() = runBlocking {
+        val languageRepository = FakeLanguageRepository(AppLanguage.VIETNAMESE)
+        val movieRepository = FakeLanguageAwareMovieRepository(
+            languageRepository = languageRepository,
+            failAllWith = { ResultData.OperationError(SocketTimeoutException("timeout")) }
+        )
+        val networkManager = FakeNetworkManager(initialConnected = true)
+        val testScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+
+        try {
+            val viewModel = HomeViewModel(
+                movieRepository = movieRepository,
+                languageRepository = languageRepository,
+                networkManager = networkManager,
+                coroutineScopeOverride = testScope,
+                progressiveRevealDelayMs = 5_000L
+            )
+
+            viewModel.getInitialData()
+            val errorState = viewModel.uiState.first { it is HomeUiState.Error } as HomeUiState.Error
+            assertEquals(DataErrorType.API, errorState.errorType)
+            assertEquals("TIMEOUT", errorState.errorCode)
         } finally {
             testScope.cancel()
         }
@@ -227,7 +403,10 @@ class HomeViewModelTest {
 
     private class FakeLanguageAwareMovieRepository(
         private val languageRepository: LanguageRepository,
-        private val popularOverride: (suspend (Int) -> ResultData<List<Movie>, String>)? = null
+        private val failAllWith: (suspend () -> ResultData<Nothing, String>)? = null,
+        private val popularOverride: (suspend (Int) -> ResultData<List<Movie>, String>)? = null,
+        private val topRatedOverride: (suspend () -> ResultData<List<Movie>, String>)? = null,
+        private val discoverOverride: (suspend (MovieDiscoverFilter, Int) -> ResultData<MoviePage, String>)? = null
     ) : MovieRepository {
         val requestedLanguages = mutableListOf<String>()
         var loadCount: Int = 0
@@ -255,6 +434,7 @@ class HomeViewModelTest {
         }
 
         override suspend fun getNowPlayingMovies(page: Int): ResultData<List<Movie>, String> {
+            failAllWith?.let { return it() }
             return ResultData.Success((1..6).map { localizedMovie(it) })
         }
 
@@ -262,11 +442,15 @@ class HomeViewModelTest {
             loadCount++
             requestedLanguages += languageRepository.currentLanguage.value.code
             popularOverride?.let { return it(loadCount) }
+            failAllWith?.let { return it() }
             return ResultData.Success(listOf(localizedMovie(10)))
         }
 
-        override suspend fun getTopRatedMovies(page: Int): ResultData<List<Movie>, String> =
-            ResultData.Success(listOf(localizedMovie(20)))
+        override suspend fun getTopRatedMovies(page: Int): ResultData<List<Movie>, String> {
+            topRatedOverride?.let { return it() }
+            failAllWith?.let { return it() }
+            return ResultData.Success(listOf(localizedMovie(20)))
+        }
 
         override suspend fun getUpcomingMovies(page: Int): ResultData<List<Movie>, String> =
             ResultData.Success(emptyList())
@@ -275,6 +459,8 @@ class HomeViewModelTest {
             ResultData.Success(MoviePage(emptyList(), page, 1))
 
         override suspend fun discoverMovies(filter: MovieDiscoverFilter, page: Int): ResultData<MoviePage, String> {
+            discoverOverride?.let { return it(filter, page) }
+            failAllWith?.let { return it() }
             val movieId = when (filter) {
                 MovieDiscoverFilter.ANIME_HOT -> 30
                 MovieDiscoverFilter.VIETNAMESE_CINEMA -> 31
@@ -301,6 +487,7 @@ class HomeViewModelTest {
             ResultData.Success(emptyList())
 
         override suspend fun getMovieGenres(): ResultData<List<Genre>, String> {
+            failAllWith?.let { return it() }
             val name = if (languageRepository.currentLanguage.value == AppLanguage.VIETNAMESE) {
                 "Hành động"
             } else {

@@ -110,11 +110,15 @@ class SearchViewModelTest {
                 it.resultState is SearchResultState.Error
             }.resultState as SearchResultState.Error
             assertEquals(DataErrorType.API, errorState.errorType)
+            assertEquals("500", errorState.errorCode)
             assertEquals(1, movieRepository.searchCallCount)
 
             networkManager.setConnected(true)
             assertEquals(1, movieRepository.searchCallCount)
-            assertEquals(SearchResultState.Error(DataErrorType.API), viewModel.uiState.value.resultState)
+            assertEquals(
+                SearchResultState.Error(DataErrorType.API, errorCode = "500"),
+                viewModel.uiState.value.resultState
+            )
         } finally {
             testScope.cancel()
         }

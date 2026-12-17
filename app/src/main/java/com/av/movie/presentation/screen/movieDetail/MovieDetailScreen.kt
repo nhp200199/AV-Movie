@@ -1,12 +1,14 @@
 package com.av.movie.presentation.screen.movieDetail
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.rememberScrollableState
 import androidx.compose.foundation.gestures.scrollable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -71,9 +73,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -88,7 +88,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -116,7 +115,6 @@ import com.av.movie.core.utils.isPlayableYouTubeVideo
 import com.av.movie.core.utils.openVideoOnYouTube
 import com.av.movie.core.utils.resolveCountryDisplayName
 import com.av.movie.core.utils.resolveLanguageDisplayName
-import com.av.movie.core.utils.resolveMovieHeroImageUrl
 import com.av.movie.dataTest.MODEL_CASTS
 import com.av.movie.dataTest.MODEL_GLADIATOR_VIDEO
 import com.av.movie.dataTest.MODEL_MOVIE_DETAIL
@@ -203,10 +201,9 @@ fun MovieDetailScreenVM(
     val isSaved by viewModel.isSaved.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val isDarkTheme = LocalAVMovieColors.current.isDark
-    var isToolbarCollapsed by remember { mutableStateOf(false) }
 
     ConfigureSystemBars(
-        darkStatusBarIcons = if (isToolbarCollapsed) !isDarkTheme else false,
+        darkStatusBarIcons = !isDarkTheme,
         darkNavigationBarIcons = !isDarkTheme
     )
 
@@ -307,8 +304,7 @@ fun MovieDetailScreenVM(
         },
         onSaveClick = viewModel::toggleSave,
         onRetry = viewModel::retry,
-        onNavigateToMovieDetail = onNavigateToMovieDetail,
-        onToolbarCollapsedChanged = { isToolbarCollapsed = it }
+        onNavigateToMovieDetail = onNavigateToMovieDetail
     )
 
     pendingExternalReviewSource?.let { source ->
@@ -367,8 +363,7 @@ fun MovieDetailScreen(
     onTrailerClick: (Video) -> Unit = {},
     onSaveClick: () -> Unit = {},
     onRetry: () -> Unit = {},
-    onNavigateToMovieDetail: (Movie) -> Unit = {},
-    onToolbarCollapsedChanged: (Boolean) -> Unit = {}
+    onNavigateToMovieDetail: (Movie) -> Unit = {}
 ) {
     val detail = uiState.data
     val backgroundColor = MaterialTheme.colorScheme.background
@@ -384,6 +379,7 @@ fun MovieDetailScreen(
                 is MovieDetailUiState.Error -> {
                     DataErrorStateView(
                         errorType = uiState.errorType,
+                        errorCode = uiState.errorCode,
                         onRetry = onRetry,
                         modifier = Modifier.fillMaxSize()
                     )
@@ -422,13 +418,6 @@ fun MovieDetailScreen(
             val clampedOffset = headerOffsetPx.coerceIn(-maxCollapse.toFloat(), 0f)
             (-clampedOffset / maxCollapse.toFloat()).coerceIn(0f, 1f)
         }
-    }
-
-    val isToolbarCollapsed by remember {
-        derivedStateOf { collapseFraction >= TOOLBAR_COLLAPSE_THRESHOLD }
-    }
-    LaunchedEffect(isToolbarCollapsed) {
-        onToolbarCollapsedChanged(isToolbarCollapsed)
     }
 
     fun applyHeaderScrollDelta(delta: Float): Float {
@@ -568,6 +557,7 @@ fun MovieDetailScreen(
                         ScrollableTabContainer(modifier = Modifier.fillMaxSize()) {
                             DataErrorStateView(
                                 errorType = uiState.errorType,
+                                errorCode = uiState.errorCode,
                                 onRetry = onRetry,
                                 modifier = Modifier.fillMaxSize()
                             )
@@ -709,71 +699,22 @@ private fun MovieDetailHeaderContent(
     onShowOtherLanguageReviewsClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val backgroundColor = MaterialTheme.colorScheme.background
     val selectedReview = reviewSourcesState.selectedSource
-    val fallbackPosterUrl = remember(movie.posterPath, movie.backdropPath) {
-        resolveMovieHeroImageUrl(
-            selectedReview = null,
-            posterPath = movie.posterPath,
-            backdropPath = movie.backdropPath
-        )
-    }
-    val primaryHeroUrl = remember(selectedReview, movie.posterPath, movie.backdropPath) {
-        resolveMovieHeroImageUrl(
-            selectedReview = selectedReview,
-            posterPath = movie.posterPath,
-            backdropPath = movie.backdropPath
-        )
-    }
-    var usePosterFallback by remember(primaryHeroUrl) { mutableStateOf(false) }
-    val heroImageUrl = if (usePosterFallback) fallbackPosterUrl else primaryHeroUrl
 
     Column(modifier = modifier.fillMaxWidth()) {
-        // Hero image bleeding under status bar (YouTube thumbnail of selected review, fallback to poster)
-        Box(
+        // Hero bleeding under status bar: placeholder (no scrim), poster (with scrim),
+        // or fitted YouTube thumbnail over a thumbnail-colored blur layer (no fade scrim).
+        MovieDetailHero(
+            movieTitle = movie.title,
+            posterPath = movie.posterPath,
+            backdropPath = movie.backdropPath,
+            selectedReview = selectedReview,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(340.dp)
-        ) {
-            val heroRequest = rememberThumbnailImageRequest(heroImageUrl)
-            val posterPlaceholder = painterResource(id = R.drawable.placeholder_movie_poster)
-            AsyncImage(
-                model = heroRequest,
-                contentDescription = movie.title,
-                alignment = Alignment.TopCenter,
-                contentScale = ContentScale.Crop,
-                onError = {
-                    if (!usePosterFallback && primaryHeroUrl != fallbackPosterUrl && fallbackPosterUrl.isNotBlank()) {
-                        usePosterFallback = true
-                    }
-                },
-                error = posterPlaceholder,
-                placeholder = posterPlaceholder,
-                fallback = posterPlaceholder,
-                modifier = Modifier
-                    .testTag(TestTags.MOVIE_DETAIL_POSTER)
-                    .fillMaxSize()
-                    .drawWithCache {
-                        val topScrim = Brush.verticalGradient(
-                            colors = listOf(
-                                Grey10.copy(alpha = 0.55f), Color.Transparent
-                            ), startY = 0f, endY = size.height * 0.28f
-                        )
-                        val bottomScrim = Brush.verticalGradient(
-                            colors = listOf(
-                                Color.Transparent,
-                                backgroundColor.copy(alpha = 0.65f),
-                                backgroundColor
-                            ), startY = size.height * 0.58f, endY = size.height
-                        )
-                        onDrawWithContent {
-                            drawContent()
-                            drawRect(topScrim)
-                            drawRect(bottomScrim)
-                        }
-                    }
-            )
-        }
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
 
         Column(
             modifier = Modifier
@@ -1219,6 +1160,20 @@ fun Overview(
 
     Column(
         modifier = modifier
+            .fillMaxWidth()
+            .animateContentSize()
+            .then(
+                if (shouldShowMore) {
+                    Modifier.clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) {
+                        showFullText = !showFullText
+                    }
+                } else {
+                    Modifier
+                }
+            )
     ) {
         Text(
             text = buildAnnotatedString {
@@ -1230,11 +1185,7 @@ fun Overview(
                             fontWeight = FontWeight.SemiBold
                         )
                     ) {
-                        pushLink(LinkAnnotation.Clickable(action) {
-                            showFullText = !showFullText
-                        })
                         append(action)
-                        pop()
                     }
                 }
             },

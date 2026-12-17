@@ -8,15 +8,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.av.avmovie.R
 
-// Định nghĩa FontFamily Urbanist từ Google Fonts được tải về thư mục res/font
-val UrbanistFontFamily = FontFamily(
-    Font(R.font.urbanist_regular, FontWeight.Normal),
-    Font(R.font.urbanist_medium, FontWeight.Medium),
-    Font(R.font.urbanist_semibold, FontWeight.SemiBold),
-    Font(R.font.urbanist_bold, FontWeight.Bold)
+// Định nghĩa FontFamily Plus Jakarta Sans từ Google Fonts được tải về thư mục res/font
+val PlusJakartaSansFontFamily = FontFamily(
+    Font(R.font.plus_jakarta_sans_regular, FontWeight.Normal),
+    Font(R.font.plus_jakarta_sans_medium, FontWeight.Medium),
+    Font(R.font.plus_jakarta_sans_semibold, FontWeight.SemiBold),
+    Font(R.font.plus_jakarta_sans_bold, FontWeight.Bold)
 )
 
-val AppFontFamily = UrbanistFontFamily
+val AppFontFamily = PlusJakartaSansFontFamily
 
 val Typography = Typography(
     // 40sp / Bold - Headline lớn màn hình Welcome

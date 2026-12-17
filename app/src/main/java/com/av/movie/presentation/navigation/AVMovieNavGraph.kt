@@ -1,15 +1,21 @@
 package com.av.movie.presentation.navigation
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.av.movie.domain.model.VipAccessState
+import com.av.movie.domain.model.VipFeature
+import com.av.movie.presentation.components.LocalVipAccess
 import com.av.movie.presentation.screen.categoryDetail.CategoryDetailScreenVM
 import com.av.movie.presentation.screen.home.titleRes
 import com.av.movie.presentation.screen.main.MainScreen
@@ -21,6 +27,11 @@ import kotlin.reflect.typeOf
 @Composable
 fun AVMovieNavGraph() {
     val navController = rememberNavController()
+    val vipAccess = LocalVipAccess.current
+    val currentBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentDestination = currentBackStackEntry?.destination
+    val isMainTopDestination = currentDestination == null || currentDestination.hasRoute<Main>()
+    val canNavigateBack = currentBackStackEntry != null && navController.previousBackStackEntry != null
 
     NavHost(
         navController = navController,
@@ -53,6 +64,7 @@ fun AVMovieNavGraph() {
 
         composable<Main> {
             MainScreen(
+                isActiveDestination = isMainTopDestination,
                 onNavigateMovieDetail = { movie ->
                     navController.navigate(MovieDetail(movie.toNavPayload()))
                 },
@@ -196,7 +208,24 @@ fun AVMovieNavGraph() {
             )
         }
     }
+
+    // Intercept system back with a standard BackHandler when PREDICTIVE_BACK is not granted,
+    // preventing NavHost's PredictiveBackHandler scrub animation for non-VIP users.
+    BackHandler(
+        enabled = shouldInterceptBackWithoutPredictiveAnimation(
+            vipAccess = vipAccess,
+            canNavigateBack = canNavigateBack
+        )
+    ) {
+        navController.navigateUp()
+    }
 }
+
+internal fun shouldInterceptBackWithoutPredictiveAnimation(
+    vipAccess: VipAccessState,
+    canNavigateBack: Boolean,
+    isHostActive: Boolean = true
+): Boolean = isHostActive && canNavigateBack && !vipAccess.hasAccess(VipFeature.PREDICTIVE_BACK)
 
 private const val SCREEN_TRANSITION_DURATION_MS = 300
 private const val SWITCHED_REVIEW_VIDEO_ID_KEY = "switched_review_video_id"

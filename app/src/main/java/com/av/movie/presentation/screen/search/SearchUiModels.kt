@@ -15,7 +15,10 @@ sealed class SearchResultState {
     data object Idle : SearchResultState()
     data object Loading : SearchResultState()
     data class Success(val movies: List<Movie>) : SearchResultState()
-    data class Error(val errorType: DataErrorType = DataErrorType.API) : SearchResultState()
+    data class Error(
+        val errorType: DataErrorType = DataErrorType.API,
+        val errorCode: String? = null
+    ) : SearchResultState()
 }
 
 sealed class ActiveFilterChip {

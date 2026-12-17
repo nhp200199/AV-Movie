@@ -75,13 +75,15 @@ class CategoryDetailViewModelTest {
         val notLoading = LoadState.NotLoading(endOfPaginationReached = false)
         val loading = LoadState.Loading
         val networkError = LoadState.Error(NoNetworkConnectionException())
-        val ioError = LoadState.Error(IOException("timeout"))
+        val timeoutError = LoadState.Error(IOException("timeout"))
         val apiError = LoadState.Error(UnknownException())
 
         assertTrue(shouldAutoRetryPagingOnReconnect(refreshState = networkError, appendState = notLoading))
-        assertTrue(shouldAutoRetryPagingOnReconnect(refreshState = notLoading, appendState = ioError))
+        assertTrue(shouldAutoRetryPagingOnReconnect(refreshState = notLoading, appendState = networkError))
         assertTrue(shouldAutoRetryPagingOnReconnect(refreshState = networkError, appendState = apiError))
 
+        assertFalse(shouldAutoRetryPagingOnReconnect(refreshState = timeoutError, appendState = notLoading))
+        assertFalse(shouldAutoRetryPagingOnReconnect(refreshState = notLoading, appendState = timeoutError))
         assertFalse(shouldAutoRetryPagingOnReconnect(refreshState = apiError, appendState = notLoading))
         assertFalse(shouldAutoRetryPagingOnReconnect(refreshState = notLoading, appendState = apiError))
         assertFalse(shouldAutoRetryPagingOnReconnect(refreshState = loading, appendState = notLoading))

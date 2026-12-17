@@ -18,6 +18,7 @@ import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.av.movie.core.localization.AppLocaleManager
 import com.av.movie.core.localization.ProvideAppLocale
+import com.av.movie.core.utils.ConfigureSystemBars
 import com.av.movie.domain.analytics.AnalyticsEvent
 import com.av.movie.domain.analytics.AnalyticsTracker
 import com.av.movie.domain.analytics.AnalyticsUserProperties
@@ -66,8 +67,8 @@ class MainActivity : ComponentActivity() {
             )
         }
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
+            statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
         )
         setContent {
             val currentLanguage by languageRepository.currentLanguage.collectAsStateWithLifecycle()
@@ -80,6 +81,10 @@ class MainActivity : ComponentActivity() {
             ) {
                 ProvideAppLocale(language = currentLanguage) {
                     AVMovieTheme(darkTheme = isDarkTheme) {
+                        ConfigureSystemBars(
+                            darkStatusBarIcons = !isDarkTheme,
+                            darkNavigationBarIcons = !isDarkTheme
+                        )
                         Box(
                             modifier = Modifier.semantics {
                                 testTagsAsResourceId = true

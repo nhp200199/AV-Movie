@@ -14,7 +14,8 @@
     <string name="state_network_error_title">No internet connection</string>
     <string name="state_network_error_description">Please check your Wi-Fi or mobile data and try again.</string>
     <string name="state_api_error_title">Something went wrong</string>
-    <string name="state_api_error_description">Unable to load data right now. Please try again later.</string>
+    <string name="state_api_error_description">An error occurred while processing, please try again later</string>
+    <string name="state_api_error_description_with_code">An error occurred while processing, please try again later (%1$s)</string>
 
     <!-- Bottom Navigation -->
     <string name="nav_home">Home</string>
@@ -60,7 +61,7 @@
     <string name="category_detail_empty_message">There are no movies available in this category yet.</string>
 
     <!-- Movie Detail Screen -->
-    <string name="movie_action_play">Play</string>
+    <string name="movie_action_play">Watch review</string>
     <string name="movie_action_continue_watching">Continue watching</string>
     <string name="movie_action_open_youtube">Open YouTube</string>
     <string name="movie_action_save">Save</string>

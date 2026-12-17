@@ -18,7 +18,7 @@ class NetworkManager(private val context: Context) : INetworkManager {
         val manager = connectivityManager
         val network = manager.activeNetwork ?: return false
         val capabilities = manager.getNetworkCapabilities(network) ?: return false
-        return hasSupportedTransport(capabilities)
+        return hasValidatedInternetConnection(capabilities)
     }
 
     override fun observeIsNetworkConnected(): Flow<Boolean> = callbackFlow {
@@ -36,8 +36,16 @@ class NetworkManager(private val context: Context) : INetworkManager {
 
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
-                synchronized(lock) { availableNetworks.add(network) }
-                trySend(true)
+                val capabilities = manager.getNetworkCapabilities(network)
+                val hasActive = synchronized(lock) {
+                    if (capabilities != null && hasValidatedInternetConnection(capabilities)) {
+                        availableNetworks.add(network)
+                    } else {
+                        availableNetworks.remove(network)
+                    }
+                    availableNetworks.isNotEmpty()
+                }
+                trySend(hasActive)
             }
 
             override fun onCapabilitiesChanged(
@@ -45,7 +53,7 @@ class NetworkManager(private val context: Context) : INetworkManager {
                 networkCapabilities: NetworkCapabilities
             ) {
                 val hasActive = synchronized(lock) {
-                    if (hasSupportedTransport(networkCapabilities)) {
+                    if (hasValidatedInternetConnection(networkCapabilities)) {
                         availableNetworks.add(network)
                     } else {
                         availableNetworks.remove(network)
@@ -79,6 +87,11 @@ class NetworkManager(private val context: Context) : INetworkManager {
             }
         }
     }.distinctUntilChanged()
+
+    private fun hasValidatedInternetConnection(capabilities: NetworkCapabilities): Boolean =
+        hasSupportedTransport(capabilities) &&
+            capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+            capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
 
     private fun hasSupportedTransport(capabilities: NetworkCapabilities): Boolean =
         capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||

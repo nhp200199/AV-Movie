@@ -166,6 +166,7 @@ fun HomeScreen(
             is HomeUiState.Error -> {
                 DataErrorStateView(
                     errorType = uiState.errorType,
+                    errorCode = uiState.errorCode,
                     onRetry = onRetry,
                     retryButtonTestTag = TestTags.HOME_RETRY_BUTTON,
                     modifier = Modifier

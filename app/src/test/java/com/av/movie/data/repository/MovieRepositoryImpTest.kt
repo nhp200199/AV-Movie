@@ -173,7 +173,7 @@ class MovieRepositoryImpTest {
         assertEquals("36", capturedFilters[1].withGenres)
         assertEquals(30, capturedFilters[1].minVoteCount)
         assertEquals("ko", capturedFilters[2].withOriginalLanguage)
-        assertEquals("18", capturedFilters[2].withGenres)
+        assertEquals("18|10751|10749|53", capturedFilters[2].withGenres)
         assertEquals(50, capturedFilters[2].minVoteCount)
     }
 

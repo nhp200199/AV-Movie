@@ -13,8 +13,9 @@
     <!-- Data States -->
     <string name="state_network_error_title">Không có kết nối mạng</string>
     <string name="state_network_error_description">Vui lòng kiểm tra Wi-Fi hoặc dữ liệu di động và thử lại.</string>
-    <string name="state_api_error_title">Đã xảy ra lỗi</string>
-    <string name="state_api_error_description">Không thể tải dữ liệu lúc này. Vui lòng thử lại sau.</string>
+    <string name="state_api_error_title">Đã có lỗi xảy ra</string>
+    <string name="state_api_error_description">Lỗi trong quá trình xử lý, vui lòng thử lại sau</string>
+    <string name="state_api_error_description_with_code">Lỗi trong quá trình xử lý, vui lòng thử lại sau (%1$s)</string>
 
     <!-- Bottom Navigation -->
     <string name="nav_home">Trang chủ</string>
@@ -60,7 +61,7 @@
     <string name="category_detail_empty_message">Hiện chưa có phim nào trong mục này.</string>
 
     <!-- Movie Detail Screen -->
-    <string name="movie_action_play">Xem ngay</string>
+    <string name="movie_action_play">Xem review</string>
     <string name="movie_action_continue_watching">Xem tiếp</string>
     <string name="movie_action_open_youtube">Mở trên YouTube</string>
     <string name="movie_action_save">Lưu</string>

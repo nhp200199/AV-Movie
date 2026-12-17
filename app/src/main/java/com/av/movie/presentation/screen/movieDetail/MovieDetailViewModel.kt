@@ -6,6 +6,7 @@ import com.av.movie.core.network.DataErrorType
 import com.av.movie.core.network.INetworkManager
 import com.av.movie.core.network.networkReconnections
 import com.av.movie.core.network.toDataErrorType
+import com.av.movie.core.network.toErrorCode
 import com.av.movie.core.utils.extractYouTubeVideoId
 import com.av.movie.data.model.ResultData
 import com.av.movie.domain.analytics.AnalyticsEvent
@@ -51,7 +52,8 @@ sealed class MovieDetailUiState(val data: FullDetailMovie?) {
     class Success(successData: FullDetailMovie) : MovieDetailUiState(successData)
     class Error(
         d: FullDetailMovie? = null,
-        val errorType: DataErrorType = DataErrorType.API
+        val errorType: DataErrorType = DataErrorType.API,
+        val errorCode: String? = null
     ) : MovieDetailUiState(d)
 }
 
@@ -440,7 +442,8 @@ class MovieDetailViewModel internal constructor(
                 else -> {
                     _detailMovieState.value = MovieDetailUiState.Error(
                         d = previewData,
-                        errorType = result.toDataErrorType() ?: DataErrorType.API
+                        errorType = result.toDataErrorType() ?: DataErrorType.API,
+                        errorCode = result.toErrorCode()
                     )
                 }
             }

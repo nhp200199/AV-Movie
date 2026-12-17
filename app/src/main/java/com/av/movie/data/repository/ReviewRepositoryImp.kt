@@ -1,6 +1,7 @@
 package com.av.movie.data.repository
 
 import android.util.Log
+import com.av.movie.core.network.UnknownException
 import com.av.movie.data.api.MovieRecapApi
 import com.av.movie.data.mapper.Mapper
 import com.av.movie.data.model.MovieRecapResponseDTO
@@ -100,7 +101,7 @@ class ReviewRepositoryImp @Inject constructor(
                 if (body != null) {
                     ResultData.Success(body)
                 } else {
-                    ResultData.OperationError(IllegalStateException("Empty Supabase recap response body"))
+                    ResultData.OperationError(UnknownException(errorCode = "EMPTY_BODY"))
                 }
             } else {
                 val errorText = runCatching { response.errorBody()?.string() }
@@ -108,7 +109,7 @@ class ReviewRepositoryImp @Inject constructor(
                     ?.takeIf { it.isNotBlank() }
                     ?: "HTTP ${response.code()}"
                 logWarning("Supabase recap HTTP ${response.code()}: $errorText")
-                ResultData.ApiError(errorText)
+                ResultData.ApiError(body = errorText, statusCode = response.code())
             }
         } catch (cancellation: CancellationException) {
             throw cancellation

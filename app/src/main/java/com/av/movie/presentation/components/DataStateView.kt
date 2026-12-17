@@ -108,6 +108,7 @@ fun DataErrorStateView(
     errorType: DataErrorType,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    errorCode: String? = null,
     retryButtonTestTag: String = TestTags.DATA_STATE_RETRY_BUTTON
 ) {
     val iconRes = when (errorType) {
@@ -118,15 +119,22 @@ fun DataErrorStateView(
         DataErrorType.NETWORK -> R.string.state_network_error_title
         DataErrorType.API -> R.string.state_api_error_title
     }
-    val descriptionRes = when (errorType) {
-        DataErrorType.NETWORK -> R.string.state_network_error_description
-        DataErrorType.API -> R.string.state_api_error_description
+    val description = when (errorType) {
+        DataErrorType.NETWORK -> stringResource(R.string.state_network_error_description)
+        DataErrorType.API -> {
+            val normalizedCode = errorCode?.trim()?.takeIf { it.isNotEmpty() }
+            if (normalizedCode != null) {
+                stringResource(R.string.state_api_error_description_with_code, normalizedCode)
+            } else {
+                stringResource(R.string.state_api_error_description)
+            }
+        }
     }
 
     DataStateView(
         iconRes = iconRes,
         title = stringResource(titleRes),
-        description = stringResource(descriptionRes),
+        description = description,
         onRetry = onRetry,
         retryButtonTestTag = retryButtonTestTag,
         modifier = modifier

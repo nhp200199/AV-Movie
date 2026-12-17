@@ -35,7 +35,7 @@ import org.junit.Test
 class VideoPlayerViewModelTest {
 
     @Test
-    fun initSession_whenTrackProgressEnabledAndMatchingVideoSaved_resumesFromSavedPosition() = runBlocking {
+    fun initSession_whenTrackProgressEnabledAndMatchingVideoSaved_resumesWithTenSecondOffset() = runBlocking {
         val repository = FakeWatchProgressRepository(
             initial = WatchProgress(
                 movieId = 550,
@@ -63,7 +63,42 @@ class VideoPlayerViewModelTest {
             )
 
             assertTrue(viewModel.uiState.value.isInitialPositionReady)
-            assertEquals(135.5f, viewModel.uiState.value.initialStartSeconds, 0.001f)
+            assertEquals(125.5f, viewModel.uiState.value.initialStartSeconds, 0.001f)
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun initSession_whenSavedPositionUnderTenSeconds_clampsResumePositionToZero() = runBlocking {
+        val repository = FakeWatchProgressRepository(
+            initial = WatchProgress(
+                movieId = 550,
+                videoId = "review_vid_1",
+                movieTitle = "Fight Club",
+                movieTitleEn = "Fight Club",
+                backdropPath = "/backdrop.jpg",
+                positionSeconds = 6.5f,
+                durationSeconds = 600f,
+                lastWatchedAtMillis = 1_000L
+            )
+        )
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        try {
+            val viewModel = createViewModel(repository = repository, scope = scope)
+
+            viewModel.initSession(
+                movieId = 550,
+                videoId = "review_vid_1",
+                movieTitle = "Fight Club",
+                movieTitleEn = "Fight Club",
+                backdropPath = "/backdrop.jpg",
+                routeStartSeconds = 0f,
+                trackProgress = true
+            )
+
+            assertTrue(viewModel.uiState.value.isInitialPositionReady)
+            assertEquals(0f, viewModel.uiState.value.initialStartSeconds, 0.001f)
         } finally {
             scope.cancel()
         }

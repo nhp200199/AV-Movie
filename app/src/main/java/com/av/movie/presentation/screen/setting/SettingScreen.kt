@@ -67,7 +67,7 @@ import com.av.movie.presentation.analytics.TrackScreenView
 import com.av.movie.presentation.testing.TestTags
 import com.av.movie.ui.theme.AVMovieTheme
 import com.av.movie.ui.theme.LocalAVMovieColors
-import com.av.movie.ui.theme.UrbanistFontFamily
+import com.av.movie.ui.theme.AppFontFamily
 
 @Composable
 fun SettingScreenVM(
@@ -134,7 +134,7 @@ fun SettingScreen(
             title = {
                 Text(
                     text = stringResource(R.string.setting_title),
-                    fontFamily = UrbanistFontFamily,
+                    fontFamily = AppFontFamily,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.testTag(TestTags.SETTING_TITLE)
@@ -366,7 +366,7 @@ private fun SettingRowItem(
 
         Text(
             text = title,
-            fontFamily = UrbanistFontFamily,
+            fontFamily = AppFontFamily,
             fontSize = 16.sp,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface,
@@ -379,7 +379,7 @@ private fun SettingRowItem(
             Spacer(modifier = Modifier.width(12.dp))
             Text(
                 text = trailingValue,
-                fontFamily = UrbanistFontFamily,
+                fontFamily = AppFontFamily,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -428,7 +428,7 @@ private fun TmdbAttributionFooter(
 
         Text(
             text = stringResource(R.string.setting_tmdb_attribution_notice),
-            fontFamily = UrbanistFontFamily,
+            fontFamily = AppFontFamily,
             fontSize = 11.sp,
             lineHeight = 15.sp,
             fontWeight = FontWeight.Normal,
@@ -593,7 +593,7 @@ private fun <T> SettingsPickerSheetContent(
     ) {
         Text(
             text = stringResource(titleRes),
-            fontFamily = UrbanistFontFamily,
+            fontFamily = AppFontFamily,
             fontSize = 19.sp,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
@@ -658,7 +658,7 @@ private fun SettingsPickerOptionRow(
     ) {
         Text(
             text = label,
-            fontFamily = UrbanistFontFamily,
+            fontFamily = AppFontFamily,
             fontSize = 16.sp,
             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
             color = if (isSelected) accentColor else MaterialTheme.colorScheme.onSurface

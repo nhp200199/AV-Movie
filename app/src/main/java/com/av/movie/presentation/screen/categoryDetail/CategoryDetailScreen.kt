@@ -44,6 +44,7 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.av.avmovie.R
 import com.av.movie.core.network.toDataErrorType
+import com.av.movie.core.network.toErrorCode
 import com.av.movie.core.utils.getFullPosterPath
 import com.av.movie.dataTest.MODEL_POPULAR_MOVIES
 import com.av.movie.core.utils.ConfigureSystemBars
@@ -185,6 +186,7 @@ fun PaginatedCategoryWrapper(
             is LoadState.Error -> {
                 DataErrorStateView(
                     errorType = refreshState.error.toDataErrorType(),
+                    errorCode = refreshState.error.toErrorCode(),
                     onRetry = { pagingState.retry() },
                     retryButtonTestTag = TestTags.CATEGORY_DETAIL_RETRY_BUTTON,
                     modifier = Modifier.fillMaxSize()

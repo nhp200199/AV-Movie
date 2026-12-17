@@ -14,6 +14,7 @@ class VipAccessStateTest {
         assertFalse(state.isVip)
         assertEquals(emptySet<VipFeature>(), state.grantedFeatures)
         assertFalse(state.hasAccess(VipFeature.THEME_SWITCHING))
+        assertFalse(state.hasAccess(VipFeature.PREDICTIVE_BACK))
     }
 
     @Test
@@ -25,5 +26,6 @@ class VipAccessStateTest {
 
         assertTrue(state.isVip)
         assertTrue(state.hasAccess(VipFeature.THEME_SWITCHING))
+        assertFalse(state.hasAccess(VipFeature.PREDICTIVE_BACK))
     }
 }
