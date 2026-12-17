@@ -61,7 +61,7 @@
     <string name="category_detail_empty_message">There are no movies available in this category yet.</string>
 
     <!-- Movie Detail Screen -->
-    <string name="movie_action_play">Play</string>
+    <string name="movie_action_play">Watch review</string>
     <string name="movie_action_continue_watching">Continue watching</string>
     <string name="movie_action_open_youtube">Open YouTube</string>
     <string name="movie_action_save">Save</string>

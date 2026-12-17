@@ -61,7 +61,7 @@
     <string name="category_detail_empty_message">Hiện chưa có phim nào trong mục này.</string>
 
     <!-- Movie Detail Screen -->
-    <string name="movie_action_play">Xem ngay</string>
+    <string name="movie_action_play">Xem review</string>
     <string name="movie_action_continue_watching">Xem tiếp</string>
     <string name="movie_action_open_youtube">Mở trên YouTube</string>
     <string name="movie_action_save">Lưu</string>
