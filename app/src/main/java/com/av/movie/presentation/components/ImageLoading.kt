@@ -15,6 +15,7 @@ import coil3.SingletonImageLoader
 import coil3.memory.MemoryCache
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
+import coil3.request.allowHardware
 import coil3.request.allowRgb565
 import coil3.size.Size
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -38,6 +39,32 @@ private const val MAX_TRACKED_PREFETCH_URLS = 64
 fun buildThumbnailImageRequest(
     context: Context,
     url: String
+): ImageRequest = buildCachedImageRequest(
+    context = context,
+    url = url,
+    allowHardware = true,
+    memoryCacheKeySuffix = ""
+)
+
+/**
+ * Builds a software-backed [ImageRequest] for the movie detail hero so pixel analysis and
+ * downsampled blurring can safely read pixels while reusing the shared disk cache.
+ */
+fun buildHeroImageRequest(
+    context: Context,
+    url: String
+): ImageRequest = buildCachedImageRequest(
+    context = context,
+    url = url,
+    allowHardware = false,
+    memoryCacheKeySuffix = HERO_SOFTWARE_CACHE_KEY_SUFFIX
+)
+
+private fun buildCachedImageRequest(
+    context: Context,
+    url: String,
+    allowHardware: Boolean,
+    memoryCacheKeySuffix: String
 ): ImageRequest {
     val normalizedUrl = url.trim()
     val builder = ImageRequest.Builder(context)
@@ -46,10 +73,11 @@ fun buildThumbnailImageRequest(
         .memoryCachePolicy(CachePolicy.ENABLED)
         .diskCachePolicy(CachePolicy.ENABLED)
         .networkCachePolicy(CachePolicy.ENABLED)
-        .allowRgb565(true)
+        .allowHardware(allowHardware)
+        .allowRgb565(allowHardware)
 
     if (normalizedUrl.isNotEmpty()) {
-        builder.memoryCacheKey(normalizedUrl)
+        builder.memoryCacheKey(normalizedUrl + memoryCacheKeySuffix)
         builder.diskCacheKey(normalizedUrl)
     }
 
@@ -63,6 +91,16 @@ fun rememberThumbnailImageRequest(url: String): ImageRequest {
         buildThumbnailImageRequest(context, url)
     }
 }
+
+@Composable
+fun rememberHeroImageRequest(url: String): ImageRequest {
+    val context = LocalContext.current
+    return remember(url, context) {
+        buildHeroImageRequest(context, url)
+    }
+}
+
+private const val HERO_SOFTWARE_CACHE_KEY_SUFFIX = "#hero_sw"
 
 internal fun computePrefetchIndices(
     visibleRange: IntRange?,

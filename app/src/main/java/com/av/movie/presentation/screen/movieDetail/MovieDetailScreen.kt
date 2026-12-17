@@ -73,9 +73,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -117,7 +115,6 @@ import com.av.movie.core.utils.isPlayableYouTubeVideo
 import com.av.movie.core.utils.openVideoOnYouTube
 import com.av.movie.core.utils.resolveCountryDisplayName
 import com.av.movie.core.utils.resolveLanguageDisplayName
-import com.av.movie.core.utils.resolveMovieHeroImageUrl
 import com.av.movie.dataTest.MODEL_CASTS
 import com.av.movie.dataTest.MODEL_GLADIATOR_VIDEO
 import com.av.movie.dataTest.MODEL_MOVIE_DETAIL
@@ -700,71 +697,22 @@ private fun MovieDetailHeaderContent(
     onShowOtherLanguageReviewsClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val backgroundColor = MaterialTheme.colorScheme.background
     val selectedReview = reviewSourcesState.selectedSource
-    val fallbackPosterUrl = remember(movie.posterPath, movie.backdropPath) {
-        resolveMovieHeroImageUrl(
-            selectedReview = null,
-            posterPath = movie.posterPath,
-            backdropPath = movie.backdropPath
-        )
-    }
-    val primaryHeroUrl = remember(selectedReview, movie.posterPath, movie.backdropPath) {
-        resolveMovieHeroImageUrl(
-            selectedReview = selectedReview,
-            posterPath = movie.posterPath,
-            backdropPath = movie.backdropPath
-        )
-    }
-    var usePosterFallback by remember(primaryHeroUrl) { mutableStateOf(false) }
-    val heroImageUrl = if (usePosterFallback) fallbackPosterUrl else primaryHeroUrl
 
     Column(modifier = modifier.fillMaxWidth()) {
-        // Hero image bleeding under status bar (YouTube thumbnail of selected review, fallback to poster)
-        Box(
+        // Hero bleeding under status bar: placeholder (no scrim), poster (with scrim),
+        // or fitted YouTube thumbnail over a thumbnail-colored blur layer (no fade scrim).
+        MovieDetailHero(
+            movieTitle = movie.title,
+            posterPath = movie.posterPath,
+            backdropPath = movie.backdropPath,
+            selectedReview = selectedReview,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(340.dp)
-        ) {
-            val heroRequest = rememberThumbnailImageRequest(heroImageUrl)
-            val posterPlaceholder = painterResource(id = R.drawable.placeholder_movie_poster)
-            AsyncImage(
-                model = heroRequest,
-                contentDescription = movie.title,
-                alignment = Alignment.TopCenter,
-                contentScale = ContentScale.Crop,
-                onError = {
-                    if (!usePosterFallback && primaryHeroUrl != fallbackPosterUrl && fallbackPosterUrl.isNotBlank()) {
-                        usePosterFallback = true
-                    }
-                },
-                error = posterPlaceholder,
-                placeholder = posterPlaceholder,
-                fallback = posterPlaceholder,
-                modifier = Modifier
-                    .testTag(TestTags.MOVIE_DETAIL_POSTER)
-                    .fillMaxSize()
-                    .drawWithCache {
-                        val topScrim = Brush.verticalGradient(
-                            colors = listOf(
-                                Grey10.copy(alpha = 0.55f), Color.Transparent
-                            ), startY = 0f, endY = size.height * 0.28f
-                        )
-                        val bottomScrim = Brush.verticalGradient(
-                            colors = listOf(
-                                Color.Transparent,
-                                backgroundColor.copy(alpha = 0.65f),
-                                backgroundColor
-                            ), startY = size.height * 0.58f, endY = size.height
-                        )
-                        onDrawWithContent {
-                            drawContent()
-                            drawRect(topScrim)
-                            drawRect(bottomScrim)
-                        }
-                    }
-            )
-        }
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
 
         Column(
             modifier = Modifier
