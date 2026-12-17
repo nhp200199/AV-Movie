@@ -2,6 +2,7 @@ package com.av.movie.data.paging
 
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
+import com.av.movie.core.network.ApiHttpException
 import com.av.movie.data.model.ResultData
 import com.av.movie.domain.model.Category
 import com.av.movie.domain.model.Movie
@@ -54,7 +55,7 @@ class MoviePagingSource(
         prevKey: Int?,
         currentPage: Int
     ): LoadResult<Int, Movie> = when (this) {
-        is ResultData.ApiError -> LoadResult.Error(Exception(body.ifBlank { "API ERROR" }))
+        is ResultData.ApiError -> LoadResult.Error(ApiHttpException(statusCode = statusCode, errorBody = body))
         is ResultData.OperationError -> LoadResult.Error(exception)
         is ResultData.Success -> LoadResult.Page(
             data = data,
@@ -67,7 +68,7 @@ class MoviePagingSource(
         prevKey: Int?,
         currentPage: Int
     ): LoadResult<Int, Movie> = when (this) {
-        is ResultData.ApiError -> LoadResult.Error(Exception(body.ifBlank { "API ERROR" }))
+        is ResultData.ApiError -> LoadResult.Error(ApiHttpException(statusCode = statusCode, errorBody = body))
         is ResultData.OperationError -> LoadResult.Error(exception)
         is ResultData.Success -> {
             val moviePage = data

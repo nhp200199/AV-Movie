@@ -14,7 +14,8 @@
     <string name="state_network_error_title">No internet connection</string>
     <string name="state_network_error_description">Please check your Wi-Fi or mobile data and try again.</string>
     <string name="state_api_error_title">Something went wrong</string>
-    <string name="state_api_error_description">Unable to load data right now. Please try again later.</string>
+    <string name="state_api_error_description">An error occurred while processing, please try again later</string>
+    <string name="state_api_error_description_with_code">An error occurred while processing, please try again later (%1$s)</string>
 
     <!-- Bottom Navigation -->
     <string name="nav_home">Home</string>

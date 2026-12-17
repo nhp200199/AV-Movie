@@ -8,7 +8,6 @@ import retrofit2.Call
 import retrofit2.Callback
 import retrofit2.Converter
 import retrofit2.Response
-import java.io.IOException
 
 class NetworkCall<T: Any, E: Any>(
     private val delegate: Call<T>,
@@ -28,7 +27,10 @@ class NetworkCall<T: Any, E: Any>(
                     //`else` is optional here. Because there are cases where successful request
                     //does not return anything, just success code, eg: 201
                     else {
-                        callback.onResponse(this@NetworkCall, Response.success(ResultData.OperationError(UnknownException())))
+                        callback.onResponse(
+                            this@NetworkCall,
+                            Response.success(ResultData.OperationError(UnknownException(errorCode = "EMPTY_BODY")))
+                        )
                     }
                 } else {
                     val errorBody = when {
@@ -41,19 +43,28 @@ class NetworkCall<T: Any, E: Any>(
                         }
                     }
                     if (errorBody != null) {
-                        callback.onResponse(this@NetworkCall, Response.success(ResultData.ApiError(errorBody)))
+                        callback.onResponse(
+                            this@NetworkCall,
+                            Response.success(ResultData.ApiError(body = errorBody, statusCode = code))
+                        )
                     } else {
-                        callback.onResponse(this@NetworkCall, Response.success(ResultData.OperationError(UnknownException())))
+                        callback.onResponse(
+                            this@NetworkCall,
+                            Response.success(ResultData.OperationError(ApiHttpException(statusCode = code)))
+                        )
                     }
                 }
             }
 
             override fun onFailure(call: Call<T>, t: Throwable) {
-                val networkResponse = when (t) {
-                    is IOException -> ResultData.OperationError(NoNetworkConnectionException())
-                    else -> ResultData.OperationError(UnknownException())
+                val exception = when (t) {
+                    is Exception -> t
+                    else -> UnknownException(cause = t)
                 }
-                callback.onResponse(this@NetworkCall, Response.success(networkResponse))
+                callback.onResponse(
+                    this@NetworkCall,
+                    Response.success(ResultData.OperationError(exception))
+                )
             }
 
         })

@@ -379,6 +379,7 @@ fun MovieDetailScreen(
                 is MovieDetailUiState.Error -> {
                     DataErrorStateView(
                         errorType = uiState.errorType,
+                        errorCode = uiState.errorCode,
                         onRetry = onRetry,
                         modifier = Modifier.fillMaxSize()
                     )
@@ -556,6 +557,7 @@ fun MovieDetailScreen(
                         ScrollableTabContainer(modifier = Modifier.fillMaxSize()) {
                             DataErrorStateView(
                                 errorType = uiState.errorType,
+                                errorCode = uiState.errorCode,
                                 onRetry = onRetry,
                                 modifier = Modifier.fillMaxSize()
                             )

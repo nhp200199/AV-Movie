@@ -488,7 +488,10 @@ private fun ActiveFilterChipsRow(
 private sealed interface SearchBodyTransitionState {
     data object Idle : SearchBodyTransitionState
     data object Loading : SearchBodyTransitionState
-    data class Error(val errorType: DataErrorType) : SearchBodyTransitionState
+    data class Error(
+        val errorType: DataErrorType,
+        val errorCode: String? = null
+    ) : SearchBodyTransitionState
     data object NotFound : SearchBodyTransitionState
     data class MovieGrid(
         val movies: List<Movie>,
@@ -507,7 +510,10 @@ private fun SearchResultBody(
     val transitionState = when (resultState) {
         SearchResultState.Idle -> SearchBodyTransitionState.Idle
         SearchResultState.Loading -> SearchBodyTransitionState.Loading
-        is SearchResultState.Error -> SearchBodyTransitionState.Error(resultState.errorType)
+        is SearchResultState.Error -> SearchBodyTransitionState.Error(
+            errorType = resultState.errorType,
+            errorCode = resultState.errorCode
+        )
         is SearchResultState.Success -> if (resultState.movies.isEmpty()) {
             SearchBodyTransitionState.NotFound
         } else {
@@ -541,6 +547,7 @@ private fun SearchResultBody(
             is SearchBodyTransitionState.Error -> {
                 DataErrorStateView(
                     errorType = state.errorType,
+                    errorCode = state.errorCode,
                     onRetry = onRetry,
                     modifier = Modifier.fillMaxSize()
                 )
